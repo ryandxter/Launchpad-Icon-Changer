@@ -24,6 +24,19 @@ import subprocess
 import webbrowser
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
+from core import (
+    PORT,
+    MACOSICONS_API_KEY,
+    get_app_icon_png_path,
+    set_app_icon,
+    restore_app_icon,
+    scan_all_apps,
+    refresh_mac_cache,
+    clean_launchpad_ghost_icons,
+    search_macosicons,
+    download_and_inject_from_api,
+)
+
 # Import Google Antigravity SDK
 AGY_AVAILABLE = False
 try:
@@ -33,104 +46,6 @@ try:
 except Exception as e:
     print(f"⚠️ Google Antigravity SDK load notice: {e}")
 
-PORT = 8999
-CACHE_DIR = "/tmp/mac_icon_cache"
-API_KEY = "9e44dd8ab2204e7ca2d6ba6f25595301562e1e1b682dedf33afdbb21bb9c7fb0"
-
-SWIFT_HELPER_CODE = """
-import AppKit
-
-let args = CommandLine.arguments
-if args.count >= 2 {
-    let mode = args[1]
-    
-    if mode == "get_icon" && args.count >= 4 {
-        let appPath = args[2]
-        let outputPath = args[3]
-        let img = NSWorkspace.shared.icon(forFile: appPath)
-        img.size = NSSize(width: 256, height: 256)
-        if let tiff = img.tiffRepresentation,
-           let bitmap = NSBitmapImageRep(data: tiff),
-           let png = bitmap.representation(using: .png, properties: [:]) {
-            try? png.write(to: URL(fileURLWithPath: outputPath))
-            print("SUCCESS")
-        } else {
-            print("FAILED_CONVERT")
-        }
-    } else if mode == "set_icon" && args.count >= 4 {
-        let appPath = args[2]
-        let iconPath = args[3]
-        if let img = NSImage(contentsOfFile: iconPath) {
-            let success = NSWorkspace.shared.setIcon(img, forFile: appPath, options: [])
-            print(success ? "SUCCESS" : "FAILED")
-        } else {
-            print("FAILED_LOAD_IMAGE")
-        }
-    } else if mode == "restore_icon" && args.count >= 3 {
-        let appPath = args[2]
-        let success = NSWorkspace.shared.setIcon(nil, forFile: appPath, options: [])
-        print(success ? "SUCCESS" : "FAILED")
-    }
-}
-"""
-
-SWIFT_HELPER_PATH = "/tmp/launchpad_icon_helper.swift"
-
-def ensure_swift_helper():
-    os.makedirs(CACHE_DIR, exist_ok=True)
-    with open(SWIFT_HELPER_PATH, "w") as f:
-        f.write(SWIFT_HELPER_CODE)
-
-def ensure_app_writable(app_path):
-    if not os.access(app_path, os.W_OK):
-        try:
-            user = os.getlogin()
-            subprocess.run(["chmod", "-R", "u+w", app_path], capture_output=True)
-            subprocess.run(["sudo", "chown", "-R", f"{user}:admin", app_path], capture_output=True)
-        except Exception:
-            pass
-
-def get_app_icon_png_path(app_path):
-    ensure_swift_helper()
-    path_hash = hashlib.md5(app_path.encode('utf-8')).hexdigest()
-    cache_path = os.path.join(CACHE_DIR, f"{path_hash}.png")
-    
-    if os.path.exists(cache_path) and os.path.getsize(cache_path) > 0:
-        return cache_path
-        
-    try:
-        res = subprocess.run(["swift", SWIFT_HELPER_PATH, "get_icon", app_path, cache_path], capture_output=True, text=True, timeout=5)
-        if os.path.exists(cache_path) and os.path.getsize(cache_path) > 0:
-            return cache_path
-    except Exception:
-        pass
-    return None
-
-def set_app_icon(app_path, icon_path):
-    ensure_swift_helper()
-    ensure_app_writable(app_path)
-    try:
-        res = subprocess.run(["swift", SWIFT_HELPER_PATH, "set_icon", app_path, icon_path], capture_output=True, text=True, timeout=5)
-        path_hash = hashlib.md5(app_path.encode('utf-8')).hexdigest()
-        cache_path = os.path.join(CACHE_DIR, f"{path_hash}.png")
-        if os.path.exists(cache_path):
-            os.remove(cache_path)
-        return res.stdout.strip() == "SUCCESS"
-    except Exception:
-        return False
-
-def restore_app_icon(app_path):
-    ensure_swift_helper()
-    ensure_app_writable(app_path)
-    try:
-        res = subprocess.run(["swift", SWIFT_HELPER_PATH, "restore_icon", app_path], capture_output=True, text=True, timeout=5)
-        path_hash = hashlib.md5(app_path.encode('utf-8')).hexdigest()
-        cache_path = os.path.join(CACHE_DIR, f"{path_hash}.png")
-        if os.path.exists(cache_path):
-            os.remove(cache_path)
-        return res.stdout.strip() == "SUCCESS"
-    except Exception:
-        return False
 
 # ==================== AGY AI GENERATOR ENGINE ====================
 class AGYIconEngine:
@@ -230,140 +145,6 @@ class AGYIconEngine:
             "aiReasoning": reasoning
         }
 
-def search_macosicons(query_str):
-    url = "https://macosicons.com/api/search"
-    payload = json.dumps({"query": query_str}).encode('utf-8')
-    
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    
-    req = urllib.request.Request(
-        url,
-        data=payload,
-        headers={
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
-            "X-API-Key": API_KEY,
-            "Authorization": f"Bearer {API_KEY}"
-        }
-    )
-    
-    try:
-        with urllib.request.urlopen(req, context=ctx, timeout=8) as resp:
-            data = json.loads(resp.read().decode('utf-8'))
-            return data.get("hits", [])
-    except Exception as e:
-        print(f"Error querying macOSIcons API for '{query_str}': {e}")
-        return []
-
-def fetch_best_icon_url(app_name):
-    clean_name = app_name.replace("2026", "").replace("2025", "").replace("2024", "").replace("Pro", "").replace("Lite", "").strip()
-    hits = search_macosicons(clean_name)
-    
-    if not hits and " " in clean_name:
-        first_word = clean_name.split()[0]
-        hits = search_macosicons(first_word)
-        
-    if not hits:
-        random_queries = ["app", "mac", "tool", "cleaner", "code", "dark", "minimal"]
-        hits = search_macosicons(random.choice(random_queries))
-        
-    if hits:
-        selected = hits[0]
-        url = selected.get("icnsUrl") or selected.get("iOSUrl") or selected.get("lowResPngUrl")
-        return url, selected.get("appName", clean_name)
-        
-    return None, None
-
-def download_and_inject_from_api(app_path, app_name, do_refresh=True):
-    icon_url, matched_title = fetch_best_icon_url(app_name)
-    if not icon_url:
-        return False, "Tidak ada ikon yang ditemukan di macOSIcons."
-        
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    
-    ext = ".icns" if ".icns" in icon_url.lower() else ".png"
-    req = urllib.request.Request(icon_url, headers={"User-Agent": "Mozilla/5.0"})
-    temp_download_path = f"/tmp/dl_icon_{hashlib.md5(app_path.encode()).hexdigest()[:8]}{ext}"
-    
-    try:
-        with urllib.request.urlopen(req, context=ctx, timeout=12) as resp:
-            data = resp.read()
-            with open(temp_download_path, "wb") as f:
-                f.write(data)
-                
-        ok = set_app_icon(app_path, temp_download_path)
-        if ok:
-            if do_refresh:
-                refresh_mac_cache()
-            return True, f"Ikon .ICNS '{matched_title}' berhasil di-inject dari macOSIcons!"
-        else:
-            return False, "Gagal meng-inject ikon (aplikasi sistem read-only)."
-    except Exception as e:
-        return False, f"Gagal mengunduh ikon: {e}"
-
-def scan_all_apps():
-    search_dirs = [
-        "/Applications",
-        "/System/Applications",
-        "/System/Applications/Utilities",
-        os.path.expanduser("~/Applications")
-    ]
-    
-    running_ps = subprocess.getoutput("ps -eo comm").split('\n')
-    running_set = set()
-    for line in running_ps:
-        if ".app/Contents/MacOS/" in line:
-            app_path = line.split(".app/Contents/MacOS/")[0] + ".app"
-            running_set.add(app_path)
-            
-    apps_list = []
-    seen_paths = set()
-    
-    for base in search_dirs:
-        if not os.path.exists(base):
-            continue
-        for root, dirs, files in os.walk(base):
-            for d in list(dirs):
-                if d.endswith(".app"):
-                    app_path = os.path.realpath(os.path.join(root, d))
-                    if app_path in seen_paths:
-                        dirs.remove(d)
-                        continue
-                    seen_paths.add(app_path)
-                    
-                    app_name = d[:-4]
-                    is_system = app_path.startswith("/System/")
-                    is_running = app_path in running_set
-                    
-                    is_background = ("Helper" in app_name or "URL Handler" in app_name or 
-                                     "Daemon" in app_name or "Agent" in app_name or 
-                                     "Utilities" in app_path or app_path.startswith(os.path.expanduser("~/Applications")))
-
-                    apps_list.append({
-                        "name": app_name,
-                        "path": app_path,
-                        "isSystem": is_system,
-                        "isRunning": is_running,
-                        "isBackground": is_background
-                    })
-                    dirs.remove(d)
-                    
-    apps_list.sort(key=lambda x: (x["isSystem"], x["name"].lower()))
-    return apps_list
-
-def refresh_mac_cache():
-    cmds = [
-        'rm -rf ~/Library/Caches/com.apple.iconservices.store 2>/dev/null',
-        'rm -rf ~/Library/Caches/com.apple.dock.iconcache 2>/dev/null',
-        'defaults write com.apple.dock ResetLaunchPad -bool true 2>/dev/null',
-        'killall Dock Finder 2>/dev/null'
-    ]
-    for c in cmds:
-        subprocess.run(c, shell=True)
 
 class StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
@@ -444,7 +225,8 @@ class StudioHandler(BaseHTTPRequestHandler):
                 self.wfile.write(json.dumps({"success": False, "error": "Missing parameters"}).encode())
                 return
                 
-            ok, msg = download_and_inject_from_api(app_path, app_name, do_refresh=do_refresh)
+            ok = download_and_inject_from_api(app_path, app_name, refresh=do_refresh)
+            msg = f"Ikon .ICNS '{app_name}' berhasil di-inject dari macOSIcons!" if ok else "Gagal meng-inject ikon dari macOSIcons."
             self.send_response(200 if ok else 500)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
@@ -507,6 +289,15 @@ class StudioHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps({"success": True}).encode())
+
+        elif parsed.path == "/api/clean_ghosts":
+            bundle_id = data.get("bundleId", "com.shuffle.app")
+            ok, count = clean_launchpad_ghost_icons(bundle_id)
+            self.send_response(200 if ok else 500)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"success": ok, "deletedCount": count}).encode())
+
         else:
             self.send_response(404)
             self.end_headers()
@@ -1075,6 +866,7 @@ HTML_UI = """<!DOCTYPE html>
 </html>
 """
 
+
 def main():
     print(f"🚀 Starting macOSIcons Studio & AGY Editor on http://localhost:{PORT}")
     print(f"📁 Directory: /Users/chiio/VSCode/launchpad-ico")
@@ -1084,6 +876,7 @@ def main():
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStudio Server stopped.")
+
 
 if __name__ == "__main__":
     main()
