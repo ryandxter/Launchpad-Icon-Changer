@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>macOS Icon Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Inline SVG defs for Apple HIG squircle clipping path -->
+  <svg width="0" height="0" style="position:absolute; width:0; height:0; overflow:hidden;" aria-hidden="true">
+    <defs>
+      <clipPath id="apple-squircle-clip" clipPathUnits="objectBoundingBox">
+        <path d="M 0.5,0 C 0.88,0 1,0.12 1,0.5 C 1,0.88 0.88,1 0.5,1 C 0.12,1 0,0.88 0,0.5 C 0,0.12 0.12,0 0.5,0 Z" />
+      </clipPath>
+    </defs>
+  </svg>
+
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="header-brand">
+        <div class="brand-logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="5" ry="5"></rect>
+            <path d="M12 8v8M8 12h8"></path>
+          </svg>
+        </div>
+        <h1 class="brand-title">macOS Icon Studio</h1>
+        <div class="status-pill online" id="status-pill">
+          <span class="status-dot"></span>
+          <span class="status-text">Server Online</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="batch-toolbar">
+          <button id="btn-batch-inject" class="btn btn-primary" disabled>
+            <span class="btn-icon">⚡</span>
+            <span>Inject to Selected (<span id="batch-selected-count">0</span>)</span>
+          </button>
+          <div class="batch-progress-wrapper" id="batch-progress-wrapper" style="display: none;">
+            <div class="batch-progress-bar" id="batch-progress-bar" style="width: 0%;"></div>
+            <span class="batch-progress-text" id="batch-progress-text">0 / 0</span>
+          </div>
+        </div>
+
+        <button id="btn-refresh-dock" class="btn btn-secondary" title="No Blinking Dock Refresh">
+          <span class="btn-icon">🔄</span>
+          <span>Refresh Dock</span>
+        </button>
+
+        <button id="btn-api-playground" class="btn btn-ghost" title="Open API Playground">
+          <span class="btn-icon">🔌</span>
+          <span>API Playground</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Column Main Dashboard Layout -->
+    <main class="dashboard-layout">
+      <!-- Left Column (340px): Application Selector & Batch Management -->
+      <aside class="column left-column">
+        <div class="card doppel-card">
+          <div class="column-header">
+            <h2>Applications</h2>
+            <span class="badge" id="selection-count-badge">Selected: 0 / 0</span>
+          </div>
+
+          <!-- Search & Filter Controls -->
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="app-search-input" placeholder="Search applications..." />
+          </div>
+
+          <div class="filter-pills" id="filter-pills">
+            <button class="pill-chip active" data-filter="all">All</button>
+            <button class="pill-chip" data-filter="custom">Custom</button>
+            <button class="pill-chip" data-filter="native">Native</button>
+            <button class="pill-chip" data-filter="running">Running</button>
+          </div>
+
+          <!-- Selection Toolbar -->
+          <div class="selection-toolbar">
+            <div class="selection-buttons">
+              <button class="btn-link" id="btn-select-all">Select All</button>
+              <span class="divider">•</span>
+              <button class="btn-link" id="btn-select-native">Select Native</button>
+              <span class="divider">•</span>
+              <button class="btn-link" id="btn-select-custom">Select Custom</button>
+              <span class="divider">•</span>
+              <button class="btn-link" id="btn-deselect-all">Deselect All</button>
+            </div>
+          </div>
+
+          <!-- Scrollable App List -->
+          <div class="app-list-container scrollable-y" id="app-list">
+            <div class="loading-spinner-wrapper">
+              <div class="spinner"></div>
+              <span>Scanning macOS Applications...</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Middle Column (Flex 1): Retina Canvas Studio & Controls -->
+      <section class="column middle-column">
+        <div class="card doppel-card canvas-card">
+          <div class="canvas-viewport-header">
+            <span class="canvas-tag">512×512 Retina Studio (1024×1024 Backing Store)</span>
+            <span class="canvas-tag tag-purple">Apple HIG Superellipse</span>
+          </div>
+
+          <!-- Canvas Viewport Frame -->
+          <div class="canvas-viewport-frame">
+            <div class="squircle-canvas-wrapper" id="canvas-wrapper">
+              <canvas id="icon-canvas" width="1024" height="1024"></canvas>
+            </div>
+          </div>
+
+          <!-- Property Controls Toolbar -->
+          <div class="property-controls-panel">
+            <div class="control-row">
+              <div class="control-group">
+                <label>Gradient Start</label>
+                <input type="color" id="ctrl-grad-start" value="#8B5CF6">
+              </div>
+              <div class="control-group">
+                <label>Gradient End</label>
+                <input type="color" id="ctrl-grad-end" value="#06B6D4">
+              </div>
+              <div class="control-group flex-2">
+                <label>Angle: <span id="val-grad-angle">135</span>°</label>
+                <input type="range" id="ctrl-grad-angle" min="0" max="360" value="135">
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div class="control-group flex-1">
+                <label>Glass Shine Arc: <span id="val-glass-shine">40</span>%</label>
+                <input type="range" id="ctrl-glass-shine" min="0" max="100" value="40">
+              </div>
+              <div class="control-group flex-1">
+                <label>Shadow Opacity: <span id="val-shadow-opacity">35</span>%</label>
+                <input type="range" id="ctrl-shadow-opacity" min="0" max="100" value="35">
+              </div>
+              <div class="control-group flex-1">
+                <label>Shadow Blur: <span id="val-shadow-blur">20</span>px</label>
+                <input type="range" id="ctrl-shadow-blur" min="0" max="50" value="20">
+              </div>
+            </div>
+
+            <div class="control-row symbol-selector-row">
+              <label class="control-label">Vector Symbol Icon Picker</label>
+              <div class="symbol-grid" id="symbol-picker">
+                <button class="symbol-chip active" data-symbol="sparkles" title="Sparkles">✨</button>
+                <button class="symbol-chip" data-symbol="terminal" title="Terminal">❯_</button>
+                <button class="symbol-chip" data-symbol="code" title="Code">💻</button>
+                <button class="symbol-chip" data-symbol="rocket" title="Rocket">🚀</button>
+                <button class="symbol-chip" data-symbol="cpu" title="CPU">⚡</button>
+                <button class="symbol-chip" data-symbol="music" title="Music">🎵</button>
+                <button class="symbol-chip" data-symbol="flame" title="Flame">🔥</button>
+                <button class="symbol-chip" data-symbol="globe" title="Globe">🌐</button>
+                <button class="symbol-chip" data-symbol="shield" title="Shield">🛡️</button>
+                <button class="symbol-chip" data-symbol="palette" title="Design">🎨</button>
+                <button class="symbol-chip" data-symbol="star" title="Star">⭐</button>
+                <button class="symbol-chip" data-symbol="heart" title="Heart">❤️</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Canvas Action Toolbar -->
+          <div class="canvas-actions">
+            <button class="btn btn-secondary" id="btn-reset-canvas">Reset Canvas</button>
+            <button class="btn btn-secondary" id="btn-export-png">Export PNG</button>
+            <button class="btn btn-secondary" id="btn-export-icns">Export ICNS</button>
+            <button class="btn btn-accent" id="btn-inject-canvas">Inject to Selected App</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column (380px): AGY AI Generator & macOS Dock Preview -->
+      <aside class="column right-column">
+        <!-- AGY AI Generator Box -->
+        <div class="card doppel-card ai-generator-card">
+          <div class="card-header">
+            <div class="ai-header-title">
+              <span class="ai-badge-icon">🤖</span>
+              <h3>AGY AI Generator</h3>
+            </div>
+            <span class="badge badge-purple">v2.5 Pro</span>
+          </div>
+
+          <div class="prompt-input-wrapper">
+            <textarea id="ai-prompt-input" maxlength="300" placeholder="Describe your icon aesthetic, e.g. Cyberpunk neon skull with glowing purple energy..."></textarea>
+            <div class="char-counter"><span id="prompt-char-count">0</span>/300</div>
+          </div>
+
+          <div class="preset-chips-section">
+            <label class="section-subtitle">Style Presets</label>
+            <div class="preset-chips-grid" id="preset-chips">
+              <button class="preset-chip active" data-preset="3D Glassmorphism">3D Glassmorphism</button>
+              <button class="preset-chip" data-preset="Cyberpunk Neon">Cyberpunk Neon</button>
+              <button class="preset-chip" data-preset="Neumorphism">Neumorphism</button>
+              <button class="preset-chip" data-preset="Golden Luxury">Golden Luxury</button>
+              <button class="preset-chip" data-preset="Minimalist Flat">Minimalist Flat</button>
+              <button class="preset-chip" data-preset="Synthwave Sunset">Synthwave Sunset</button>
+            </div>
+          </div>
+
+          <button id="btn-generate-ai" class="btn btn-primary btn-block">
+            <span class="btn-icon">⚡</span>
+            <span>Generate Icon with AGY AI</span>
+          </button>
+        </div>
+
+        <!-- Live macOS Dock Preview Bar -->
+        <div class="card doppel-card dock-preview-card">
+          <div class="card-header">
+            <h3>Live macOS Dock Preview</h3>
+            <span class="badge">Interactive Spring</span>
+          </div>
+          
+          <div class="dock-shelf-container">
+            <div class="dock-shelf" id="dock-shelf">
+              <div class="dock-icon-wrapper" title="Finder">
+                <div class="dock-icon finder-icon">📁</div>
+                <div class="dock-dot"></div>
+              </div>
+              <div class="dock-icon-wrapper" title="Launchpad">
+                <div class="dock-icon launchpad-icon">🚀</div>
+              </div>
+              <div class="dock-icon-wrapper" title="Safari">
+                <div class="dock-icon safari-icon">🧭</div>
+                <div class="dock-dot"></div>
+              </div>
+              <!-- Active Canvas Studio Preview Icon -->
+              <div class="dock-icon-wrapper active-canvas-dock-item" title="Studio Canvas Icon">
+                <div class="dock-icon canvas-dock-preview" id="dock-preview-canvas-box">
+                  <img id="dock-preview-img" alt="Canvas Dock Preview" />
+                </div>
+                <div class="dock-dot active"></div>
+              </div>
+              <div class="dock-icon-wrapper" title="Messages">
+                <div class="dock-icon messages-icon">💬</div>
+              </div>
+              <div class="dock-icon-wrapper" title="Xcode">
+                <div class="dock-icon xcode-icon">🛠️</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Floating Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- API Playground Modal -->
+    <div id="api-modal" class="modal-overlay" style="display:none;">
+      <div class="modal-card card doppel-card playground-modal-card">
+        <div class="modal-header">
+          <div class="modal-header-title">
+            <span class="modal-badge-icon">🔌</span>
+            <div>
+              <h3>macosicons.com API Playground</h3>
+              <p class="modal-subtitle">Interactive Editor REST API & Multi-Language Snippet Generator</p>
+            </div>
+          </div>
+          <button class="modal-close" id="btn-close-modal" title="Close Playground">✕</button>
+        </div>
+
+        <div class="modal-body playground-grid">
+          <!-- Left Column: Request Configuration & Payload Editor -->
+          <div class="pg-col pg-col-left">
+            <!-- Endpoint Selector -->
+            <div class="pg-section">
+              <label class="pg-label" for="pg-endpoint-select">Select API Endpoint</label>
+              <div class="pg-select-wrapper">
+                <select id="pg-endpoint-select" class="pg-select">
+                  <option value="POST /api/v1/search">POST /api/v1/search — Search Icons Library</option>
+                  <option value="POST /api/v1/editor/mask">POST /api/v1/editor/mask — Apply Squircle Mask & Shadow</option>
+                  <option value="POST /api/v1/editor/generate">POST /api/v1/editor/generate — Generate Icon with AGY AI</option>
+                  <option value="POST /api/v1/editor/convert">POST /api/v1/editor/convert — Convert Formats (.icns, .ico, etc.)</option>
+                  <option value="POST /api/v1/editor/removebg">POST /api/v1/editor/removebg — Remove Background (Tolerance)</option>
+                  <option value="POST /api/v1/editor/palette">POST /api/v1/editor/palette — Extract Dominant Colors & Palette</option>
+                  <option value="POST /api/v1/editor/preview">POST /api/v1/editor/preview — Render Preview Scene</option>
+                  <option value="POST /api/v1/editor/pack">POST /api/v1/editor/pack — Generate Release Kit Package</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Request Body Editor -->
+            <div class="pg-section flex-fill">
+              <div class="pg-section-header">
+                <label class="pg-label" for="pg-request-body">JSON Request Payload</label>
+                <div class="pg-actions-sm">
+                  <button id="pg-btn-reset-template" class="btn-xs">Reset Template</button>
+                  <button id="pg-btn-format-json" class="btn-xs">Format JSON</button>
+                </div>
+              </div>
+              <textarea id="pg-request-body" class="pg-textarea" spellcheck="false" placeholder="Enter JSON request payload..."></textarea>
+              <div id="pg-json-status" class="pg-json-status valid">✓ Valid JSON Payload</div>
+            </div>
+
+            <!-- Execution Control -->
+            <div class="pg-section">
+              <button id="pg-btn-execute" class="btn btn-primary btn-block pg-btn-execute">
+                <span class="btn-icon">⚡</span>
+                <span>Execute Request</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Column: Code Snippets & Live Response Viewer -->
+          <div class="pg-col pg-col-right">
+            <!-- Code Snippet Generator -->
+            <div class="pg-section">
+              <div class="pg-snippet-header">
+                <div class="pg-tabs" id="pg-snippet-tabs">
+                  <button class="pg-tab active" data-lang="curl">cURL</button>
+                  <button class="pg-tab" data-lang="js">JavaScript (fetch)</button>
+                  <button class="pg-tab" data-lang="python">Python (urllib)</button>
+                </div>
+                <button id="pg-btn-copy-snippet" class="btn-xs btn-copy">
+                  <span class="copy-icon">📋</span>
+                  <span class="copy-text">Copy Snippet</span>
+                </button>
+              </div>
+              <div class="pg-code-wrapper">
+                <pre id="pg-snippet-output" class="pg-code-block"><code class="language-curl"># Generating snippet...</code></pre>
+              </div>
+            </div>
+
+            <!-- Response Viewer -->
+            <div class="pg-section flex-fill">
+              <div class="pg-response-header">
+                <label class="pg-label">HTTP Response</label>
+                <div class="pg-response-meta">
+                  <span id="pg-response-status" class="pg-status-badge badge-idle">Idle</span>
+                  <span id="pg-response-latency" class="pg-latency-badge">-- ms</span>
+                </div>
+              </div>
+
+              <div class="pg-response-tabs" id="pg-response-tabs">
+                <button class="pg-mini-tab active" data-tab="body">Response Body</button>
+                <button class="pg-mini-tab" data-tab="headers">Headers</button>
+              </div>
+
+              <div class="pg-response-content">
+                <pre id="pg-response-body" class="pg-code-block pg-response-block"><code class="json">// Press "Execute Request" to test endpoint</code></pre>
+                <pre id="pg-response-headers" class="pg-code-block pg-response-block" style="display:none;"><code>// Headers will appear after request execution</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="playground.js"></script>
+</body>
+</html>

@@ -29,6 +29,7 @@ from .mac_utils import (
     refresh_mac_cache,
     get_launchpad_db_path,
     clean_launchpad_ghost_icons,
+    clean_orphaned_launchpad_records,
 )
 
 from .api_client import (
@@ -38,6 +39,8 @@ from .api_client import (
     fetch_best_icon_url,
     download_and_inject_from_api,
 )
+
+from .agy_engine import AGYIconEngine
 
 __all__ = [
     "__version__",
@@ -60,9 +63,11 @@ __all__ = [
     "refresh_mac_cache",
     "get_launchpad_db_path",
     "clean_launchpad_ghost_icons",
+    "clean_orphaned_launchpad_records",
     "API_SEARCH_URL",
     "clean_app_query_name",
     "search_macosicons",
     "fetch_best_icon_url",
     "download_and_inject_from_api",
+    "AGYIconEngine",
 ]

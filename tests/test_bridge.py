@@ -186,3 +186,20 @@ def test_restore_app_icon_failure(temp_app_bundle, monkeypatch):
     )
     res = restore_app_icon(temp_app_bundle)
     assert res is False
+
+
+def test_backup_app_icon(temp_app_bundle):
+    """Tests backup_app_icon creating backup directory and manifest."""
+    from core.bridge import backup_app_icon
+    success, backup_dir = backup_app_icon(temp_app_bundle, bundle_id="com.test.app")
+    assert success is True
+    assert "com.test.app" in backup_dir
+    assert os.path.exists(os.path.join(backup_dir, "original_icon.icns"))
+    assert os.path.exists(os.path.join(backup_dir, "backup_manifest.json"))
+
+
+def test_bridge_ensure_app_writable_system_path():
+    """Tests bridge's ensure_app_writable rejecting system-protected paths."""
+    from core.bridge import ensure_app_writable
+    assert ensure_app_writable("/System/Applications/Calculator.app") is False
+

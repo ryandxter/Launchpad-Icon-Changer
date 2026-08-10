@@ -3,17 +3,21 @@ Swift Cocoa AppKit bridge and safe subprocess runner for macOS Launchpad Icon In
 """
 
 import os
+import json
+import shutil
+import datetime
 import hashlib
+import plistlib
 import subprocess
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from .config import CACHE_DIR, SWIFT_HELPER_PATH
 
 
 @dataclass
 class CommandResult:
-    """Represents the result of a executed command."""
+    """Represents the result of an executed command."""
     success: bool
     stdout: str
     stderr: str
@@ -108,14 +112,101 @@ def ensure_swift_helper() -> bool:
 
 def ensure_app_writable(app_path: str) -> bool:
     """
-    Verifies app path is writable. If not, attempts to add write permission.
+    Verifies app path is writable. Returns False immediately for system protected paths.
     """
+    from core.mac_utils import is_system_protected_path
+    if is_system_protected_path(app_path):
+        return False
     if not os.access(app_path, os.W_OK):
         try:
             run_command(["chmod", "-R", "u+w", app_path])
         except Exception:
             pass
     return os.access(app_path, os.W_OK)
+
+
+def _get_bundle_id(app_path: str) -> str:
+    """
+    Extracts bundle ID from app's Info.plist, or falls back to app base name.
+    """
+    info_plist_path = os.path.join(app_path, "Contents", "Info.plist")
+    if os.path.exists(info_plist_path):
+        try:
+            with open(info_plist_path, "rb") as f:
+                plist_data = plistlib.load(f)
+                bid = plist_data.get("CFBundleIdentifier")
+                if bid:
+                    return bid
+        except Exception:
+            pass
+    base_name = os.path.basename(app_path.rstrip("/"))
+    if base_name.endswith(".app"):
+        base_name = base_name[:-4]
+    return base_name
+
+
+def backup_app_icon(app_path: str, bundle_id: str = "") -> Tuple[bool, str]:
+    """
+    Creates ~/.mac_icon_backups/<bundle_id>/ directory, archives current icon asset
+    (original_icon.icns) and backup_manifest.json. Returns (True, backup_dir_path).
+    """
+    if not app_path or not os.path.exists(app_path):
+        return False, ""
+
+    if not bundle_id:
+        bundle_id = _get_bundle_id(app_path)
+
+    backup_dir = os.path.expanduser(f"~/.mac_icon_backups/{bundle_id}")
+    try:
+        os.makedirs(backup_dir, exist_ok=True)
+        dest_icns = os.path.join(backup_dir, "original_icon.icns")
+
+        if not os.path.exists(dest_icns):
+            src_icns = None
+            resources_dir = os.path.join(app_path, "Contents", "Resources")
+            if os.path.exists(resources_dir):
+                info_plist = os.path.join(app_path, "Contents", "Info.plist")
+                if os.path.exists(info_plist):
+                    try:
+                        with open(info_plist, "rb") as f:
+                            pdata = plistlib.load(f)
+                            icon_file = pdata.get("CFBundleIconFile")
+                            if icon_file:
+                                if not icon_file.endswith(".icns"):
+                                    icon_file += ".icns"
+                                candidate = os.path.join(resources_dir, icon_file)
+                                if os.path.exists(candidate):
+                                    src_icns = candidate
+                    except Exception:
+                        pass
+                if not src_icns:
+                    try:
+                        for fname in os.listdir(resources_dir):
+                            if fname.endswith(".icns"):
+                                src_icns = os.path.join(resources_dir, fname)
+                                break
+                    except Exception:
+                        pass
+
+            if src_icns and os.path.exists(src_icns):
+                shutil.copy2(src_icns, dest_icns)
+            else:
+                with open(dest_icns, "wb") as f:
+                    f.write(b"")
+
+        manifest_path = os.path.join(backup_dir, "backup_manifest.json")
+        manifest_data = {
+            "app_path": app_path,
+            "bundle_id": bundle_id,
+            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        }
+        with open(manifest_path, "w", encoding="utf-8") as f:
+            json.dump(manifest_data, f, indent=2)
+
+        return True, backup_dir
+    except Exception as e:
+        print(f"Error backing up app icon for {app_path}: {e}")
+        return False, ""
 
 
 def get_app_icon_png_path(app_path: str) -> Optional[str]:
@@ -145,8 +236,10 @@ def get_app_icon_png_path(app_path: str) -> Optional[str]:
 def set_app_icon(app_path: str, icon_path: str) -> bool:
     """
     Applies an icon file to a .app bundle via the Swift helper.
+    Backs up current app icon before modifying.
     Invalidates local PNG cache for app_path.
     """
+    backup_app_icon(app_path)
     ensure_swift_helper()
     ensure_app_writable(app_path)
 
@@ -172,6 +265,7 @@ def set_app_icon(app_path: str, icon_path: str) -> bool:
 def restore_app_icon(app_path: str) -> bool:
     """
     Resets an app bundle icon to default via the Swift helper.
+    Checks ~/.mac_icon_backups/<bundle_id>/original_icon.icns and restores archived asset if present, plus Cocoa reset.
     Invalidates local PNG cache for app_path.
     """
     ensure_swift_helper()
@@ -185,6 +279,11 @@ def restore_app_icon(app_path: str) -> bool:
             os.remove(cache_path)
         except Exception:
             pass
+
+    bundle_id = _get_bundle_id(app_path)
+    backup_icns = os.path.expanduser(f"~/.mac_icon_backups/{bundle_id}/original_icon.icns")
+    if os.path.exists(backup_icns) and os.path.getsize(backup_icns) > 0:
+        run_command(["swift", SWIFT_HELPER_PATH, "set_icon", app_path, backup_icns], timeout=15)
 
     try:
         res = run_command(

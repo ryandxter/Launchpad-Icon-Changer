@@ -1,0 +1,260 @@
+"""
+AGY AI Generator Engine for macOS Launchpad Icon Injector & Studio.
+Provides prompt formatting and AI icon asset synthesis with 6 aesthetic presets.
+"""
+
+import os
+import hashlib
+from typing import Tuple, Dict, Any, Optional
+
+try:
+    from PIL import Image, ImageDraw, ImageFont
+    HAS_PIL = True
+except ImportError:
+    HAS_PIL = False
+
+from core.config import CACHE_DIR
+
+
+class AGYIconEngine:
+    """
+    AGY AI Engine class for formatting prompts and generating 512x512 PNG icon assets.
+    """
+
+    PRESETS: Dict[str, str] = {
+        "3D Glassmorphism": (
+            "High-end 3D glassmorphism icon, translucent frosted glass layers, "
+            "electric purple and cyan refractions, studio lighting, smooth bevel edges, Vantablack backdrop"
+        ),
+        "Cyberpunk Neon": (
+            "Cyberpunk neon app icon, vibrant magenta and cyan glow, "
+            "dark obsidian surface, futuristic grid lines, high contrast"
+        ),
+        "Neumorphism": (
+            "Soft tactile neumorphic icon, subtle inset light, "
+            "dual shadow depth, modern minimal design"
+        ),
+        "Golden Luxury": (
+            "Metallic gold gradient app icon, polished chamfered edges, "
+            "luxury obsidian base, subtle warm reflections"
+        ),
+        "Minimalist Flat": (
+            "Ultra-clean minimalist dual-tone vector geometry, "
+            "sharp icon design, elegant flat colors"
+        ),
+        "Synthwave Sunset": (
+            "Retro 80s synthwave sunset app icon, wireframe grid landscape, "
+            "vibrant magenta and orange sun gradient"
+        ),
+    }
+
+    @classmethod
+    def format_prompt(cls, user_prompt: str, preset_name: str) -> str:
+        """
+        Combines user prompt with the specified preset description.
+        """
+        user_str = user_prompt.strip() if user_prompt else ""
+        preset_desc = cls.PRESETS.get(preset_name, "")
+
+        if user_str and preset_desc:
+            return f"{user_str}, {preset_desc}"
+        elif preset_desc:
+            return preset_desc
+        elif user_str:
+            return user_str
+        return "App Icon"
+
+    @classmethod
+    def generate_icon_asset(cls, prompt: str, preset_name: str) -> Tuple[bool, str]:
+        """
+        Creates a 512x512 PNG icon asset in /tmp/mac_icon_cache/generated_ai_<hash>.png.
+        Returns (True, output_file_path) on success, or (False, error_message) on failure.
+        """
+        try:
+            os.makedirs(CACHE_DIR, exist_ok=True)
+            formatted_prompt = cls.format_prompt(prompt, preset_name)
+            prompt_hash = hashlib.md5(formatted_prompt.encode("utf-8")).hexdigest()[:12]
+            output_path = os.path.join(CACHE_DIR, f"generated_ai_{prompt_hash}.png")
+
+            # Return cached PNG asset if available
+            if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
+                return True, output_path
+
+            if not HAS_PIL:
+                return False, "PIL (Pillow) library is required for icon asset generation"
+
+            # Create 512x512 RGBA image canvas
+            size = (512, 512)
+            img = Image.new("RGBA", size, (0, 0, 0, 0))
+
+            palette = cls._get_preset_palette(preset_name)
+            rect_coords = [32, 32, 480, 480]
+            corner_radius = 96
+
+            # Draw subtle drop shadow / glow
+            shadow_layer = Image.new("RGBA", size, (0, 0, 0, 0))
+            shadow_draw = ImageDraw.Draw(shadow_layer)
+            for offset in range(12, 0, -3):
+                glow_bbox = [32 - offset, 32 - offset, 480 + offset, 480 + offset]
+                shadow_draw.rounded_rectangle(
+                    glow_bbox,
+                    radius=corner_radius + offset,
+                    fill=palette["shadow"]
+                )
+            img.paste(shadow_layer, (0, 0), shadow_layer)
+
+            # Draw vertical gradient card
+            grad_layer = Image.new("RGBA", size, (0, 0, 0, 0))
+            gdraw = ImageDraw.Draw(grad_layer)
+            c1, c2 = palette["bg1"], palette["bg2"]
+            for y in range(32, 480):
+                factor = (y - 32) / 448.0
+                r = int(c1[0] * (1 - factor) + c2[0] * factor)
+                g = int(c1[1] * (1 - factor) + c2[1] * factor)
+                b = int(c1[2] * (1 - factor) + c2[2] * factor)
+                a = int(c1[3] * (1 - factor) + c2[3] * factor)
+                gdraw.line([(32, y), (480, y)], fill=(r, g, b, a))
+
+            # Mask gradient into rounded rectangle (macOS squircle shape)
+            mask = Image.new("L", size, 0)
+            mdraw = ImageDraw.Draw(mask)
+            mdraw.rounded_rectangle(rect_coords, radius=corner_radius, fill=255)
+            img.paste(grad_layer, (0, 0), mask)
+
+            # Draw border highlight outline
+            card_draw = ImageDraw.Draw(img)
+            card_draw.rounded_rectangle(
+                rect_coords,
+                radius=corner_radius,
+                outline=palette["border"],
+                width=4
+            )
+
+            # Draw center glyph / symbol
+            symbol = cls._extract_symbol(prompt, preset_name)
+            font_size = 180
+            font = None
+            font_paths = [
+                "/System/Library/Fonts/Supplemental/Arial.ttf",
+                "/System/Library/Fonts/Helvetica.ttc",
+                "/System/Library/Fonts/Apple Color Emoji.ttc",
+            ]
+            for fp in font_paths:
+                if os.path.exists(fp):
+                    try:
+                        font = ImageFont.truetype(fp, font_size)
+                        break
+                    except Exception:
+                        continue
+            if not font:
+                font = ImageFont.load_default()
+
+            card_draw.text(
+                (256, 256),
+                symbol,
+                font=font,
+                fill=palette["glyph"],
+                anchor="mm"
+            )
+
+            # Save generated PNG file
+            img.save(output_path, "PNG")
+            return True, output_path
+
+        except Exception as e:
+            return False, f"Failed to generate AI icon asset: {e}"
+
+    @classmethod
+    def generate_icon_spec(cls, prompt: str, preset_name: str, app_name: str = "App") -> Dict[str, Any]:
+        """
+        Generates design spec dictionary for Canvas 2D / studio rendering.
+        """
+        palette = cls._get_preset_palette(preset_name)
+        symbol = cls._extract_symbol(prompt, preset_name)
+
+        def rgba_to_hex(c):
+            return f"#{c[0]:02x}{c[1]:02x}{c[2]:02x}"
+
+        return {
+            "success": True,
+            "appName": app_name,
+            "style": preset_name,
+            "formattedPrompt": cls.format_prompt(prompt, preset_name),
+            "shape": "squircle",
+            "bgColor1": rgba_to_hex(palette["bg1"]),
+            "bgColor2": rgba_to_hex(palette["bg2"]),
+            "gradientAngle": 135,
+            "glyph": symbol,
+            "glyphColor": rgba_to_hex(palette["glyph"]),
+            "borderColor": f"rgba({palette['border'][0]},{palette['border'][1]},{palette['border'][2]},{palette['border'][3]/255:.2f})",
+            "borderWidth": 3,
+            "shadowColor": f"rgba({palette['shadow'][0]},{palette['shadow'][1]},{palette['shadow'][2]},{palette['shadow'][3]/255:.2f})",
+            "shadowBlur": 24,
+        }
+
+    @classmethod
+    def _get_preset_palette(cls, preset_name: str) -> Dict[str, Any]:
+        palettes = {
+            "3D Glassmorphism": {
+                "bg1": (30, 27, 75, 230),
+                "bg2": (67, 56, 202, 230),
+                "border": (165, 180, 252, 180),
+                "glyph": (255, 255, 255, 240),
+                "shadow": (15, 23, 42, 60),
+            },
+            "Cyberpunk Neon": {
+                "bg1": (9, 9, 11, 245),
+                "bg2": (24, 24, 27, 245),
+                "border": (236, 72, 153, 220),
+                "glyph": (6, 182, 212, 255),
+                "shadow": (6, 182, 212, 80),
+            },
+            "Neumorphism": {
+                "bg1": (45, 55, 72, 240),
+                "bg2": (26, 32, 44, 240),
+                "border": (226, 232, 240, 60),
+                "glyph": (226, 232, 240, 240),
+                "shadow": (0, 0, 0, 90),
+            },
+            "Golden Luxury": {
+                "bg1": (28, 25, 23, 245),
+                "bg2": (41, 37, 36, 245),
+                "border": (251, 191, 36, 200),
+                "glyph": (251, 191, 36, 255),
+                "shadow": (251, 191, 36, 50),
+            },
+            "Minimalist Flat": {
+                "bg1": (15, 23, 42, 240),
+                "bg2": (30, 41, 59, 240),
+                "border": (56, 189, 248, 120),
+                "glyph": (56, 189, 248, 255),
+                "shadow": (0, 0, 0, 50),
+            },
+            "Synthwave Sunset": {
+                "bg1": (88, 28, 135, 240),
+                "bg2": (190, 24, 93, 240),
+                "border": (253, 224, 71, 200),
+                "glyph": (253, 224, 71, 255),
+                "shadow": (190, 24, 93, 80),
+            },
+        }
+        return palettes.get(preset_name, palettes["3D Glassmorphism"])
+
+    @classmethod
+    def _extract_symbol(cls, prompt: str, preset_name: str) -> str:
+        prompt_lower = (prompt or "").lower()
+        if any(w in prompt_lower for w in ["code", "dev", "studio", "vscode"]):
+            return "⚡"
+        elif any(w in prompt_lower for w in ["music", "audio", "sound"]):
+            return "🎵"
+        elif any(w in prompt_lower for w in ["chat", "msg", "message"]):
+            return "💬"
+        elif any(w in prompt_lower for w in ["game", "play"]):
+            return "🎮"
+        elif any(w in prompt_lower for w in ["web", "browser", "net"]):
+            return "🌐"
+        elif prompt and len(prompt.strip()) > 0:
+            first_char = prompt.strip()[0].upper()
+            if first_char.isalnum():
+                return first_char
+        return "✨"

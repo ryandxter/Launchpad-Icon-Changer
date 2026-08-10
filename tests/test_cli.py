@@ -164,7 +164,39 @@ def test_cli_clean_ghosts(monkeypatch, capsys):
     monkeypatch.setattr(
         mac_icon_injector, "clean_launchpad_ghost_icons", lambda bundle_id: (True, 2)
     )
+    monkeypatch.setattr(mac_icon_injector, "refresh_mac_cache", lambda: None)
 
     mac_icon_injector.main(["clean-ghosts", "--bundle-id", "com.shuffle.app"])
     captured = capsys.readouterr()
     assert "Cleaned 2 ghost icon entries" in captured.out
+
+
+def test_cli_clean_orphans(monkeypatch, capsys):
+    """Tests CLI clean-orphans subcommand."""
+    monkeypatch.setattr(
+        mac_icon_injector, "clean_orphaned_launchpad_records", lambda: (True, 5)
+    )
+    monkeypatch.setattr(mac_icon_injector, "refresh_mac_cache", lambda: None)
+
+    mac_icon_injector.main(["clean-orphans"])
+    captured = capsys.readouterr()
+    assert "Cleaned 5 orphaned Launchpad records" in captured.out
+
+
+def test_cli_clean_flags(monkeypatch, capsys):
+    """Tests CLI --clean-ghosts and --clean-orphans top-level flags."""
+    monkeypatch.setattr(
+        mac_icon_injector, "clean_launchpad_ghost_icons", lambda bundle_id: (True, 1)
+    )
+    monkeypatch.setattr(
+        mac_icon_injector, "clean_orphaned_launchpad_records", lambda: (True, 3)
+    )
+    refreshed = []
+    monkeypatch.setattr(mac_icon_injector, "refresh_mac_cache", lambda: refreshed.append(True))
+
+    mac_icon_injector.main(["--clean-ghosts", "--clean-orphans", "--bundle-id", "com.test.app"])
+    captured = capsys.readouterr()
+    assert "Cleaned 1 ghost icon entries" in captured.out
+    assert "Cleaned 3 orphaned Launchpad records" in captured.out
+    assert len(refreshed) == 1
+

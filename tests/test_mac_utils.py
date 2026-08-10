@@ -142,3 +142,42 @@ def test_clean_launchpad_ghost_icons_no_db(monkeypatch):
     success, count = clean_launchpad_ghost_icons("com.shuffle.app")
     assert success is False
     assert count == 0
+
+
+def test_is_system_protected_path():
+    """Tests is_system_protected_path correctly identifying protected system paths."""
+    from core.mac_utils import is_system_protected_path
+    assert is_system_protected_path("/System/Applications/Calculator.app") is True
+    assert is_system_protected_path("/System/Library/CoreServices/Finder.app") is True
+    assert is_system_protected_path("/System/Volumes/Data/System/Applications/Safari.app") is True
+    assert is_system_protected_path("/Applications/CustomApp.app") is False
+    assert is_system_protected_path("/Users/test/Applications/UserApp.app") is False
+    assert is_system_protected_path("") is False
+
+
+def test_ensure_app_writable_system_path():
+    """Tests ensure_app_writable returning False immediately for system-protected paths."""
+    from core.mac_utils import ensure_app_writable
+    assert ensure_app_writable("/System/Applications/Calculator.app") is False
+
+
+def test_clean_orphaned_launchpad_records(mock_launchpad_db):
+    """Tests clean_orphaned_launchpad_records removing non-existent apps."""
+    from core.mac_utils import clean_orphaned_launchpad_records
+    conn = sqlite3.connect(mock_launchpad_db)
+    cursor = conn.cursor()
+    cursor.execute("INSERT INTO apps (item_id, title, bundleid) VALUES (99, 'NonExistentApp9999', 'com.ghost.app')")
+    conn.commit()
+    conn.close()
+
+    success, deleted_count = clean_orphaned_launchpad_records()
+    assert success is True
+    assert deleted_count >= 1
+
+    conn = sqlite3.connect(mock_launchpad_db)
+    cursor = conn.cursor()
+    cursor.execute("SELECT bundleid FROM apps WHERE bundleid = 'com.ghost.app'")
+    rows = cursor.fetchall()
+    conn.close()
+    assert len(rows) == 0
+

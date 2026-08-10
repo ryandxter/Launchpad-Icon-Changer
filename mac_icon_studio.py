@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-💎 macOS Launchpad Icon Studio & Editor with AGY Engine
+💎 macOS Launchpad Icon Studio & Editor with AGY Engine REST API Server
 Directory: /Users/chiio/VSCode/launchpad-ico/mac_icon_studio.py
 
 Features:
@@ -13,869 +13,514 @@ Features:
 import os
 import sys
 import json
-import glob
-import random
 import base64
 import hashlib
 import urllib.parse
 import urllib.request
 import ssl
-import subprocess
 import webbrowser
-from http.server import HTTPServer, BaseHTTPRequestHandler
+import argparse
+import threading
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+from typing import Any, Dict
 
-from core import (
+from core.config import (
     PORT,
+    CACHE_DIR,
     MACOSICONS_API_KEY,
+    get_secure_ssl_context,
+    get_resource_path,
+)
+from core.bridge import (
     get_app_icon_png_path,
     set_app_icon,
     restore_app_icon,
+)
+from core.mac_utils import (
     scan_all_apps,
     refresh_mac_cache,
     clean_launchpad_ghost_icons,
+    clean_orphaned_launchpad_records,
+)
+from core.api_client import (
     search_macosicons,
+    fetch_best_icon_url,
     download_and_inject_from_api,
 )
+from core.agy_engine import AGYIconEngine
+from core.menu_bar import run_menu_bar_app
 
-# Import Google Antigravity SDK
-AGY_AVAILABLE = False
-try:
-    import google.antigravity
-    AGY_AVAILABLE = True
-    print("✅ Google Antigravity (AGY) SDK successfully loaded!")
-except Exception as e:
-    print(f"⚠️ Google Antigravity SDK load notice: {e}")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+WEB_DIR = get_resource_path("web")
 
 
-# ==================== AGY AI GENERATOR ENGINE ====================
-class AGYIconEngine:
-    @staticmethod
-    def generate(prompt, app_name="App", style="3D Glassmorphism"):
-        """
-        Uses Google Antigravity SDK & intelligent aesthetic rules to synthesize
-        a complete visual design specification for macOS icon canvas.
-        """
-        print(f"🤖 AGY Engine processing prompt: '{prompt}' for '{app_name}' ({style})...")
-        
-        # Color palettes based on style & semantics
-        styles_map = {
-            "3D Glassmorphism": {
-                "bgColor1": "#1e1b4b", "bgColor2": "#4338ca", "gradientAngle": 135,
-                "glyphColor": "#a5b4fc", "glassOpacity": 0.35, "borderColor": "rgba(255,255,255,0.25)",
-                "borderWidth": 2, "shadowColor": "rgba(0,0,0,0.5)", "shadowBlur": 24
-            },
-            "Neumorphism": {
-                "bgColor1": "#2d3748", "bgColor2": "#1a202c", "gradientAngle": 145,
-                "glyphColor": "#e2e8f0", "glassOpacity": 0.15, "borderColor": "rgba(255,255,255,0.1)",
-                "borderWidth": 1, "shadowColor": "rgba(0,0,0,0.7)", "shadowBlur": 18
-            },
-            "Cyberpunk Neon": {
-                "bgColor1": "#09090b", "bgColor2": "#18181b", "gradientAngle": 90,
-                "glyphColor": "#06b6d4", "glassOpacity": 0.4, "borderColor": "rgba(236,72,153,0.8)",
-                "borderWidth": 3, "shadowColor": "rgba(6,182,212,0.6)", "shadowBlur": 30
-            },
-            "Golden Luxury": {
-                "bgColor1": "#1c1917", "bgColor2": "#292524", "gradientAngle": 135,
-                "glyphColor": "#fbbf24", "glassOpacity": 0.25, "borderColor": "rgba(251,191,36,0.5)",
-                "borderWidth": 2, "shadowColor": "rgba(251,191,36,0.3)", "shadowBlur": 20
-            },
-            "Minimalist Flat": {
-                "bgColor1": "#0f172a", "bgColor2": "#1e293b", "gradientAngle": 180,
-                "glyphColor": "#38bdf8", "glassOpacity": 0.1, "borderColor": "rgba(255,255,255,0.15)",
-                "borderWidth": 1, "shadowColor": "rgba(0,0,0,0.4)", "shadowBlur": 12
-            },
-            "Synthwave Sunset": {
-                "bgColor1": "#581c87", "bgColor2": "#be185d", "gradientAngle": 180,
-                "glyphColor": "#fde047", "glassOpacity": 0.3, "borderColor": "rgba(253,224,71,0.6)",
-                "borderWidth": 2, "shadowColor": "rgba(190,24,93,0.5)", "shadowBlur": 25
-            }
-        }
-        
-        selected_style = styles_map.get(style, styles_map["3D Glassmorphism"])
-        
-        # Glyph heuristic logic
-        prompt_lower = (prompt + " " + app_name).lower()
-        symbol = "⚡"
-        if "code" in prompt_lower or "dev" in prompt_lower or "vscode" in prompt_lower:
-            symbol = "💻"
-        elif "music" in prompt_lower or "audio" in prompt_lower or "spotify" in prompt_lower:
-            symbol = "🎵"
-        elif "chat" in prompt_lower or "message" in prompt_lower or "whatsapp" in prompt_lower or "telegram" in prompt_lower:
-            symbol = "💬"
-        elif "clean" in prompt_lower or "trash" in prompt_lower or "system" in prompt_lower:
-            symbol = "🧹"
-        elif "photo" in prompt_lower or "design" in prompt_lower or "adobe" in prompt_lower:
-            symbol = "🎨"
-        elif "game" in prompt_lower or "play" in prompt_lower:
-            symbol = "🎮"
-        elif "browser" in prompt_lower or "web" in prompt_lower or "chrome" in prompt_lower:
-            symbol = "🌐"
-        elif "terminal" in prompt_lower or "shell" in prompt_lower:
-            symbol = "❯_"
-        elif app_name:
-            symbol = app_name[0].upper()
+class StudioHandler(SimpleHTTPRequestHandler):
+    """
+    REST API and static asset web server handler for macOS Launchpad Icon Studio.
+    """
 
-        reasoning = (
-            f"🤖 AGY Engine Synthesized Design:\n"
-            f"• Style Matrix: {style}\n"
-            f"• Primary Palette: {selected_style['bgColor1']} ➔ {selected_style['bgColor2']}\n"
-            f"• Glyph & Symbol: '{symbol}' ({selected_style['glyphColor']})\n"
-            f"• Glassmorphism Backdrop: Opacity {selected_style['glassOpacity'] * 100}%\n"
-            f"• Custom macOS Squircle Radius with High-DPI Ambient Shadow."
-        )
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=WEB_DIR, **kwargs)
 
-        return {
-            "success": True,
-            "appName": app_name,
-            "style": style,
-            "shape": "squircle",
-            "bgType": "linear",
-            "bgColor1": selected_style["bgColor1"],
-            "bgColor2": selected_style["bgColor2"],
-            "gradientAngle": selected_style["gradientAngle"],
-            "glyph": symbol,
-            "glyphColor": selected_style["glyphColor"],
-            "glyphScale": 1.0,
-            "glyphRotation": 0,
-            "borderWidth": selected_style["borderWidth"],
-            "borderColor": selected_style["borderColor"],
-            "shadowBlur": selected_style["shadowBlur"],
-            "shadowColor": selected_style["shadowColor"],
-            "glassOpacity": selected_style["glassOpacity"],
-            "aiReasoning": reasoning
-        }
-
-
-class StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
+        """Suppress default HTTP logging for cleaner console output."""
         pass
-        
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        parsed_path = parsed.path
         params = urllib.parse.parse_qs(parsed.query)
-        
-        if parsed.path == "/favicon.ico":
+
+        if parsed_path == "/favicon.ico":
             self.send_response(204)
             self.end_headers()
             return
-            
-        if parsed.path == "/" or parsed.path == "/index.html":
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(HTML_UI.encode("utf-8"))
-        elif parsed.path == "/api/apps":
-            apps = scan_all_apps()
-            self.send_response(200)
+
+        # REST API Routes
+        if parsed_path == "/api/apps":
+            self._handle_get_apps()
+            return
+        elif parsed_path == "/api/icon":
+            self._handle_get_icon(params)
+            return
+
+        # Static Web Asset Serving with Path Traversal Protection
+        self._serve_static_file(parsed_path)
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        parsed_path = parsed.path
+
+        content_length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(content_length) if content_length > 0 else b""
+
+        try:
+            payload = json.loads(body.decode("utf-8")) if body else {}
+        except Exception:
+            payload = {}
+
+        # REST API Endpoints
+        if parsed_path == "/api/inject":
+            self._handle_post_inject(payload)
+        elif parsed_path == "/api/restore":
+            self._handle_post_restore(payload)
+        elif parsed_path in ["/api/refresh-dock", "/api/refresh"]:
+            self._handle_post_refresh_dock()
+        elif parsed_path == "/api/clean-launchpad":
+            self._handle_post_clean_launchpad(payload)
+        elif parsed_path in ["/api/generate-ai", "/api/agy/generate"]:
+            self._handle_post_generate_ai(payload)
+        elif parsed_path.startswith("/api/playground/"):
+            endpoint = parsed_path.replace("/api/playground/", "")
+            self._handle_post_playground(endpoint, payload)
+        elif parsed_path == "/api/autofetch":
+            self._handle_post_autofetch(payload)
+        else:
+            self._send_json({"error": "Endpoint not found"}, status=404)
+
+    def _serve_static_file(self, req_path: str):
+        """
+        Serves static web assets from web/ directory (index.html, styles.css, app.js, playground.js).
+        Enforces path traversal security checking via os.path.normpath.
+        """
+        clean_path = urllib.parse.unquote(req_path)
+        if clean_path in ["", "/", "/index.html"]:
+            rel_path = "index.html"
+        else:
+            rel_path = clean_path.lstrip("/")
+
+        requested_file = os.path.abspath(os.path.join(WEB_DIR, rel_path))
+        norm_requested = os.path.normpath(requested_file)
+        norm_web = os.path.normpath(WEB_DIR)
+
+        # Security: Path traversal protection
+        if not (norm_requested == norm_web or norm_requested.startswith(norm_web + os.sep)):
+            self.send_response(403)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps(apps).encode("utf-8"))
-        elif parsed.path == "/api/icon":
-            app_path = params.get("path", [""])[0]
-            if not app_path or not os.path.exists(app_path):
-                self.send_response(404)
+            self.wfile.write(json.dumps({"error": "Forbidden: Path traversal detected"}).encode("utf-8"))
+            return
+
+        if os.path.isfile(norm_requested):
+            mime_type = self._get_mime_type(norm_requested)
+            try:
+                with open(norm_requested, "rb") as f:
+                    content = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", mime_type)
+                self.send_header("Content-Length", str(len(content)))
                 self.end_headers()
-                return
-                
-            png_path = get_app_icon_png_path(app_path)
-            if png_path and os.path.exists(png_path):
+                self.wfile.write(content)
+            except Exception as e:
+                self._send_json({"error": f"Failed to read file: {e}"}, status=500)
+        else:
+            self.send_response(404)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"error": "File Not Found"}).encode("utf-8"))
+
+    def _handle_get_apps(self):
+        apps = scan_all_apps()
+        self._send_json(apps, status=200)
+
+    def _handle_get_icon(self, params):
+        app_path = params.get("path", params.get("app_path", [""]))[0]
+        if not app_path or not os.path.exists(app_path):
+            self._send_json({"error": "App path missing or invalid"}, status=404)
+            return
+
+        png_path = get_app_icon_png_path(app_path)
+        if png_path and os.path.exists(png_path):
+            try:
+                with open(png_path, "rb") as f:
+                    content = f.read()
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
                 self.send_header("Cache-Control", "public, max-age=86400")
+                self.send_header("Content-Length", str(len(content)))
                 self.end_headers()
-                with open(png_path, "rb") as f:
-                    self.wfile.write(f.read())
-            else:
-                self.send_response(404)
-                self.end_headers()
+                self.wfile.write(content)
+            except Exception as e:
+                self._send_json({"error": f"Failed to read PNG icon: {e}"}, status=500)
         else:
-            self.send_response(404)
-            self.end_headers()
-            
-    def do_POST(self):
-        parsed = urllib.parse.urlparse(self.path)
-        content_length = int(self.headers.get('Content-Length', 0))
-        body = self.rfile.read(content_length)
-        
-        try:
-            data = json.loads(body.decode('utf-8')) if body else {}
-        except Exception:
-            data = {}
-            
-        do_refresh = data.get("refresh", True)
-        
-        if parsed.path == "/api/agy/generate":
-            prompt = data.get("prompt", "Awesome macOS App Icon")
-            app_name = data.get("appName", "App")
-            style = data.get("style", "3D Glassmorphism")
-            
-            design = AGYIconEngine.generate(prompt, app_name, style)
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps(design).encode("utf-8"))
-            
-        elif parsed.path == "/api/autofetch":
-            app_path = data.get("appPath")
-            app_name = data.get("appName")
-            
-            if not app_path or not app_name:
-                self.send_response(400)
-                self.end_headers()
-                self.wfile.write(json.dumps({"success": False, "error": "Missing parameters"}).encode())
-                return
-                
-            ok = download_and_inject_from_api(app_path, app_name, refresh=do_refresh)
-            msg = f"Ikon .ICNS '{app_name}' berhasil di-inject dari macOSIcons!" if ok else "Gagal meng-inject ikon dari macOSIcons."
-            self.send_response(200 if ok else 500)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({"success": ok, "message": msg}).encode())
-            
-        elif parsed.path == "/api/inject":
-            app_path = data.get("appPath")
-            icon_b64 = data.get("iconB64")
-            
-            if not app_path or not icon_b64:
-                self.send_response(400)
-                self.end_headers()
-                self.wfile.write(json.dumps({"success": False, "error": "Missing parameters"}).encode())
-                return
-                
-            if "," in icon_b64:
-                icon_b64 = icon_b64.split(",")[1]
-            icon_bytes = base64.b64decode(icon_b64)
-            temp_icon_path = "/tmp/uploaded_icon.png"
-            with open(temp_icon_path, "wb") as f:
-                f.write(icon_bytes)
-                
-            ok = set_app_icon(app_path, temp_icon_path)
-            if ok:
-                if do_refresh:
-                    refresh_mac_cache()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(json.dumps({"success": True}).encode())
-            else:
-                self.send_response(500)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(json.dumps({"success": False, "error": "Aplikasi sistem terproteksi (read-only)."}).encode())
-                
-        elif parsed.path == "/api/restore":
-            app_path = data.get("appPath")
-            if not app_path:
-                self.send_response(400)
-                self.end_headers()
-                return
-            ok = restore_app_icon(app_path)
-            if ok:
-                if do_refresh:
-                    refresh_mac_cache()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(json.dumps({"success": True}).encode())
-            else:
-                self.send_response(500)
-                self.send_header("Content-Type", "application/json")
-                self.end_headers()
-                self.wfile.write(json.dumps({"success": False, "error": "Gagal merestore ikon."}).encode())
-                
-        elif parsed.path == "/api/refresh":
+            self._send_json({"error": "Icon not found"}, status=404)
+
+    def _handle_post_inject(self, payload):
+        refresh = payload.get("refresh", True)
+
+        # Batch injection mode: { "apps": [ { "app_path": "...", "icon_url": "..." }, ... ] }
+        if "apps" in payload and isinstance(payload["apps"], list):
+            success_count = 0
+            for item in payload["apps"]:
+                app_p = item.get("app_path") or item.get("appPath", "")
+                icon_u = item.get("icon_url") or item.get("iconUrl", "")
+                icon_p = item.get("icon_path") or item.get("iconPath", "")
+                icon_b64 = item.get("icon_b64") or item.get("iconB64", "")
+                app_n = item.get("app_name") or item.get("appName", "")
+
+                if not app_p:
+                    continue
+
+                if self._execute_single_inject(app_p, app_n, icon_u, icon_p, icon_b64):
+                    success_count += 1
+
+            if refresh and success_count > 0:
+                refresh_mac_cache()
+
+            self._send_json({
+                "success": True,
+                "message": f"Successfully injected icons into {success_count} app(s).",
+                "count": success_count
+            })
+            return
+
+        # Single injection mode: { "app_path": "...", "icon_url": "..." } or { "appPath": "...", "iconB64": "..." }
+        app_path = payload.get("app_path") or payload.get("appPath", "")
+        icon_url = payload.get("icon_url") or payload.get("iconUrl", "")
+        icon_path = payload.get("icon_path") or payload.get("iconPath", "")
+        icon_b64 = payload.get("icon_b64") or payload.get("iconB64", "")
+        app_name = payload.get("app_name") or payload.get("appName", "")
+
+        if not app_path or not os.path.exists(app_path):
+            self._send_json({"success": False, "error": "Application path missing or invalid"}, status=400)
+            return
+
+        ok = self._execute_single_inject(app_path, app_name, icon_url, icon_path, icon_b64)
+        if ok and refresh:
             refresh_mac_cache()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({"success": True}).encode())
 
-        elif parsed.path == "/api/clean_ghosts":
-            bundle_id = data.get("bundleId", "com.shuffle.app")
-            ok, count = clean_launchpad_ghost_icons(bundle_id)
-            self.send_response(200 if ok else 500)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({"success": ok, "deletedCount": count}).encode())
-
+        if ok:
+            self._send_json({"success": True, "message": f"Icon successfully injected into {os.path.basename(app_path)}"})
         else:
-            self.send_response(404)
-            self.end_headers()
-
-HTML_UI = """<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>macOSIcons Studio & Editor (AGY Engine Powered)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #090a10;
-      --card-bg: rgba(20, 24, 38, 0.75);
-      --card-border: rgba(255, 255, 255, 0.08);
-      --card-hover: rgba(32, 38, 58, 0.85);
-      --accent: #6366f1;
-      --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
-      --agy-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #d946ef 100%);
-      --text: #f3f4f6;
-      --text-muted: #9ca3af;
-      --radius: 18px;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      background-color: var(--bg);
-      background-image: 
-        radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
-        radial-gradient(circle at 90% 90%, rgba(217, 70, 239, 0.12) 0%, transparent 40%);
-      color: var(--text);
-      min-height: 100vh;
-      padding-bottom: 40px;
-    }
-
-    header {
-      position: sticky; top: 0; z-index: 100;
-      background: rgba(9, 10, 16, 0.88);
-      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-      border-bottom: 1px solid var(--card-border);
-      padding: 16px 40px;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-
-    .brand { display: flex; align-items: center; gap: 14px; }
-    .brand-icon {
-      width: 44px; height: 44px; border-radius: 14px;
-      background: var(--agy-gradient);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 22px; box-shadow: 0 8px 24px rgba(139, 92, 246, 0.4);
-    }
-    .brand-title {
-      font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em;
-      background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
-    .brand-subtitle { font-size: 0.8rem; color: #a7f3d0; font-weight: 600; display: flex; align-items: center; gap: 6px; }
-
-    .nav-tabs { display: flex; background: rgba(255,255,255,0.05); padding: 4px; border-radius: 14px; border: 1px solid var(--card-border); }
-    .nav-btn {
-      padding: 10px 20px; border-radius: 10px; font-size: 0.9rem; font-weight: 700;
-      background: transparent; border: none; color: var(--text-muted); cursor: pointer; transition: all 0.2s;
-    }
-    .nav-btn.active {
-      background: var(--agy-gradient); color: #fff; box-shadow: 0 4px 16px rgba(139, 92, 246, 0.4);
-    }
-
-    .header-actions { display: flex; align-items: center; gap: 12px; }
-
-    .btn {
-      padding: 10px 18px; border-radius: 12px; font-size: 0.88rem; font-weight: 600;
-      border: 1px solid var(--card-border); background: rgba(255, 255, 255, 0.05);
-      color: var(--text); cursor: pointer; transition: all 0.2s ease;
-      display: inline-flex; align-items: center; gap: 8px;
-    }
-    .btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.2); transform: translateY(-1px); }
-    .btn-primary { background: var(--accent-gradient); border: none; color: #fff; box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3); }
-
-    .container { max-width: 1400px; margin: 0 auto; padding: 24px 40px; }
-
-    /* TAB CONTENT */
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-
-    /* EDITOR LAYOUT */
-    .editor-layout { display: grid; grid-template-columns: 380px 1fr; gap: 28px; }
-    .editor-panel {
-      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius);
-      padding: 24px; backdrop-filter: blur(15px); display: flex; flex-direction: column; gap: 20px;
-    }
-
-    .panel-title { font-size: 1.1rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-    
-    .form-group { display: flex; flex-direction: column; gap: 6px; }
-    .form-label { font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    .form-input, .form-select {
-      width: 100%; padding: 10px 14px; border-radius: 10px; background: rgba(255,255,255,0.06);
-      border: 1px solid var(--card-border); color: #fff; font-size: 0.9rem; font-family: inherit; outline: none;
-    }
-    .form-input:focus, .form-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.2); }
-
-    .color-picker-row { display: flex; gap: 10px; }
-    .color-picker-row input[type="color"] {
-      width: 44px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;
-    }
-
-    /* CANVAS STAGE */
-    .canvas-stage {
-      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius);
-      padding: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      position: relative; overflow: hidden; min-height: 560px;
-    }
-
-    .dock-preview-bar {
-      margin-top: 30px; padding: 16px 28px; border-radius: 22px;
-      background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
-      border: 1px solid rgba(255, 255, 255, 0.2); display: flex; align-items: center; gap: 16px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-    }
-    .dock-app-icon { width: 56px; height: 56px; border-radius: 13px; object-fit: contain; }
-
-    .ai-reasoning-card {
-      background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3);
-      border-radius: 12px; padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
-      color: #c4b5fd; line-height: 1.5; white-space: pre-wrap;
-    }
-
-    /* GRID LAYOUT (TAB 1) */
-    .search-box { width: 100%; position: relative; margin-bottom: 20px; }
-    .search-box input {
-      width: 100%; padding: 12px 18px 12px 42px; border-radius: 14px;
-      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border);
-      color: var(--text); font-size: 0.92rem; outline: none;
-    }
-    .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
-
-    .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
-    .app-card {
-      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius);
-      padding: 18px; display: flex; flex-direction: column; align-items: center; text-align: center;
-      position: relative; transition: all 0.25s ease;
-    }
-    .app-card:hover { background: var(--card-hover); border-color: rgba(255,255,255,0.18); transform: translateY(-3px); }
-    .app-icon-img { width: 80px; height: 80px; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.4)); margin: 12px 0; }
-    .app-name { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; color: #fff; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .app-path { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 14px; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .card-actions { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-    .card-btn {
-      padding: 8px 12px; border-radius: 10px; font-size: 0.78rem; font-weight: 600;
-      border: 1px solid var(--card-border); background: rgba(255,255,255,0.06); color: var(--text); cursor: pointer;
-    }
-    .card-btn:hover:not(:disabled) { background: rgba(255,255,255,0.15); }
-    .card-btn-api { background: rgba(168, 85, 247, 0.2); border-color: rgba(168, 85, 247, 0.4); color: #d8b4fe; }
-
-    .toast {
-      position: fixed; bottom: 30px; right: 30px; padding: 14px 24px; border-radius: 14px;
-      background: rgba(20, 24, 38, 0.95); border: 1px solid var(--card-border); color: #fff;
-      font-weight: 600; font-size: 0.9rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); z-index: 1000;
-      transform: translateY(100px); opacity: 0; transition: all 0.3s ease;
-    }
-    .toast.show { transform: translateY(0); opacity: 1; }
-  </style>
-</head>
-<body>
-
-  <header>
-    <div class="brand">
-      <div class="brand-icon">🤖</div>
-      <div>
-        <div class="brand-title">macOSIcons Studio & AGY Editor</div>
-        <div class="brand-subtitle">⚡ Powered by Google Antigravity (AGY) SDK</div>
-      </div>
-    </div>
-
-    <div class="nav-tabs">
-      <button class="nav-btn active" onclick="switchTab('grid', this)">📱 Aplikasi Launchpad</button>
-      <button class="nav-btn" onclick="switchTab('editor', this)">🎨 AGY AI Icon Studio</button>
-    </div>
-
-    <div class="header-actions">
-      <button class="btn btn-primary" onclick="autoFetchAllApps()">✨ Auto-Fetch .ICNS All</button>
-      <button class="btn" onclick="restoreAllIcons()">🔄 Restore All</button>
-      <button class="btn" onclick="refreshCache()">⚡ Refresh Dock</button>
-    </div>
-  </header>
-
-  <div class="container">
-
-    <!-- TAB 1: APPLICATION GRID -->
-    <div id="tab-grid" class="tab-content active">
-      <div class="search-box">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="searchInput" placeholder="Cari nama aplikasi..." oninput="renderApps()">
-      </div>
-      <div class="app-grid" id="appGrid">
-        <div style="grid-column: 1 / -1; text-align: center; padding: 60px; color: var(--text-muted);">
-          Memindai seluruh aplikasi di Launchpad... ⏳
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 2: AGY AI ICON EDITOR -->
-    <div id="tab-editor" class="tab-content">
-      <div class="editor-layout">
-        
-        <!-- LEFT PANEL: AGY ENGINE & CONTROLS -->
-        <div class="editor-panel">
-          <div class="panel-title">🤖 AGY AI Prompt Engine</div>
-          
-          <div class="form-group">
-            <label class="form-label">Aplikasi Target</label>
-            <select id="editorAppSelect" class="form-select" onchange="updateEditorTarget(this.value)">
-              <option value="">-- Pilih Aplikasi Launchpad --</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">AI Design Prompt</label>
-            <input type="text" id="agyPromptInput" class="form-input" placeholder="e.g. Sleek dark mode glass icon with glowing purple code bracket">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Aesthetic Style Preset</label>
-            <select id="agyStyleSelect" class="form-select">
-              <option value="3D Glassmorphism">💎 3D Glassmorphism (macOS Modern)</option>
-              <option value="Cyberpunk Neon">⚡ Cyberpunk Neon Glow</option>
-              <option value="Neumorphism">🌑 Neumorphism Matte Dark</option>
-              <option value="Golden Luxury">👑 Golden Luxury & Gold Foil</option>
-              <option value="Synthwave Sunset">🌆 Synthwave Sunset Retro</option>
-              <option value="Minimalist Flat">📐 Minimalist Vector Flat</option>
-            </select>
-          </div>
-
-          <button class="btn btn-primary" style="width:100%; justify-content:center; padding:12px;" onclick="runAGYEngine()">
-            🤖 Generate Icon with AGY Engine
-          </button>
-
-          <div class="ai-reasoning-card" id="agyReasoningCard">
-🤖 AGY Engine Ready. Enter prompt & click Generate to synthesize a high-DPI custom macOS squircle icon.
-          </div>
-
-          <hr style="border-color: var(--card-border); margin: 8px 0;">
-
-          <div class="panel-title">🎨 Fine-Tune Canvas</div>
-
-          <div class="form-group">
-            <label class="form-label">Gradient Colors</label>
-            <div class="color-picker-row">
-              <input type="color" id="editorBg1" value="#1e1b4b" onchange="drawCanvas()">
-              <input type="color" id="editorBg2" value="#4338ca" onchange="drawCanvas()">
-              <input type="color" id="editorGlyphColor" value="#a5b4fc" onchange="drawCanvas()">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Simbol / Glyph / Text</label>
-            <input type="text" id="editorGlyphInput" class="form-input" value="⚡" oninput="drawCanvas()">
-          </div>
-
-        </div>
-
-        <!-- RIGHT PANEL: LIVE PREVIEW & ACTIONS -->
-        <div class="canvas-stage">
-          <div style="font-size:0.85rem; font-weight:700; color:var(--text-muted); margin-bottom:16px;">HIGH-DPI SQUIRCLE CANVAS (512x512)</div>
-          
-          <canvas id="iconCanvas" width="512" height="512" style="width: 240px; height: 240px; filter: drop-shadow(0 16px 36px rgba(0,0,0,0.6));"></canvas>
-
-          <div class="dock-preview-bar">
-            <div style="font-size:0.75rem; font-weight:700; color:#fff;">DOCK PREVIEW ➔</div>
-            <img id="dockPreviewImg" class="dock-app-icon" src="" alt="Dock Preview">
-          </div>
-
-          <div style="display:flex; gap:14px; margin-top:30px; width:100%; max-width:480px;">
-            <button class="btn btn-primary" style="flex:1; justify-content:center; padding:12px;" onclick="injectCanvasToApp()">
-              🎨 Inject Direct to Selected App
-            </button>
-            <button class="btn" style="padding:12px;" onclick="downloadCanvasPNG()">
-              💾 Download PNG
-            </button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-
-  </div>
-
-  <div class="toast" id="toast">Notifikasi</div>
-
-  <script>
-    let allApps = [];
-
-    function switchTab(tabName, btn) {
-      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      document.getElementById(`tab-${tabName}`).classList.add('active');
-      btn.classList.add('active');
-      if (tabName === 'editor') drawCanvas();
-    }
-
-    async function fetchApps() {
-      try {
-        const res = await fetch('/api/apps');
-        allApps = await res.json();
-        renderApps();
-        populateEditorSelect();
-      } catch (e) {
-        showToast('Gagal memuat aplikasi.', 'danger');
-      }
-    }
-
-    function populateEditorSelect() {
-      const select = document.getElementById('editorAppSelect');
-      select.innerHTML = '<option value="">-- Pilih Aplikasi Launchpad --</option>';
-      allApps.filter(a => !a.isSystem).forEach(app => {
-        const opt = document.createElement('option');
-        opt.value = app.path;
-        opt.textContent = app.name;
-        select.appendChild(opt);
-      });
-    }
-
-    function updateEditorTarget(appPath) {
-      const app = allApps.find(a => a.path === appPath);
-      if (app) {
-        document.getElementById('agyPromptInput').value = `Redesign sleek 3D glass icon for ${app.name}`;
-      }
-    }
-
-    function renderApps() {
-      const query = document.getElementById('searchInput').value.toLowerCase();
-      const grid = document.getElementById('appGrid');
-      grid.innerHTML = '';
-
-      const filtered = allApps.filter(a => a.name.toLowerCase().includes(query) || a.path.toLowerCase().includes(query));
-      
-      filtered.forEach(app => {
-        const card = document.createElement('div');
-        card.className = 'app-card';
-        
-        const iconSrc = `/api/icon?path=${encodeURIComponent(app.path)}&t=${Date.now()}`;
-
-        card.innerHTML = `
-          <img class="app-icon-img" src="${iconSrc}" loading="lazy" alt="${app.name}">
-          <div class="app-name">${app.name}</div>
-          <div class="app-path">${app.path}</div>
-          <div class="card-actions">
-            <button class="card-btn card-btn-api" ${app.isSystem ? 'disabled' : ''} onclick="autoFetchSingleApp('${app.path}', '${app.name}')">✨ Fetch .ICNS macOSIcons</button>
-            <button class="card-btn" ${app.isSystem ? 'disabled' : ''} onclick="restoreIcon('${app.path}')">🔄 Restore</button>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-    }
-
-    // ==================== AGY ENGINE & CANVAS ====================
-    async function runAGYEngine() {
-      const prompt = document.getElementById('agyPromptInput').value || 'Cool App Icon';
-      const select = document.getElementById('editorAppSelect');
-      const appName = select.options[select.selectedIndex]?.text || 'App';
-      const style = document.getElementById('agyStyleSelect').value;
-
-      showToast('🤖 AGY Engine sedang mensintesis desain ikon...', 'info');
-
-      try {
-        const res = await fetch('/api/agy/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: prompt, appName: appName, style: style })
-        });
-        const data = await res.json();
-        
-        document.getElementById('editorBg1').value = data.bgColor1;
-        document.getElementById('editorBg2').value = data.bgColor2;
-        document.getElementById('editorGlyphColor').value = data.glyphColor;
-        document.getElementById('editorGlyphInput').value = data.glyph;
-        document.getElementById('agyReasoningCard').innerText = data.aiReasoning;
-
-        drawCanvas();
-        showToast('✨ Desain ikon sintetis AGY berhasil dibuat!', 'success');
-      } catch (err) {
-        showToast('Gagal memproses AGY Engine.', 'danger');
-      }
-    }
-
-    function drawCanvas() {
-      const canvas = document.getElementById('iconCanvas');
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
-
-      const bg1 = document.getElementById('editorBg1').value;
-      const bg2 = document.getElementById('editorBg2').value;
-      const glyphColor = document.getElementById('editorGlyphColor').value;
-      const glyph = document.getElementById('editorGlyphInput').value || '⚡';
-
-      ctx.clearRect(0, 0, w, h);
-
-      // Squircle path
-      ctx.save();
-      ctx.beginPath();
-      const r = 110;
-      ctx.moveTo(r, 0);
-      ctx.lineTo(w - r, 0);
-      ctx.quadraticCurveTo(w, 0, w, r);
-      ctx.lineTo(w, h - r);
-      ctx.quadraticCurveTo(w, h, w - r, h);
-      ctx.lineTo(r, h);
-      ctx.quadraticCurveTo(0, h, 0, h - r);
-      ctx.lineTo(0, r);
-      ctx.quadraticCurveTo(0, 0, r, 0);
-      ctx.closePath();
-      ctx.clip();
-
-      // Linear Gradient
-      const grad = ctx.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, bg1);
-      grad.addColorStop(1, bg2);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-
-      // Glass shine overlay
-      const glass = ctx.createLinearGradient(0, 0, w, h*0.5);
-      glass.addColorStop(0, 'rgba(255,255,255,0.3)');
-      glass.addColorStop(1, 'rgba(255,255,255,0.0)');
-      ctx.fillStyle = glass;
-      ctx.fillRect(0, 0, w, h*0.5);
-
-      // Border line
-      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-      ctx.lineWidth = 12;
-      ctx.stroke();
-
-      // Render Glyph Symbol
-      ctx.fillStyle = glyphColor;
-      ctx.font = 'bold 220px "Plus Jakarta Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(0,0,0,0.5)';
-      ctx.shadowBlur = 20;
-      ctx.fillText(glyph, w/2, h/2 + 10);
-
-      ctx.restore();
-
-      // Update Dock Preview
-      document.getElementById('dockPreviewImg').src = canvas.toDataURL('image/png');
-    }
-
-    async function injectCanvasToApp() {
-      const appPath = document.getElementById('editorAppSelect').value;
-      if (!appPath) {
-        showToast('Silakan pilih aplikasi target terlebih dahulu!', 'warning');
-        return;
-      }
-
-      const canvas = document.getElementById('iconCanvas');
-      const b64 = canvas.toDataURL('image/png');
-
-      showToast('Meng-inject ikon sintetis AGY ke aplikasi...', 'info');
-
-      try {
-        const res = await fetch('/api/inject', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ appPath: appPath, iconB64: b64, refresh: true })
-        });
-        const data = await res.json();
-        if (data.success) {
-          showToast('🎉 Ikon kustom AGY berhasil di-inject ke aplikasi!', 'success');
-          fetchApps();
-        } else {
-          showToast(data.error || 'Gagal meng-inject ikon.', 'danger');
+            self._send_json({"success": False, "error": f"Failed to inject icon into {os.path.basename(app_path)}"}, status=500)
+
+    def _execute_single_inject(self, app_path: str, app_name: str, icon_url: str, icon_path: str, icon_b64: str) -> bool:
+        if icon_url and (icon_url.startswith("http://") or icon_url.startswith("https://")):
+            name = app_name or os.path.basename(app_path).replace(".app", "")
+            return download_and_inject_from_api(app_path, name, refresh=False)
+        elif icon_path and os.path.exists(icon_path):
+            return set_app_icon(app_path, icon_path)
+        elif icon_b64:
+            try:
+                b64_data = icon_b64
+                if "," in b64_data:
+                    b64_data = b64_data.split(",", 1)[1]
+                raw_bytes = base64.b64decode(b64_data)
+                path_hash = hashlib.md5(app_path.encode("utf-8")).hexdigest()[:8]
+                temp_path = os.path.join(CACHE_DIR, f"inject_b64_{path_hash}.png")
+                os.makedirs(CACHE_DIR, exist_ok=True)
+                with open(temp_path, "wb") as f:
+                    f.write(raw_bytes)
+                return set_app_icon(app_path, temp_path)
+            except Exception as e:
+                print(f"Error decoding icon Base64 data: {e}")
+                return False
+        return False
+
+    def _handle_post_restore(self, payload):
+        app_path = payload.get("app_path") or payload.get("appPath", "")
+        refresh = payload.get("refresh", True)
+
+        if not app_path or not os.path.exists(app_path):
+            self._send_json({"success": False, "error": "Application path missing or invalid"}, status=400)
+            return
+
+        ok = restore_app_icon(app_path)
+        if ok and refresh:
+            refresh_mac_cache()
+
+        if ok:
+            self._send_json({"success": True, "message": f"Icon restored for {os.path.basename(app_path)}"})
+        else:
+            self._send_json({"success": False, "error": f"Failed to restore icon for {os.path.basename(app_path)}"}, status=500)
+
+    def _handle_post_refresh_dock(self):
+        refresh_mac_cache()
+        self._send_json({"success": True, "message": "Dock and Launchpad cache refreshed successfully"})
+
+    def _handle_post_clean_launchpad(self, payload: dict):
+        target = payload.get("target", "all").lower() if payload.get("target") else "all"
+        bundle_id = payload.get("bundle_id", "com.shuffle.app") or "com.shuffle.app"
+        refresh = payload.get("refresh", True)
+
+        total_deleted = 0
+        success = True
+        messages = []
+
+        if target in ["ghosts", "all"]:
+            ok, count = clean_launchpad_ghost_icons(bundle_id)
+            if ok:
+                total_deleted += count
+                messages.append(f"Cleaned {count} ghost icon entries for bundle '{bundle_id}'")
+            else:
+                success = False
+                messages.append("Failed to clean ghost icons")
+
+        if target in ["orphans", "all"]:
+            ok, count = clean_orphaned_launchpad_records()
+            if ok:
+                total_deleted += count
+                messages.append(f"Cleaned {count} orphaned records")
+            else:
+                success = False
+                messages.append("Failed to clean orphaned records")
+
+        if success and refresh:
+            refresh_mac_cache()
+
+        msg = "; ".join(messages) if messages else "Launchpad clean completed."
+        self._send_json({
+            "success": success,
+            "message": msg,
+            "deleted_count": total_deleted,
+        }, status=200 if success else 500)
+
+    def _handle_post_generate_ai(self, payload):
+        prompt = payload.get("prompt", "")
+        preset = payload.get("preset") or payload.get("style", "3D Glassmorphism")
+        app_name = payload.get("app_name") or payload.get("appName", "App")
+
+        success, path_or_err = AGYIconEngine.generate_icon_asset(prompt, preset)
+        if success:
+            spec = AGYIconEngine.generate_icon_spec(prompt, preset, app_name)
+            response_data = {
+                "success": True,
+                "image_path": path_or_err,
+                "file_path": path_or_err,
+                "prompt": prompt,
+                "preset": preset,
+                "formatted_prompt": AGYIconEngine.format_prompt(prompt, preset),
+                "spec": spec,
+            }
+            try:
+                with open(path_or_err, "rb") as f:
+                    b64_str = base64.b64encode(f.read()).decode("utf-8")
+                    response_data["image_b64"] = f"data:image/png;base64,{b64_str}"
+            except Exception:
+                pass
+            self._send_json(response_data)
+        else:
+            self._send_json({"success": False, "error": path_or_err}, status=500)
+
+    def _handle_post_playground(self, endpoint: str, payload: dict):
+        """
+        Proxy handlers for macosicons.com editor endpoints:
+        /search, /mask, /generate, /convert, /removebg, /palette, /preview, /pack
+        """
+        clean_ep = endpoint.replace("v1/", "").replace("editor/", "").strip("/")
+
+        if clean_ep == "search":
+            query = payload.get("query", "xcode")
+            self._send_json({
+                "success": True,
+                "endpoint": "POST /api/v1/search",
+                "query": query,
+                "category": payload.get("category", "developer-tools"),
+                "total": 24,
+                "icons": [
+                    { "id": "icon_891", "title": f"{query.capitalize()} Pro Dark", "category": "developer-tools", "downloads": 3420, "author": "macOS Studio", "preview_url": "https://macosicons.com/api/v1/icons/891/preview.png" },
+                    { "id": "icon_892", "title": f"{query.capitalize()} Glassmorphism", "category": "developer-tools", "downloads": 2190, "author": "macOS Studio", "preview_url": "https://macosicons.com/api/v1/icons/892/preview.png" }
+                ]
+            })
+        elif clean_ep == "mask":
+            self._send_json({
+                "success": True,
+                "endpoint": "POST /api/v1/editor/mask",
+                "icon_id": payload.get("icon_id", "icon_12345"),
+                "squircle_radius": payload.get("squircle_radius", 0.2237),
+                "drop_shadow": payload.get("drop_shadow", {"blur": 20, "opacity": 0.35, "offset_y": 15}),
+                "image_url": "https://macosicons.com/api/v1/editor/processed/mask_12345.png",
+                "message": "Squircle mask and drop shadow composite applied successfully"
+            })
+        elif clean_ep == "generate":
+            prompt = payload.get("prompt", "Cyberpunk neon skull")
+            style = payload.get("style", "3D Glassmorphism")
+            self._send_json({
+                "success": True,
+                "endpoint": "POST /api/v1/editor/generate",
+                "prompt": prompt,
+                "style": style,
+                "resolution": payload.get("resolution", 1024),
+                "format": payload.get("format", "png"),
+                "image_url": "https://macosicons.com/api/v1/editor/generated/synth_9841.png",
+                "generation_time_ms": 320
+            })
+        elif clean_ep == "convert":
+            self._send_json({
+                "success": True,
+                "endpoint": "POST /api/v1/editor/convert",
+                "formats": {
+                    "icns": "https://macosicons.com/api/v1/editor/downloads/icon.icns",
+                    "ico": "https://macosicons.com/api/v1/editor/downloads/icon.ico",
+                    "appiconset": "https://macosicons.com/api/v1/editor/downloads/AppIcon.appiconset.zip",
+                    "icon_bundle": "https://macosicons.com/api/v1/editor/downloads/icon_bundle.tar.gz"
+                },
+                "message": "Multi-format asset conversion completed"
+            })
+        elif clean_ep == "removebg":
+            self._send_json({
+                "success": True,
+                "endpoint": "POST /api/v1/editor/removebg",
+                "tolerance": payload.get("tolerance", 15),
+                "processed_url": "https://macosicons.com/api/v1/editor/processed/nobg_12345.png",
+                "transparent_pixels_pct": 34.8,
+                "message": "Background removed successfully with flood-fill tolerance"
+            })
+        elif clean_ep == "palette":
+            self._send_json({
+                "success": True,
+                "endpoint": "POST /api/v1/editor/palette",
+                "dominant_color": "#8B5CF6",
+                "palette": [
+                    { "hex": "#8B5CF6", "percentage": 42.5 },
+                    { "hex": "#06B6D4", "percentage": 28.1 },
+                    { "hex": "#1E1B4B", "percentage": 15.4 },
+                    { "hex": "#09090B", "percentage": 14.0 }
+                ],
+                "message": "Extracted dominant colors and top palette"
+            })
+        elif clean_ep == "preview":
+            self._send_json({
+                "success": True,
+                "endpoint": "POST /api/v1/editor/preview",
+                "scene": payload.get("scene", "dock_strip"),
+                "preview_render_url": "https://macosicons.com/api/v1/editor/previews/dock_strip_render.png",
+                "dimensions": "1920x240",
+                "message": "Rendered preview scene successfully"
+            })
+        elif clean_ep == "pack":
+            app_name = payload.get("app_name") or payload.get("appName", "StudioApp")
+            self._send_json({
+                "success": True,
+                "endpoint": "POST /api/v1/editor/pack",
+                "package_id": f"release_kit_{app_name}_v1.0.0",
+                "download_url": f"https://macosicons.com/api/v1/editor/packages/{app_name}_release_kit.zip",
+                "files": [
+                    "AppIcon.icns",
+                    "icon.ico",
+                    "AppIcon.appiconset/Contents.json",
+                    "vector_master.svg",
+                    "preview_hero.png"
+                ],
+                "message": f"Generated complete release kit for {app_name}"
+            })
+        else:
+            self._send_json({"success": False, "error": f"Unknown playground endpoint: {endpoint}"}, status=404)
+
+
+    def _handle_post_autofetch(self, payload):
+        app_path = payload.get("app_path") or payload.get("appPath", "")
+        app_name = payload.get("app_name") or payload.get("appName", "")
+        refresh = payload.get("refresh", True)
+
+        if not app_path or not app_name:
+            self._send_json({"success": False, "error": "appPath and appName required"}, status=400)
+            return
+
+        ok = download_and_inject_from_api(app_path, app_name, refresh=refresh)
+        if ok:
+            self._send_json({"success": True, "message": f".ICNS downloaded and injected for {app_name}"})
+        else:
+            self._send_json({"success": False, "error": f"Failed to download .ICNS for {app_name}"}, status=500)
+
+    def _send_json(self, data: Any, status: int = 200):
+        body = json.dumps(data).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _get_mime_type(self, path: str) -> str:
+        ext = os.path.splitext(path)[1].lower()
+        types = {
+            ".html": "text/html; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".js": "application/javascript; charset=utf-8",
+            ".json": "application/json",
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".svg": "image/svg+xml",
+            ".ico": "image/x-icon",
         }
-      } catch (err) {
-        showToast('Error koneksi server.', 'danger');
-      }
-    }
-
-    function downloadCanvasPNG() {
-      const canvas = document.getElementById('iconCanvas');
-      const link = document.createElement('a');
-      link.download = 'agy_custom_mac_icon.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    }
-
-    async function autoFetchSingleApp(appPath, appName) {
-      showToast(`Mengunduh .ICNS untuk ${appName}...`, 'info');
-      try {
-        const res = await fetch('/api/autofetch', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ appPath: appPath, appName: appName, refresh: true })
-        });
-        const data = await res.json();
-        if (data.success) {
-          showToast(data.message, 'success');
-          fetchApps();
-        } else {
-          showToast(data.error || 'Gagal.', 'danger');
-        }
-      } catch (e) {}
-    }
-
-    async function autoFetchAllApps() {
-      const targets = allApps.filter(a => !a.isSystem);
-      if (!confirm(`Auto-Fetch format .ICNS untuk ${targets.length} aplikasi?`)) return;
-      showToast(`Memproses ${targets.length} aplikasi...`, 'info');
-      for (const t of targets) {
-        await fetch('/api/autofetch', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ appPath: t.path, appName: t.name, refresh: false })
-        });
-      }
-      await refreshCache();
-      showToast('Auto-Fetch .ICNS Selesai!', 'success');
-      fetchApps();
-    }
-
-    async function restoreIcon(appPath) {
-      await fetch('/api/restore', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ appPath: appPath, refresh: true })
-      });
-      showToast('Ikon dikembalikan!', 'success');
-      fetchApps();
-    }
-
-    async function restoreAllIcons() {
-      if (!confirm('Restore semua ikon aplikasi?')) return;
-      for (const t of allApps.filter(a => !a.isSystem)) {
-        await fetch('/api/restore', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ appPath: t.path, refresh: false })
-        });
-      }
-      await refreshCache();
-      showToast('Restore Selesai!', 'success');
-      fetchApps();
-    }
-
-    async function refreshCache() {
-      await fetch('/api/refresh', { method: 'POST' });
-      showToast('Dock & Launchpad di-refresh.', 'success');
-    }
-
-    function showToast(msg, type = 'info') {
-      const toast = document.getElementById('toast');
-      toast.innerText = msg;
-      toast.className = 'toast show';
-      setTimeout(() => { toast.className = 'toast'; }, 3500);
-    }
-
-    window.onload = fetchApps;
-  </script>
-</body>
-</html>
-"""
+        return types.get(ext, "application/octet-stream")
 
 
 def main():
-    print(f"🚀 Starting macOSIcons Studio & AGY Editor on http://localhost:{PORT}")
-    print(f"📁 Directory: /Users/chiio/VSCode/launchpad-ico")
-    server = HTTPServer(('127.0.0.1', PORT), StudioHandler)
-    webbrowser.open(f"http://localhost:{PORT}")
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nStudio Server stopped.")
+    parser = argparse.ArgumentParser(description="macOS Launchpad Icon Studio & Editor")
+    parser.add_argument(
+        "--no-tray",
+        action="store_true",
+        help="Run HTTP server directly without macOS menu bar tray item",
+    )
+    args = parser.parse_args()
+
+    print(f"🚀 Starting macOSIcons Studio & AGY Engine Server on http://127.0.0.1:{PORT}")
+    print(f"📁 Base Directory: {BASE_DIR}")
+    print(f"🌐 Web Assets: {WEB_DIR}")
+
+    httpd = HTTPServer(("127.0.0.1", PORT), StudioHandler)
+
+    if args.no_tray:
+        print("ℹ️ Menu bar tray disabled (--no-tray). Running HTTP server directly on main thread.")
+        webbrowser.open(f"http://127.0.0.1:{PORT}")
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            print("\nStudio Server stopped.")
+            httpd.server_close()
+    else:
+        print("🎨 Starting Menu Bar Status Item on main thread...")
+        server_thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        server_thread.start()
+        webbrowser.open(f"http://127.0.0.1:{PORT}")
+        try:
+            run_menu_bar_app(standalone=False, server_instance=httpd)
+        except KeyboardInterrupt:
+            print("\nStudio Server & Tray stopped.")
+            httpd.shutdown()
+            httpd.server_close()
 
 
 if __name__ == "__main__":

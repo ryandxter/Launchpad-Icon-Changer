@@ -3,6 +3,7 @@ Configuration loader and secure SSL context for macOS Launchpad Icon Injector & 
 """
 
 import os
+import sys
 import ssl
 
 try:
@@ -19,6 +20,34 @@ PORT = 8999
 MACOSICONS_API_KEY = os.getenv("MACOSICONS_API_KEY", "")
 
 
+def get_resource_path(relative_path: str = "") -> str:
+    """
+    Resolves resource paths under frozen PyInstaller mode (_MEIPASS) or BASE_DIR in dev mode.
+    Enforces containment validation to prevent path traversal attacks.
+    """
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        base_path = getattr(sys, "_MEIPASS")
+    else:
+        base_path = BASE_DIR
+
+    norm_base = os.path.abspath(base_path)
+
+    if relative_path:
+        target_path = os.path.abspath(os.path.join(norm_base, relative_path))
+    else:
+        target_path = norm_base
+
+    # Containment validation: verify resolved path starts with base directory
+    try:
+        common = os.path.commonpath([norm_base, target_path])
+        if common != norm_base:
+            raise ValueError(f"Path traversal detected: '{relative_path}' resolves outside base directory '{norm_base}'")
+    except ValueError:
+        raise ValueError(f"Path traversal detected: '{relative_path}' is invalid relative to base directory")
+
+    return target_path
+
+
 def get_secure_ssl_context() -> ssl.SSLContext:
     """
     Creates and returns a secure SSL context enforcing certificate verification
@@ -28,3 +57,4 @@ def get_secure_ssl_context() -> ssl.SSLContext:
     ctx.check_hostname = True
     ctx.verify_mode = ssl.CERT_REQUIRED
     return ctx
+
