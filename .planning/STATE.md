@@ -1,30 +1,27 @@
 # State: launchpad-ico
 
 ## Current State
-- **Status**: Phase 1 Executed & Verified — Complete
+- **Status**: Phase 2 Context Gathered — Ready for UI Design Contract & Planning
 - **Active Version**: v1.0.0
-- **Current Phase**: Phase 1 — Core Consolidation, Security Hardening & Testing Infrastructure (COMPLETED)
-- **Last Action**: `/gsd-execute-phase 1` completed & verified successfully (46/46 tests passed)
-
----
-
-## Completed Phase Deliverables
-- [`core/`](file:///Users/chiio/VSCode/launchpad-ico/core/) package created (`config.py`, `bridge.py`, `mac_utils.py`, `api_client.py`).
-- [`tests/`](file:///Users/chiio/VSCode/launchpad-ico/tests/) automated test suite (46 tests passed in 0.08s).
-- Refactored thin entry points [`mac_icon_studio.py`](file:///Users/chiio/VSCode/launchpad-ico/mac_icon_studio.py) & [`mac_icon_injector.py`](file:///Users/chiio/VSCode/launchpad-ico/mac_icon_injector.py).
-- Security audit passed (`/gsd-secure-phase`).
+- **Current Phase**: Phase 2 — Web GUI Studio & AGY AI Engine Redesign (`/gsd-ui-phase`)
+- **Last Action**: `/gsd-discuss-phase 2` completed successfully
 
 ---
 
 ## Active Phase Artifacts
-- Summary Document: [`01-SUMMARY.md`](file:///Users/chiio/VSCode/launchpad-ico/.planning/phases/01-core-consolidation-security-hardening-testing-infrastructure/01-SUMMARY.md)
-- Context Document: [`01-CONTEXT.md`](file:///Users/chiio/VSCode/launchpad-ico/.planning/phases/01-core-consolidation-security-hardening-testing-infrastructure/01-CONTEXT.md)
-- Research Document: [`01-RESEARCH.md`](file:///Users/chiio/VSCode/launchpad-ico/.planning/phases/01-core-consolidation-security-hardening-testing-infrastructure/01-RESEARCH.md)
-- Validation Strategy: [`01-VALIDATION.md`](file:///Users/chiio/VSCode/launchpad-ico/.planning/phases/01-core-consolidation-security-hardening-testing-infrastructure/01-VALIDATION.md)
-- Execution Plan: [`01-PLAN.md`](file:///Users/chiio/VSCode/launchpad-ico/.planning/phases/01-core-consolidation-security-hardening-testing-infrastructure/01-PLAN.md)
-- Audit Verification: [`01-CHECK.md`](file:///Users/chiio/VSCode/launchpad-ico/.planning/phases/01-core-consolidation-security-hardening-testing-infrastructure/01-CHECK.md)
+- Context Document: [`02-CONTEXT.md`](file:///Users/chiio/VSCode/launchpad-ico/.planning/phases/02-web-gui-studio-agy-ai-engine-redesign/02-CONTEXT.md)
+- Discussion Log: [`02-DISCUSSION-LOG.md`](file:///Users/chiio/VSCode/launchpad-ico/.planning/phases/02-web-gui-studio-agy-ai-engine-redesign/02-DISCUSSION-LOG.md)
+
+---
+
+## Active Key Decisions (Phase 2)
+- **Apple HIG Compliance**: Strict compliance with macOS Big Sur/Sequoia squircle geometry, drop-shadow elevation, and frosted glass Dock bar styling.
+- **3-Column Studio Dashboard Layout**: Left (App Scanner & filter pills), Middle (512x512 Canvas Editor), Right (AGY AI Generator & Live Dock bar).
+- **AGY AI Preset System**: 6 preset chips (3D Glassmorphism, Cyberpunk Neon, Neumorphism, Golden Luxury, Minimalist Flat, Synthwave Sunset).
+- **Batch Management UI**: Multi-select application list, bulk injection progress bar (`x/N`), "No Blinking" single `killall Dock Finder` refresh.
+- **Modular Web Architecture**: Separate `web/index.html`, `web/styles.css`, `web/app.js` served by `mac_icon_studio.py`.
 
 ---
 
 ## Next Recommended Action
-Execute `/gsd-discuss-phase 2 --interactive` to begin Phase 2 (Web GUI Studio & AGY AI Engine Redesign - `/gsd-ui-phase`).
+Execute `/gsd-ui-phase 2` to generate the UI design contract (`02-UI-SPEC.md`), then run `/gsd-plan-phase 2 --research`.
