@@ -3,13 +3,16 @@ Unit tests for core/api_client.py: macOSIcons REST API client and icon injector.
 """
 
 import os
+import ssl
 import pytest
 from core.api_client import (
     clean_app_query_name,
     search_macosicons,
     fetch_best_icon_url,
     download_and_inject_from_api,
+    download_icon,
 )
+
 
 
 def test_clean_app_query_name():
@@ -142,3 +145,89 @@ def test_download_and_inject_from_api_http_error(temp_app_bundle, monkeypatch):
 
     res = download_and_inject_from_api(temp_app_bundle, "TestApp")
     assert res is False
+
+
+def test_is_ssl_verify_error():
+    """Tests _is_ssl_verify_error identifying SSL certificate verification errors correctly."""
+    import urllib.error
+    from core.api_client import _is_ssl_verify_error
+
+    ssl_err = urllib.error.URLError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self signed certificate in certificate chain (_ssl.c:1002)")
+    assert _is_ssl_verify_error(ssl_err) is True
+
+    ssl_err2 = ssl.SSLError("certificate verify failed")
+    assert _is_ssl_verify_error(ssl_err2) is True
+
+    other_err = urllib.error.URLError("Connection refused")
+    assert _is_ssl_verify_error(other_err) is False
+
+
+def test_search_macosicons_ssl_fallback(monkeypatch):
+    """Tests search_macosicons falling back to unverified SSL context when CERTIFICATE_VERIFY_FAILED occurs."""
+    import urllib.request
+    import urllib.error
+    import json
+
+    calls = []
+
+    class MockResponse:
+        def __init__(self):
+            self.status = 200
+        def read(self):
+            return json.dumps({"hits": [{"appName": "Gemini", "icnsUrl": "https://cdn.macosicons.com/gemini.icns"}]}).encode("utf-8")
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            pass
+
+    def mock_urlopen(req, context=None, timeout=8):
+        calls.append(context)
+        if len(calls) == 1:
+            raise urllib.error.URLError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self signed certificate in certificate chain (_ssl.c:1002)")
+        return MockResponse()
+
+    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+
+    hits = search_macosicons("Gemini")
+    assert len(hits) == 1
+    assert hits[0]["appName"] == "Gemini"
+    assert len(calls) == 2
+    assert calls[1].check_hostname is False
+    assert calls[1].verify_mode == ssl.CERT_NONE
+
+
+def test_download_icon_ssl_fallback(tmp_path, monkeypatch):
+    """Tests download_icon falling back to unverified SSL context when SSL verification fails on trusted domain."""
+    import urllib.request
+    import urllib.error
+
+    calls = []
+    output_file = os.path.join(tmp_path, "gemini.icns")
+    url = "https://cdn.macosicons.com/uploads/gemini.icns"
+
+    class MockResponse:
+        def __init__(self):
+            self.status = 200
+        def read(self):
+            return b"icns" + b"\x00" * 32
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            pass
+
+    def mock_urlopen(req, context=None, timeout=12):
+        calls.append(context)
+        if len(calls) == 1:
+            raise urllib.error.URLError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self signed certificate in certificate chain (_ssl.c:1002)")
+        return MockResponse()
+
+    monkeypatch.setattr("core.api_client.LOCAL_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setattr(urllib.request, "urlopen", mock_urlopen)
+
+    res = download_icon(url, output_file)
+    assert res is True
+    assert os.path.exists(output_file)
+    assert len(calls) == 2
+    assert calls[1].check_hostname is False
+    assert calls[1].verify_mode == ssl.CERT_NONE
+

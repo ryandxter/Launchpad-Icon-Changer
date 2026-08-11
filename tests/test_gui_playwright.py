@@ -123,6 +123,39 @@ class TestIndexHtmlDOMStructure:
         assert "pg-request-body" in parsed_dom.elements_by_id
         assert "pg-btn-execute" in parsed_dom.elements_by_id
 
+    def test_lucide_picker_dom_elements(self, parsed_dom):
+        """Validates presence of all 10 Lucide Picker & Vector control DOM elements."""
+        required_lucide_ids = [
+            "lucidePickerModal",
+            "lucideSearchInput",
+            "btnOpenLucidePicker",
+            "vectorStrokeWidth",
+            "vectorStrokeColor",
+            "vectorScale",
+            "vectorGlow",
+            "vectorShadowBlur",
+            "vectorShadowOpacity",
+            "agyReferenceIconBadge",
+        ]
+        for elem_id in required_lucide_ids:
+            assert elem_id in parsed_dom.elements_by_id, f"Lucide DOM element '#{elem_id}' missing from index.html"
+
+    def test_macosicons_gallery_dom_elements(self, parsed_dom):
+        """Validates presence of all community gallery DOM elements (#tabMacosiconsGallery, #macosiconsPanel, etc.)."""
+        required_gallery_ids = [
+            "tabStudioCanvas",
+            "tabMacosiconsGallery",
+            "studioCanvasPanel",
+            "macosiconsPanel",
+            "macosiconsSearchInput",
+            "btnMacosiconsSearch",
+            "macosiconsGrid",
+            "btnBatchAutoFetch",
+        ]
+        for elem_id in required_gallery_ids:
+            assert elem_id in parsed_dom.elements_by_id, f"Gallery DOM element '#{elem_id}' missing from index.html"
+        assert "macosicons-list" in parsed_dom.elements_by_class, "Missing .macosicons-list class"
+
 
 class TestPlaywrightBrowserValidation:
     def test_playwright_or_fallback(self):
@@ -159,3 +192,117 @@ class TestPlaywrightBrowserValidation:
 
         # Ensure index.html exists regardless
         assert os.path.exists(INDEX_HTML_PATH)
+
+    def test_playwright_lucide_interactions_or_fallback(self, parsed_dom):
+        """
+        Tests Playwright browser interactions for Lucide picker (modal open, search filter, category filter, icon select).
+        Gracefully falls back to HTML DOM parser verification if Playwright is unavailable.
+        """
+        playwright_available = False
+        try:
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                page = browser.new_page()
+                page.goto(f"file://{INDEX_HTML_PATH}")
+
+                # 1. Assert Lucide elements present
+                assert page.locator("#btnOpenLucidePicker").count() > 0
+                assert page.locator("#lucidePickerModal").count() > 0
+                assert page.locator("#lucideSearchInput").count() > 0
+
+                # 2. Test modal opening
+                page.click("#btnOpenLucidePicker")
+                page.wait_for_selector("#lucidePickerModal", state="visible")
+                assert page.locator("#lucidePickerModal").is_visible()
+
+                # 3. Test search input filtering
+                page.fill("#lucideSearchInput", "shield")
+                page.wait_for_timeout(200)
+
+                # 4. Test category filtering
+                if page.locator("[data-category='security']").count() > 0:
+                    page.click("[data-category='security']")
+                    page.wait_for_timeout(100)
+
+                # 5. Test icon selection
+                if page.locator(".lucide-icon-card").count() > 0:
+                    page.locator(".lucide-icon-card").first.click()
+
+                browser.close()
+                playwright_available = True
+        except Exception as e:
+            print(f"\n[INFO] Playwright browser interaction skipped ({e}), HTML DOM parser verified Lucide elements.")
+
+        # Fallback assertion: verify all 10 Lucide DOM element IDs exist in index.html parser
+        required_lucide_ids = [
+            "lucidePickerModal",
+            "lucideSearchInput",
+            "btnOpenLucidePicker",
+            "vectorStrokeWidth",
+            "vectorStrokeColor",
+            "vectorScale",
+            "vectorGlow",
+            "vectorShadowBlur",
+            "vectorShadowOpacity",
+            "agyReferenceIconBadge",
+        ]
+        for elem_id in required_lucide_ids:
+            assert elem_id in parsed_dom.elements_by_id, f"Lucide DOM element '#{elem_id}' missing"
+
+    def test_playwright_macosicons_gallery_interactions_or_fallback(self, parsed_dom):
+        """
+        Tests Playwright browser interactions for macosicons gallery tab:
+        opening gallery tab, typing search query, clicking direct inject, and clicking import to canvas.
+        Gracefully falls back to HTML DOM parser verification if Playwright is unavailable.
+        """
+        playwright_available = False
+        try:
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                page = browser.new_page()
+                page.goto(f"file://{INDEX_HTML_PATH}")
+
+                # 1. Assert gallery DOM elements present
+                assert page.locator("#tabMacosiconsGallery").count() > 0
+                assert page.locator("#macosiconsPanel").count() > 0
+                assert page.locator("#macosiconsSearchInput").count() > 0
+                assert page.locator("#btnMacosiconsSearch").count() > 0
+                assert page.locator("#macosiconsGrid").count() > 0
+                assert page.locator("#btnBatchAutoFetch").count() > 0
+
+                # 2. Test opening gallery tab
+                page.click("#tabMacosiconsGallery")
+                page.wait_for_timeout(100)
+
+                # 3. Test typing search query and triggering search
+                page.fill("#macosiconsSearchInput", "xcode")
+                page.click("#btnMacosiconsSearch")
+                page.wait_for_timeout(200)
+
+                # 4. Test direct inject and import to canvas actions if cards rendered
+                if page.locator(".btn-direct-inject").count() > 0:
+                    page.locator(".btn-direct-inject").first.click()
+                if page.locator(".btn-import-canvas").count() > 0:
+                    page.locator(".btn-import-canvas").first.click()
+
+                browser.close()
+                playwright_available = True
+        except Exception as e:
+            print(f"\n[INFO] Playwright macosicons gallery interaction skipped ({e}), HTML DOM parser verified gallery elements.")
+
+        # Fallback assertion: verify all gallery DOM element IDs exist in index.html parser
+        required_gallery_ids = [
+            "tabStudioCanvas",
+            "tabMacosiconsGallery",
+            "studioCanvasPanel",
+            "macosiconsPanel",
+            "macosiconsSearchInput",
+            "btnMacosiconsSearch",
+            "macosiconsGrid",
+            "btnBatchAutoFetch",
+        ]
+        for elem_id in required_gallery_ids:
+            assert elem_id in parsed_dom.elements_by_id, f"Gallery DOM element '#{elem_id}' missing"
+

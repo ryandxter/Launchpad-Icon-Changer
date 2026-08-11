@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# Build / Packaging outputs
+build/
+dist/
+*.egg-info/
+*.zip
+*.tar.gz
+
+# IDEs & System
+.DS_Store
+.idea/
+.vscode/
+
+# Local Caches
+.pytest_cache/
+.mac_icon_cache/
+/tmp/

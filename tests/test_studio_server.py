@@ -20,19 +20,6 @@ if BASE_DIR not in sys.path:
 from mac_icon_studio import StudioHandler
 
 
-@pytest.fixture(scope="module")
-def studio_server():
-    """Runs StudioHandler on an ephemeral port in a background daemon thread."""
-    server = HTTPServer(("127.0.0.1", 0), StudioHandler)
-    port = server.server_address[1]
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    base_url = f"http://127.0.0.1:{port}"
-    yield base_url
-    server.shutdown()
-    server.server_close()
-
-
 def _http_request(url: str, method: str = "GET", json_data: dict = None):
     """Helper function to perform HTTP requests using urllib.request."""
     headers = {}
@@ -74,9 +61,9 @@ class TestStaticAssets:
         assert "javascript" in headers.get("Content-Type", "").lower()
         assert len(content) > 0
 
-    def test_get_favicon_returns_204(self, studio_server):
+    def test_get_favicon_returns_200(self, studio_server):
         status, headers, content = _http_request(f"{studio_server}/favicon.ico")
-        assert status == 204
+        assert status == 200
 
     def test_get_nonexistent_file_returns_404(self, studio_server):
         status, headers, content = _http_request(f"{studio_server}/nonexistent_file.xyz")
@@ -142,7 +129,7 @@ class TestRestApiRoutes:
 
     def test_post_inject_single_mode_success(self, studio_server, monkeypatch):
         monkeypatch.setattr(os.path, "exists", lambda p: True)
-        monkeypatch.setattr("mac_icon_studio.StudioHandler._execute_single_inject", lambda s, p, n, u, ip, b64: True)
+        monkeypatch.setattr("mac_icon_studio.StudioHandler._execute_single_inject", lambda *args, **kwargs: True)
         monkeypatch.setattr("mac_icon_studio.refresh_mac_cache", lambda: None)
 
         payload = {"app_path": "/Applications/Test.app", "icon_path": "/tmp/icon.png"}
@@ -151,14 +138,24 @@ class TestRestApiRoutes:
         data = json.loads(content.decode("utf-8"))
         assert data["success"] is True
 
-    def test_post_inject_batch_mode_success(self, studio_server, monkeypatch):
-        monkeypatch.setattr("mac_icon_studio.StudioHandler._execute_single_inject", lambda s, p, n, u, ip, b64: True)
+    def test_post_inject_batch_mode_success(self, studio_server, monkeypatch, tmp_path):
+        app1 = tmp_path / "App1.app"
+        app2 = tmp_path / "App2.app"
+        app1.mkdir()
+        app2.mkdir()
+
+        icon1 = tmp_path / "icon1.png"
+        icon2 = tmp_path / "icon2.png"
+        icon1.write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR...")
+        icon2.write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR...")
+
+        monkeypatch.setattr("mac_icon_studio.set_app_icon", lambda app_path, icon_path: True)
         monkeypatch.setattr("mac_icon_studio.refresh_mac_cache", lambda: None)
 
         payload = {
             "apps": [
-                {"app_path": "/Applications/App1.app", "icon_path": "/tmp/icon1.png"},
-                {"app_path": "/Applications/App2.app", "icon_path": "/tmp/icon2.png"},
+                {"app_path": str(app1), "icon_path": str(icon1)},
+                {"app_path": str(app2), "icon_path": str(icon2)},
             ]
         }
         status, headers, content = _http_request(f"{studio_server}/api/inject", method="POST", json_data=payload)
@@ -257,3 +254,106 @@ class TestPlaygroundProxyRoutes:
         url = f"{studio_server}/api/playground/unknown_endpoint"
         status, headers, content = _http_request(url, method="POST", json_data={})
         assert status == 404
+
+
+class TestLucideRoute:
+    def test_get_lucide_icons_json_returns_200(self, studio_server):
+        status, headers, content = _http_request(f"{studio_server}/lucide-icons.json")
+        assert status == 200
+        assert "application/json" in headers.get("Content-Type", "").lower()
+        data = json.loads(content.decode("utf-8"))
+        assert len(data) >= 1500
+
+    def test_post_generate_ai_with_lucide_icon(self, studio_server, monkeypatch, tmp_path):
+        dummy_png = tmp_path / "generated_icon_lucide.png"
+        dummy_png.write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR...")
+
+        def fake_gen(prompt, preset, lucide_icon_name=None):
+            return True, str(dummy_png)
+
+        monkeypatch.setattr("core.agy_engine.AGYIconEngine.generate_icon_asset", fake_gen)
+
+        payload = {
+            "prompt": "Dev",
+            "preset": "3D Glassmorphism",
+            "lucide_icon_name": "shield-check",
+        }
+        status, headers, content = _http_request(
+            f"{studio_server}/api/generate-ai", method="POST", json_data=payload
+        )
+        assert status == 200
+        data = json.loads(content.decode("utf-8"))
+        assert data["success"] is True
+        assert data["lucide_icon_name"] == "shield-check"
+        assert "spec" in data
+        assert data["spec"]["lucideIcon"] == "shield-check"
+
+
+class TestMacosiconsRoute:
+    def test_playground_search_proxy(self, studio_server, mock_macos_api):
+        """Asserts POST /api/playground/search proxies queries to macosicons.com search API and returns valid hits array."""
+        url = f"{studio_server}/api/playground/search"
+        payload = {"query": "xcode"}
+        status, headers, content = _http_request(url, method="POST", json_data=payload)
+        assert status == 200
+        data = json.loads(content.decode("utf-8"))
+        assert data["success"] is True
+        assert data["query"] == "xcode"
+        assert "hits" in data
+        hits = data["hits"]
+        assert isinstance(hits, list)
+        assert data["total"] == len(hits)
+        assert len(hits) > 0
+
+    def test_playground_search_proxy_error_fallback(self, studio_server, monkeypatch):
+        """Asserts POST /api/playground/search handles search errors gracefully by returning empty hits."""
+        def fake_search_error(q):
+            raise RuntimeError("Network error")
+
+        monkeypatch.setattr("mac_icon_studio.search_macosicons", fake_search_error)
+
+        url = f"{studio_server}/api/playground/search"
+        payload = {"query": "error_test"}
+        status, headers, content = _http_request(url, method="POST", json_data=payload)
+        assert status == 200
+        data = json.loads(content.decode("utf-8"))
+        assert data["success"] is True
+        assert data["query"] == "error_test"
+        assert data["total"] == 0
+        assert data["hits"] == []
+
+    def test_post_inject_with_icon_url(self, studio_server, monkeypatch, tmp_path):
+        """Asserts POST /api/inject with icon_url downloads icon and calls set_app_icon."""
+        app_path = str(tmp_path / "Safari.app")
+        os.makedirs(app_path, exist_ok=True)
+
+        download_calls = []
+        set_app_icon_calls = []
+
+        def fake_download(url, out_path):
+            download_calls.append((url, out_path))
+            return True
+
+        def fake_set_icon(app_p, icon_p):
+            set_app_icon_calls.append((app_p, icon_p))
+            return True
+
+        monkeypatch.setattr("mac_icon_studio.download_icon", fake_download)
+        monkeypatch.setattr("mac_icon_studio.set_app_icon", fake_set_icon)
+        monkeypatch.setattr("mac_icon_studio.refresh_mac_cache", lambda: None)
+        monkeypatch.setattr("mac_icon_studio.get_cached_icon_path", lambda url: None)
+
+        payload = {
+            "app_path": app_path,
+            "icon_url": "https://cdn.macosicons.com/icons/safari.icns",
+            "app_name": "Safari",
+        }
+        status, headers, content = _http_request(f"{studio_server}/api/inject", method="POST", json_data=payload)
+        assert status == 200
+        data = json.loads(content.decode("utf-8"))
+        assert data["success"] is True
+        assert len(download_calls) == 1
+        assert download_calls[0][0] == "https://cdn.macosicons.com/icons/safari.icns"
+        assert len(set_app_icon_calls) == 1
+        assert set_app_icon_calls[0][0] == app_path
+

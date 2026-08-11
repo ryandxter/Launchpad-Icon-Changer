@@ -49,30 +49,36 @@ class AGYIconEngine:
     }
 
     @classmethod
-    def format_prompt(cls, user_prompt: str, preset_name: str) -> str:
+    def format_prompt(
+        cls, user_prompt: str, preset_name: str, lucide_icon_name: Optional[str] = None
+    ) -> str:
         """
-        Combines user prompt with the specified preset description.
+        Combines user prompt, optional Lucide icon focal description, and preset description with clean comma separation.
         """
         user_str = user_prompt.strip() if user_prompt else ""
         preset_desc = cls.PRESETS.get(preset_name, "")
 
-        if user_str and preset_desc:
-            return f"{user_str}, {preset_desc}"
-        elif preset_desc:
-            return preset_desc
-        elif user_str:
-            return user_str
+        icon_focal_desc = ""
+        if lucide_icon_name and lucide_icon_name.strip():
+            clean_icon = lucide_icon_name.strip()
+            icon_focal_desc = f"featuring a central 3D metallic '{clean_icon}' emblem focal point with translucent glass refractions"
+
+        parts = [p for p in [user_str, icon_focal_desc, preset_desc] if p]
+        if parts:
+            return ", ".join(parts)
         return "App Icon"
 
     @classmethod
-    def generate_icon_asset(cls, prompt: str, preset_name: str) -> Tuple[bool, str]:
+    def generate_icon_asset(
+        cls, prompt: str, preset_name: str, lucide_icon_name: Optional[str] = None
+    ) -> Tuple[bool, str]:
         """
         Creates a 512x512 PNG icon asset in /tmp/mac_icon_cache/generated_ai_<hash>.png.
         Returns (True, output_file_path) on success, or (False, error_message) on failure.
         """
         try:
             os.makedirs(CACHE_DIR, exist_ok=True)
-            formatted_prompt = cls.format_prompt(prompt, preset_name)
+            formatted_prompt = cls.format_prompt(prompt, preset_name, lucide_icon_name)
             prompt_hash = hashlib.md5(formatted_prompt.encode("utf-8")).hexdigest()[:12]
             output_path = os.path.join(CACHE_DIR, f"generated_ai_{prompt_hash}.png")
 
@@ -165,12 +171,20 @@ class AGYIconEngine:
             return False, f"Failed to generate AI icon asset: {e}"
 
     @classmethod
-    def generate_icon_spec(cls, prompt: str, preset_name: str, app_name: str = "App") -> Dict[str, Any]:
+    def generate_icon_spec(
+        cls,
+        prompt: str = "",
+        preset_name: str = "3D Glassmorphism",
+        app_name: str = "App",
+        lucide_icon_name: Optional[str] = None,
+        style_preset: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """
         Generates design spec dictionary for Canvas 2D / studio rendering.
         """
-        palette = cls._get_preset_palette(preset_name)
-        symbol = cls._extract_symbol(prompt, preset_name)
+        style = style_preset or preset_name
+        palette = cls._get_preset_palette(style)
+        symbol = cls._extract_symbol(prompt, style)
 
         def rgba_to_hex(c):
             return f"#{c[0]:02x}{c[1]:02x}{c[2]:02x}"
@@ -178,8 +192,8 @@ class AGYIconEngine:
         return {
             "success": True,
             "appName": app_name,
-            "style": preset_name,
-            "formattedPrompt": cls.format_prompt(prompt, preset_name),
+            "style": style,
+            "formattedPrompt": cls.format_prompt(prompt, style, lucide_icon_name),
             "shape": "squircle",
             "bgColor1": rgba_to_hex(palette["bg1"]),
             "bgColor2": rgba_to_hex(palette["bg2"]),
@@ -190,6 +204,7 @@ class AGYIconEngine:
             "borderWidth": 3,
             "shadowColor": f"rgba({palette['shadow'][0]},{palette['shadow'][1]},{palette['shadow'][2]},{palette['shadow'][3]/255:.2f})",
             "shadowBlur": 24,
+            "lucideIcon": lucide_icon_name,
         }
 
     @classmethod

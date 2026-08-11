@@ -34,3 +34,14 @@ def test_get_secure_ssl_context():
     assert isinstance(ctx, ssl.SSLContext)
     assert ctx.check_hostname is True
     assert ctx.verify_mode == ssl.CERT_REQUIRED
+
+
+def test_get_secure_ssl_context_without_certifi(monkeypatch):
+    """Verifies get_secure_ssl_context falls back gracefully when certifi import fails."""
+    import sys
+    monkeypatch.setitem(sys.modules, "certifi", None)
+    ctx = get_secure_ssl_context()
+    assert isinstance(ctx, ssl.SSLContext)
+    assert ctx.check_hostname is True
+    assert ctx.verify_mode == ssl.CERT_REQUIRED
+

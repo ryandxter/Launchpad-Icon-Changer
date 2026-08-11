@@ -51,10 +51,16 @@ def get_resource_path(relative_path: str = "") -> str:
 def get_secure_ssl_context() -> ssl.SSLContext:
     """
     Creates and returns a secure SSL context enforcing certificate verification
-    and hostname checking.
+    and hostname checking. Attempts to load certifi CA bundle if available.
     """
     ctx = ssl.create_default_context()
+    try:
+        import certifi
+        ctx.load_verify_locations(cafile=certifi.where())
+    except Exception:
+        pass
     ctx.check_hostname = True
     ctx.verify_mode = ssl.CERT_REQUIRED
     return ctx
+
 

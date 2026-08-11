@@ -587,6 +587,22 @@ input[type="range"] {
 }
 
 /* Right Column: AI Generator & Dock Preview */
+.vector-controls-row {
+  margin-top: 2px;
+}
+
+.vector-controls-row input[type="range"] {
+  accent-color: var(--primary-purple);
+}
+
+.vector-controls-row input[type="color"] {
+  border-color: var(--border-subtle);
+}
+
+.vector-controls-row input[type="color"]:hover {
+  border-color: var(--primary-purple);
+}
+
 .ai-generator-card {
   display: flex;
   flex-direction: column;
@@ -597,6 +613,33 @@ input[type="range"] {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* AGY AI Reference Icon Badge — Electric Purple Glass Style */
+.agy-reference-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(139, 92, 246, 0.15);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #C4B5FD;
+  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  transition: all 0.3s ease;
+  width: fit-content;
+  align-self: flex-start;
+}
+
+.agy-reference-badge.active {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(124, 58, 237, 0.35));
+  border-color: rgba(167, 139, 250, 0.6);
+  color: #F3E8FF;
+  box-shadow: 0 0 16px rgba(139, 92, 246, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .prompt-input-wrapper {
@@ -1250,4 +1293,372 @@ input[type="range"] {
   animation: spin 0.8s linear infinite;
   margin-right: 6px;
 }
+
+/* Lucide Icon Picker Modal Styling */
+#lucidePickerModal {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 13, 20, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lucide-modal-card {
+  width: 640px;
+  max-width: 92vw;
+  height: 80vh;
+  max-height: 700px;
+  display: flex;
+  flex-direction: column;
+  background: #161927;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  padding: 20px;
+}
+
+.lucide-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 10px;
+  padding: 15px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  background: rgba(11, 13, 20, 0.4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.lucide-icon-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 10px 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  position: relative;
+}
+
+.lucide-icon-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(139, 92, 246, 0.5);
+  transform: translateY(-2px);
+}
+
+.lucide-icon-card.active,
+.lucide-icon-card[aria-selected="true"] {
+  border-color: #8B5CF6;
+  background: rgba(139, 92, 246, 0.15);
+  box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);
+}
+
+.lucide-icon-card:focus-visible,
+.category-pill:focus-visible,
+#lucideSearchInput:focus-visible,
+#btnCloseLucideModal:focus-visible,
+#btnOpenLucidePicker:focus-visible {
+  outline: 2px solid #8B5CF6 !important;
+  outline-offset: 2px !important;
+}
+
+.lucide-icon-svg {
+  width: 24px;
+  height: 24px;
+  stroke: #F3F4F6;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.lucide-icon-name {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   🌐 Header Navigation Tabs & Community Gallery Component (#macosiconsPanel)
+   ========================================================================== */
+
+/* Header Navigation Tabs */
+.header-nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.nav-tab-pill {
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.nav-tab-pill:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.nav-tab-pill.active,
+.nav-tab-pill[aria-selected="true"] {
+  color: #FFFFFF;
+  background: linear-gradient(135deg, var(--primary-purple), var(--accent-cyan));
+  box-shadow: 0 2px 12px var(--primary-purple-glow);
+}
+
+.nav-tab-pill:focus-visible {
+  outline: 2px solid var(--primary-purple) !important;
+  outline-offset: 2px !important;
+}
+
+/* Tab Panels Display */
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: flex;
+}
+
+/* Gallery Panel Container (#macosiconsPanel) */
+#macosiconsPanel {
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.gallery-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.gallery-header-info h2 {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.gallery-subtitle {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* Gallery Toolbar */
+.gallery-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gallery-search-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 8px 14px;
+}
+
+.gallery-search-box input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-family: var(--font-main);
+}
+
+.gallery-search-box input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Gallery Grid Container & List */
+.macosicons-grid-container {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.macosicons-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* Community Icon Card (Dark Space Glassmorphism) */
+.macosicons-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+  outline: none;
+  user-select: none;
+}
+
+.macosicons-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(139, 92, 246, 0.4);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 20px rgba(139, 92, 246, 0.2);
+}
+
+.macosicons-card:focus,
+.macosicons-card:focus-visible,
+.macosicons-card[tabindex="0"]:focus-visible {
+  outline: 2px solid var(--primary-purple) !important;
+  outline-offset: 2px !important;
+  border-color: var(--primary-purple);
+  box-shadow: 0 0 20px var(--primary-purple-glow);
+}
+
+/* Preview Image Container with Apple HIG Squircle Mask */
+.macosicons-preview-container {
+  width: 110px;
+  height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+  clip-path: url(#apple-squircle-clip);
+  border-radius: 22.37%;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.macosicons-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Card Metadata Text */
+.macosicons-card-info {
+  width: 100%;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.macosicons-card-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+
+.macosicons-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.75rem;
+}
+
+.macosicons-card-author {
+  color: var(--text-secondary);
+}
+
+.macosicons-card-downloads {
+  color: var(--accent-cyan);
+  font-weight: 500;
+}
+
+/* Action Button Row */
+.macosicons-card-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.btn-direct-inject,
+.btn-import-canvas {
+  flex: 1;
+  padding: 7px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: var(--font-main);
+}
+
+.btn-direct-inject {
+  background: rgba(139, 92, 246, 0.2);
+  color: #C4B5FD;
+  border: 1px solid rgba(139, 92, 246, 0.4);
+}
+
+.btn-direct-inject:hover {
+  background: var(--primary-purple);
+  color: #FFFFFF;
+  box-shadow: 0 0 12px var(--primary-purple-glow);
+}
+
+.btn-import-canvas {
+  background: rgba(6, 182, 212, 0.15);
+  color: #67E8F9;
+  border: 1px solid rgba(6, 182, 212, 0.3);
+}
+
+.btn-import-canvas:hover {
+  background: var(--accent-cyan);
+  color: #FFFFFF;
+  box-shadow: 0 0 12px var(--accent-cyan-glow);
+}
+
 

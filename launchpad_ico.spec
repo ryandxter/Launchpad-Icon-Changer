@@ -24,6 +24,7 @@ a = Analysis(
         'json',
         'webbrowser',
         'threading',
+        'certifi',
     ],
     hookspath=[],
     hooksconfig={},
@@ -62,7 +63,7 @@ exe = EXE(
 app = BUNDLE(
     exe,
     name='macOS Icon Studio.app',
-    icon=None,
+    icon='app.icns',
     bundle_identifier='com.launchpadico.macosiconstudio',
     info_plist={
         'CFBundleName': 'macOS Icon Studio',

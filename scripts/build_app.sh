@@ -14,10 +14,11 @@ echo "=================================================="
 echo "[Step 1/5] Running pre-flight unit test suite..."
 pytest tests/ -v
 
-# Step 2: PyInstaller build pyinstaller --clean launchpad_ico.spec (if pyinstaller available)
+# Step 2: PyInstaller build pyinstaller --clean -y launchpad_ico.spec (if pyinstaller available)
 echo "[Step 2/5] Checking PyInstaller availability and building app bundle..."
 if command -v pyinstaller &> /dev/null; then
-    pyinstaller --clean launchpad_ico.spec
+    rm -rf dist/
+    pyinstaller --clean -y launchpad_ico.spec
 else
     echo "Warning: PyInstaller command not found in PATH. Skipping binary compilation step."
 fi

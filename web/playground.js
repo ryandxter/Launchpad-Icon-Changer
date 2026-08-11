@@ -404,8 +404,8 @@ with urllib.request.urlopen(req) as response:
           total: 24,
           page: 1,
           icons: [
-            { id: 'icon_891', title: `${(payload.query || 'xcode').toUpperCase()} Pro Dark`, category: payload.category || 'developer-tools', downloads: 3420, author: 'macOS Studio' },
-            { id: 'icon_892', title: `${(payload.query || 'xcode').toUpperCase()} Glassmorphism`, category: payload.category || 'developer-tools', downloads: 2190, author: 'macOS Studio' }
+            { id: 'icon_891', title: `${(payload.query || 'xcode').toUpperCase()} Pro Dark`, category: payload.category || 'developer-tools', downloads: 3420, author: 'ryandxter' },
+            { id: 'icon_892', title: `${(payload.query || 'xcode').toUpperCase()} Glassmorphism`, category: payload.category || 'developer-tools', downloads: 2190, author: 'ryandxter' }
           ]
         };
       case 'mask':

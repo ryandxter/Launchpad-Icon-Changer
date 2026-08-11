@@ -22,7 +22,7 @@ import webbrowser
 import argparse
 import threading
 from http.server import HTTPServer, SimpleHTTPRequestHandler
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from core.config import (
     PORT,
@@ -46,12 +46,29 @@ from core.api_client import (
     search_macosicons,
     fetch_best_icon_url,
     download_and_inject_from_api,
+    download_icon,
 )
 from core.agy_engine import AGYIconEngine
 from core.menu_bar import run_menu_bar_app
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = get_resource_path("web")
+
+
+def get_cached_icon_path(url: str) -> Optional[str]:
+    """
+    Checks if icon from given URL exists in local disk cache (~/.mac_icon_cache/icon_<hash>.icns).
+    Returns absolute path if cached file exists and is non-empty, otherwise None.
+    """
+    if not url:
+        return None
+    url_hash = hashlib.md5(url.encode("utf-8")).hexdigest()
+    cache_dir = os.path.expanduser("~/.mac_icon_cache")
+    cached_file = os.path.join(cache_dir, f"icon_{url_hash}.icns")
+    if os.path.exists(cached_file) and os.path.getsize(cached_file) > 0:
+        return cached_file
+    return None
+
 
 
 class StudioHandler(SimpleHTTPRequestHandler):
@@ -71,9 +88,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
         parsed_path = parsed.path
         params = urllib.parse.parse_qs(parsed.query)
 
-        if parsed_path == "/favicon.ico":
-            self.send_response(204)
-            self.end_headers()
+        if parsed_path in ["/favicon.ico", "/favicon.png"]:
+            self._serve_static_file(parsed_path)
             return
 
         # REST API Routes
@@ -82,6 +98,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
             return
         elif parsed_path == "/api/icon":
             self._handle_get_icon(params)
+            return
+        elif parsed_path == "/lucide-icons.json":
+            self._serve_static_file(parsed_path)
             return
 
         # Static Web Asset Serving with Path Traversal Protection
@@ -187,8 +206,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
     def _handle_post_inject(self, payload):
         refresh = payload.get("refresh", True)
+        auto_fetch = payload.get("auto_fetch", False) or payload.get("autoFetch", False)
 
-        # Batch injection mode: { "apps": [ { "app_path": "...", "icon_url": "..." }, ... ] }
+        # Batch injection mode: { "apps": [ { "app_path": "...", "icon_url": "..." }, ... ], "auto_fetch": true }
         if "apps" in payload and isinstance(payload["apps"], list):
             success_count = 0
             for item in payload["apps"]:
@@ -198,18 +218,23 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 icon_b64 = item.get("icon_b64") or item.get("iconB64", "")
                 app_n = item.get("app_name") or item.get("appName", "")
 
-                if not app_p:
+                if not app_p or not os.path.exists(app_p):
                     continue
 
-                if self._execute_single_inject(app_p, app_n, icon_u, icon_p, icon_b64):
-                    success_count += 1
+                if auto_fetch:
+                    name = app_n or os.path.basename(app_p).replace(".app", "")
+                    if download_and_inject_from_api(app_p, name, refresh=False):
+                        success_count += 1
+                else:
+                    if self._execute_single_inject(app_p, app_n, icon_u, icon_p, icon_b64):
+                        success_count += 1
 
             if refresh and success_count > 0:
                 refresh_mac_cache()
 
             self._send_json({
                 "success": True,
-                "message": f"Successfully injected icons into {success_count} app(s).",
+                "message": f"Batch Auto-Fetch Complete: {success_count} icons updated successfully" if auto_fetch else f"Successfully injected icons into {success_count} app(s).",
                 "count": success_count
             })
             return
@@ -225,9 +250,13 @@ class StudioHandler(SimpleHTTPRequestHandler):
             self._send_json({"success": False, "error": "Application path missing or invalid"}, status=400)
             return
 
-        ok = self._execute_single_inject(app_path, app_name, icon_url, icon_path, icon_b64)
-        if ok and refresh:
-            refresh_mac_cache()
+        if auto_fetch:
+            name = app_name or os.path.basename(app_path).replace(".app", "")
+            ok = download_and_inject_from_api(app_path, name, refresh=refresh)
+        else:
+            ok = self._execute_single_inject(app_path, app_name, icon_url, icon_path, icon_b64)
+            if ok and refresh:
+                refresh_mac_cache()
 
         if ok:
             self._send_json({"success": True, "message": f"Icon successfully injected into {os.path.basename(app_path)}"})
@@ -236,6 +265,19 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
     def _execute_single_inject(self, app_path: str, app_name: str, icon_url: str, icon_path: str, icon_b64: str) -> bool:
         if icon_url and (icon_url.startswith("http://") or icon_url.startswith("https://")):
+            # Check local disk cache first before fetching external URL
+            cached_path = get_cached_icon_path(icon_url)
+            if cached_path:
+                print(f"📦 Using local cached icon asset: {cached_path}")
+                return set_app_icon(app_path, cached_path)
+
+            ext = ".icns" if ".icns" in icon_url.lower() else ".png"
+            path_hash = hashlib.md5(app_path.encode("utf-8")).hexdigest()[:8]
+            temp_download_path = f"/tmp/dl_icon_{path_hash}{ext}"
+
+            if download_icon(icon_url, temp_download_path):
+                return set_app_icon(app_path, temp_download_path)
+
             name = app_name or os.path.basename(app_path).replace(".app", "")
             return download_and_inject_from_api(app_path, name, refresh=False)
         elif icon_path and os.path.exists(icon_path):
@@ -319,17 +361,36 @@ class StudioHandler(SimpleHTTPRequestHandler):
         prompt = payload.get("prompt", "")
         preset = payload.get("preset") or payload.get("style", "3D Glassmorphism")
         app_name = payload.get("app_name") or payload.get("appName", "App")
+        lucide_icon_name = (
+            payload.get("lucide_icon_name")
+            or payload.get("lucide_icon")
+            or payload.get("lucideIcon")
+        )
 
-        success, path_or_err = AGYIconEngine.generate_icon_asset(prompt, preset)
-        if success:
+        if lucide_icon_name:
+            success, path_or_err = AGYIconEngine.generate_icon_asset(
+                prompt, preset, lucide_icon_name=lucide_icon_name
+            )
+            spec = AGYIconEngine.generate_icon_spec(
+                prompt, preset, app_name, lucide_icon_name=lucide_icon_name
+            )
+            formatted_prompt = AGYIconEngine.format_prompt(
+                prompt, preset, lucide_icon_name=lucide_icon_name
+            )
+        else:
+            success, path_or_err = AGYIconEngine.generate_icon_asset(prompt, preset)
             spec = AGYIconEngine.generate_icon_spec(prompt, preset, app_name)
+            formatted_prompt = AGYIconEngine.format_prompt(prompt, preset)
+
+        if success:
             response_data = {
                 "success": True,
                 "image_path": path_or_err,
                 "file_path": path_or_err,
                 "prompt": prompt,
                 "preset": preset,
-                "formatted_prompt": AGYIconEngine.format_prompt(prompt, preset),
+                "lucide_icon_name": lucide_icon_name,
+                "formatted_prompt": formatted_prompt,
                 "spec": spec,
             }
             try:
@@ -351,16 +412,18 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
         if clean_ep == "search":
             query = payload.get("query", "xcode")
+            try:
+                hits = search_macosicons(query)
+                if not isinstance(hits, list):
+                    hits = []
+            except Exception as e:
+                print(f"⚠️ Search error for '{query}': {e}")
+                hits = []
             self._send_json({
                 "success": True,
-                "endpoint": "POST /api/v1/search",
                 "query": query,
-                "category": payload.get("category", "developer-tools"),
-                "total": 24,
-                "icons": [
-                    { "id": "icon_891", "title": f"{query.capitalize()} Pro Dark", "category": "developer-tools", "downloads": 3420, "author": "macOS Studio", "preview_url": "https://macosicons.com/api/v1/icons/891/preview.png" },
-                    { "id": "icon_892", "title": f"{query.capitalize()} Glassmorphism", "category": "developer-tools", "downloads": 2190, "author": "macOS Studio", "preview_url": "https://macosicons.com/api/v1/icons/892/preview.png" }
-                ]
+                "total": len(hits),
+                "hits": hits
             })
         elif clean_ep == "mask":
             self._send_json({

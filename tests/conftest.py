@@ -7,12 +7,30 @@ import sys
 import json
 import sqlite3
 import subprocess
+from http.server import HTTPServer
+import threading
+import urllib.request
 import pytest
 
 # Ensure project root directory is present in sys.path
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
+
+from mac_icon_studio import StudioHandler
+
+
+@pytest.fixture(scope="module")
+def studio_server():
+    """Runs StudioHandler on an ephemeral port in a background daemon thread."""
+    server = HTTPServer(("127.0.0.1", 0), StudioHandler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{port}"
+    yield base_url
+    server.shutdown()
+    server.server_close()
 
 
 @pytest.fixture
@@ -72,11 +90,16 @@ class MockHTTPResponse:
 @pytest.fixture
 def mock_macos_api(monkeypatch):
     """Monkeypatches urllib.request.urlopen to mock macOSIcons REST API and icon downloads."""
+    orig_urlopen = urllib.request.urlopen
+
     def fake_urlopen(req, *args, **kwargs):
         if isinstance(req, str):
             url = req
         else:
             url = req.full_url
+
+        if "127.0.0.1" in url or "localhost" in url:
+            return orig_urlopen(req, *args, **kwargs)
 
         if "macosicons.com/api/search" in url:
             body_data = getattr(req, "data", b"")
@@ -95,20 +118,19 @@ def mock_macos_api(monkeypatch):
                     {
                         "appName": "TestApp",
                         "title": "TestApp Modern",
-                        "icnsUrl": "https://example.com/icons/testapp.icns",
-                        "iOSUrl": "https://example.com/icons/testapp.png",
-                        "lowResPngUrl": "https://example.com/icons/testapp_low.png",
+                        "icnsUrl": "https://cdn.macosicons.com/icons/testapp.icns",
+                        "iOSUrl": "https://cdn.macosicons.com/icons/testapp.png",
+                        "lowResPngUrl": "https://cdn.macosicons.com/icons/testapp_low.png",
                     }
                 ]
                 res_data = json.dumps({"hits": hits}).encode("utf-8")
             return MockHTTPResponse(status=200, data=res_data)
 
-        elif "example.com" in url or url.endswith(".icns") or url.endswith(".png"):
-            return MockHTTPResponse(status=200, data=b"FAKE_ICNS_BINARY_DATA")
+        elif "macosicons.com" in url or "example.com" in url or url.endswith(".icns") or url.endswith(".png"):
+            return MockHTTPResponse(status=200, data=b"icns\x00\x00\x00\x10_FAKE_ICNS_DATA")
         else:
             return MockHTTPResponse(status=404, data=b"Not Found")
 
-    import urllib.request
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     return fake_urlopen
 
