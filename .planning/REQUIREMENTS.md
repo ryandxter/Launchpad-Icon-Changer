@@ -1,7 +1,9 @@
 # Requirements: Launchpad Icon Studio & Changer (Milestone v2.0)
 
-**Defined:** 2026-08-14
+**Defined:** 2026-08-14  
 **Core Value:** Seamless, reliable, and visually stunning macOS application icon injection, generation, and Launchpad customization with zero desktop glitching or cache corruption.
+
+---
 
 ## Milestone v2.0 Requirements
 
@@ -50,53 +52,58 @@
 - [ ] **SYST-02**: User can perform a 1-click atomic macOS icon cache refresh (`killall Dock Finder`) without blinking or screen flash loops.
 - [ ] **SYST-03**: System provides toast notifications with haptic audio/visual feedback for all system operations and error states.
 
+---
+
 ## Future Requirements (v2.x / v3.0)
 - **FUT-01**: Custom SVG path import and node editing directly on canvas.
 - **FUT-02**: Automated batch icon styling applying consistent theme across 50+ selected apps.
 - **FUT-03**: Menubar mini-studio floating popover widget.
 
+---
+
 ## Out of Scope
 | Feature | Reason |
-|---------|--------|
+|---|---|
 | SIP System File Tampering | Modifying `/System/Applications` requires disabling SIP, which compromises macOS security. Handled via alias wrapper or non-destructive overlay. |
 | Heavy SSR / Multi-MB Node Daemon | The app is a lightweight local desktop tool; must stay lightning-fast with zero background CPU/memory drain. |
 | Raw SQL Injection Console | Direct arbitrary SQL execution risks database corruption; only vetted, parameterized SQLite queries are exposed. |
 
-## Traceability
-*(To be populated during roadmap creation)*
+---
 
-| Requirement | Phase | Status |
-|-------------|-------|--------|
-| ENG-01 | Phase 1 | Pending |
-| ENG-02 | Phase 1 | Pending |
-| ENG-03 | Phase 1 | Pending |
-| ENG-04 | Phase 1 | Pending |
-| GLAS-01 | Phase 2 | Pending |
-| GLAS-02 | Phase 2 | Pending |
-| GLAS-03 | Phase 2 | Pending |
-| GLAS-04 | Phase 2 | Pending |
-| MOTN-01 | Phase 3 | Pending |
-| MOTN-02 | Phase 3 | Pending |
-| MOTN-03 | Phase 3 | Pending |
-| CANV-01 | Phase 4 | Pending |
-| CANV-02 | Phase 4 | Pending |
-| CANV-03 | Phase 4 | Pending |
-| CANV-04 | Phase 4 | Pending |
-| CANV-05 | Phase 4 | Pending |
-| DOCK-01 | Phase 4 | Pending |
-| DOCK-02 | Phase 4 | Pending |
-| DOCK-03 | Phase 4 | Pending |
-| EXPL-01 | Phase 5 | Pending |
-| EXPL-02 | Phase 5 | Pending |
-| EXPL-03 | Phase 5 | Pending |
-| EXPL-04 | Phase 5 | Pending |
-| AGYI-01 | Phase 6 | Pending |
-| AGYI-02 | Phase 6 | Pending |
-| AGYI-03 | Phase 7 | Pending |
-| SYST-01 | Phase 6 | Pending |
-| SYST-02 | Phase 6 | Pending |
-| SYST-03 | Phase 2 | Pending |
+## Traceability Matrix
+
+| Requirement | Description | Phase | Status |
+|---|---|---|---|
+| **ENG-01** | Vite HMR dev server proxying `/api/*` to Python backend on port 8999 | Phase 1 | Pending |
+| **ENG-02** | Optimized minified production build (`npm run build`) to `web/dist` | Phase 1 | Pending |
+| **ENG-03** | Python backend and PyInstaller static asset serving compatibility | Phase 1 | Pending |
+| **ENG-04** | TypeScript strict mode and Nanostores reactive state stores | Phase 1 | Pending |
+| **GLAS-01** | Dark Liquid Glass UI with OLED `#050505` backdrop and ambient mesh lighting | Phase 2 | Pending |
+| **GLAS-02** | Doppelrand double-bezel concentric card architecture (`rounded-[2rem]` / inner core) | Phase 2 | Pending |
+| **GLAS-03** | Floating Island navigation bar with live connection status and quick actions | Phase 2 | Pending |
+| **GLAS-04** | Geometric typography (`Geist` / `Plus Jakarta Sans`) with WCAG AAA contrast | Phase 2 | Pending |
+| **SYST-03** | Toast notification subsystem with haptic audio/visual indicators | Phase 2 | Pending |
+| **MOTN-01** | Lenis inertia smooth scrolling with RAF loop and `prefers-reduced-motion` | Phase 3 | Pending |
+| **MOTN-02** | Apple/Linear spring cubic-beziers (`cubic-bezier(0.32, 0.72, 0, 1)`) | Phase 3 | Pending |
+| **MOTN-03** | Staggered GPU-safe `IntersectionObserver` viewport entry animations | Phase 3 | Pending |
+| **CANV-01** | 1024×1024 Retina backing store with Apple HIG continuous superellipse ($n=4.5$) | Phase 4 | Pending |
+| **CANV-02** | Customizable background fills (solid, linear/radial gradients, glass, mesh glow) | Phase 4 | Pending |
+| **CANV-03** | 1,500+ Lucide vector glyph search and sanitized `Path2D` vector rasterization | Phase 4 | Pending |
+| **CANV-04** | Live adjustment for icon padding, shadow softness, specular sheen, and borders | Phase 4 | Pending |
+| **CANV-05** | Multi-resolution `.icns` and lossless 1024×1024 PNG export engine | Phase 4 | Pending |
+| **DOCK-01** | Realistic 3D macOS Sequoia glass Dock shelf with active running indicators | Phase 4 | Pending |
+| **DOCK-02** | Parabolic Dock hover magnification curve with smooth spring damping physics | Phase 4 | Pending |
+| **DOCK-03** | Real-time active canvas icon mirroring and drag/assign preview in Dock | Phase 4 | Pending |
+| **EXPL-01** | Installed app grid with sub-5ms Fuse.js fuzzy search and status badges | Phase 5 | Pending |
+| **EXPL-02** | 1-click icon injection via NSWorkspace with automatic backup archiving | Phase 5 | Pending |
+| **EXPL-03** | 1-click factory restore rollback restoring native bundle icons | Phase 5 | Pending |
+| **EXPL-04** | macOSIcons cloud browser (10,000+ icons) with multi-DPI `.icns` downloading | Phase 5 | Pending |
+| **AGYI-01** | AGY AI icon generation engine with 6 curated design presets | Phase 6 | Pending |
+| **AGYI-02** | AI Generator drawer with live progress streaming and prompt suggestions | Phase 6 | Pending |
+| **SYST-01** | Transactional SQLite Launchpad database cleanup for ghost/orphaned records | Phase 6 | Pending |
+| **SYST-02** | 1-click atomic macOS icon cache refresh (`killall Dock Finder`) | Phase 6 | Pending |
+| **AGYI-03** | Developer API Playground drawer with live HTTP testing and cURL/JS snippets | Phase 7 | Pending |
 
 ---
-*Requirements defined: 2026-08-14*
-*Last updated: 2026-08-14 after milestone v2.0 scoping*
+*Requirements defined: 2026-08-14*  
+*Last updated: 2026-08-14 after roadmap creation*
