@@ -1,5 +1,6 @@
-import { $isBackendOnline, $backendPort, $activeTab, setActiveTab, type StudioTab } from '@/stores/uiStore';
 import { $themeMode, setThemeMode } from '@/stores/themeStore';
+import { $isBackendOnline, $backendPort, $activeTab, setActiveTab, type StudioTab } from '@/stores/uiStore';
+import { openAIDrawer } from '@/stores/aiStore';
 import { refreshDockApi } from '@/api/injectApi';
 
 /**
@@ -110,6 +111,15 @@ export class IslandNav {
       }
     });
 
+    // AGY AI Button
+    const aiBtn = document.createElement('button');
+    aiBtn.id = 'nav-ai-generate';
+    aiBtn.className =
+      'btn-primary flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 shadow-sm transition-spring cursor-pointer';
+    aiBtn.innerHTML = `<span>✨</span><span class="hidden sm:inline">AGY AI</span>`;
+    aiBtn.addEventListener('click', () => openAIDrawer());
+
+    rightSection.appendChild(aiBtn);
     rightSection.appendChild(themeBtn);
     rightSection.appendChild(refreshBtn);
 

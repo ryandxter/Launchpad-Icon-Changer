@@ -43,13 +43,13 @@
 - [x] **EXPL-04**: User can search `macosicons.com` cloud library (10,000+ icons) with multi-resolution `.icns` priority downloading and disk caching.
 
 ### 7. AGY AI Generator Drawer & Developer API Playground (AGYI)
-- [ ] **AGYI-01**: User can generate custom icons using Google Antigravity (AGY) AI engine with 6 curated design presets (SaaS Glass, 3D Clay, Minimalist Vector, Cyberpunk, Retro Pixel, Neumorphic).
-- [ ] **AGYI-02**: AI Generator drawer features real-time generation progress, instant canvas loading, and prompt refinement suggestions.
+- [x] **AGYI-01**: User can generate custom icons using Google Antigravity (AGY) AI engine with 6 curated design presets (SaaS Glass, 3D Clay, Minimalist Vector, Cyberpunk, Retro Pixel, Neumorphic).
+- [x] **AGYI-02**: AI Generator drawer features real-time generation progress, instant canvas loading, and prompt refinement suggestions.
 - [ ] **AGYI-03**: Developer API Playground provides an interactive HTTP testing drawer for all backend REST endpoints with live payload formatting and copyable cURL snippets.
 
 ### 8. System Launchpad SQLite Repair & Cache Purge Engine (SYST)
-- [ ] **SYST-01**: User can execute transactional SQLite Launchpad database cleanup to purge ghost icons and orphaned bundle records.
-- [ ] **SYST-02**: User can perform a 1-click atomic macOS icon cache refresh (`killall Dock Finder`) without blinking or screen flash loops.
+- [x] **SYST-01**: User can execute transactional SQLite Launchpad database cleanup to purge ghost icons and orphaned bundle records.
+- [x] **SYST-02**: User can perform a 1-click atomic macOS icon cache refresh (`killall Dock Finder`) without blinking or screen flash loops.
 - [x] **SYST-03**: System provides toast notifications with haptic audio/visual feedback for all system operations and error states.
 
 ---
@@ -98,10 +98,10 @@
 | **EXPL-02** | 1-click icon injection via NSWorkspace with automatic backup archiving | Phase 5 | Validated ✓ |
 | **EXPL-03** | 1-click factory restore rollback restoring native bundle icons | Phase 5 | Validated ✓ |
 | **EXPL-04** | macOSIcons cloud browser (10,000+ icons) with multi-DPI `.icns` downloading | Phase 5 | Validated ✓ |
-| **AGYI-01** | AGY AI icon generation engine with 6 curated design presets | Phase 6 | Pending |
-| **AGYI-02** | AI Generator drawer with live progress streaming and prompt suggestions | Phase 6 | Pending |
-| **SYST-01** | Transactional SQLite Launchpad database cleanup for ghost/orphaned records | Phase 6 | Pending |
-| **SYST-02** | 1-click atomic macOS icon cache refresh (`killall Dock Finder`) | Phase 6 | Pending |
+| **AGYI-01** | AGY AI icon generation engine with 6 curated design presets | Phase 6 | Validated ✓ |
+| **AGYI-02** | AI Generator drawer with live progress streaming and prompt suggestions | Phase 6 | Validated ✓ |
+| **SYST-01** | Transactional SQLite Launchpad database cleanup for ghost/orphaned records | Phase 6 | Validated ✓ |
+| **SYST-02** | 1-click atomic macOS icon cache refresh (`killall Dock Finder`) | Phase 6 | Validated ✓ |
 | **AGYI-03** | Developer API Playground drawer with live HTTP testing and cURL/JS snippets | Phase 7 | Pending |
 
 ---

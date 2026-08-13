@@ -13,6 +13,8 @@ import { ToastSystem } from '@/components/Feedback/ToastSystem';
 import { StudioWorkspace } from '@/components/Studio/StudioWorkspace';
 import { AppGrid } from '@/components/Explorer/AppGrid';
 import { MacosiconsGallery } from '@/components/Gallery/MacosiconsGallery';
+import { AgyGeneratorDrawer } from '@/components/AI/AgyGeneratorDrawer';
+import { MaintenanceHub } from '@/components/System/MaintenanceHub';
 import { motionEngine } from '@/services/motionEngine';
 import { initAllMagneticElements } from '@/utils/magnetic';
 import { observeStaggeredCards } from '@/utils/scrollObserver';
@@ -49,50 +51,61 @@ export function initApp(): void {
   });
   const appGridEl = appGrid.render();
 
-  // 4c. macOSIcons Cloud Explorer
+  // 4c. System Maintenance & SQLite Cleaner Hub
+  const maintenance = new MaintenanceHub();
+  const maintenanceEl = maintenance.render();
+
+  // 4d. macOSIcons Cloud Explorer
   const gallery = new MacosiconsGallery();
   const galleryEl = gallery.render();
 
   mainWrapper.appendChild(workspaceEl);
   mainWrapper.appendChild(appGridEl);
+  mainWrapper.appendChild(maintenanceEl);
   mainWrapper.appendChild(galleryEl);
 
   document.body.appendChild(mainWrapper);
 
-  // Reactivity: Switch tabs between Studio Workspace + App Grid vs Cloud Gallery
+  // Reactivity: Switch tabs between Studio Workspace + Grid vs Cloud Gallery
   $activeTab.subscribe((tab) => {
     if (tab === 'studio') {
       workspaceEl.classList.remove('hidden');
       appGridEl.classList.remove('hidden');
+      maintenanceEl.classList.remove('hidden');
       galleryEl.classList.add('hidden');
     } else {
       workspaceEl.classList.add('hidden');
       appGridEl.classList.add('hidden');
+      maintenanceEl.classList.add('hidden');
       galleryEl.classList.remove('hidden');
     }
   });
 
-  // 5. Mount Reactive Toast Feedback Portal
+  // 5. Mount AGY AI Generator Sliding Drawer Portal
+  const aiDrawer = new AgyGeneratorDrawer();
+  aiDrawer.mount(document.body);
+
+  // 6. Mount Reactive Toast Feedback Portal
   const toastSystem = new ToastSystem();
   toastSystem.mount(document.body);
 
-  // 6. Initialize Global Shortcuts
+  // 7. Initialize Global Shortcuts
   const appContainer = new AppContainer();
   appContainer.initGlobalShortcuts();
 
-  // 7. Initialize Lenis Momentum Smooth Scrolling Engine
+  // 8. Initialize Lenis Momentum Smooth Scrolling Engine
   motionEngine.init();
 
-  // 8. Initialize Magnetic Hover Physics on CTA buttons
-  initAllMagneticElements(document, '.btn-primary, #nav-theme-toggle, #nav-refresh-dock');
+  // 9. Initialize Magnetic Hover Physics on CTA buttons
+  initAllMagneticElements(document, '.btn-primary, #nav-theme-toggle, #nav-refresh-dock, #nav-ai-generate');
 
-  // 9. Observe and animate staggered cards
+  // 10. Observe and animate staggered cards
   observeStaggeredCards(document);
 
-  // 10. Start background health telemetry for floating Island navbar
+  // 11. Start background health telemetry for floating Island navbar
   startHealthMonitoring(3000);
 
-  // 11. Kick off application scanning
+  // 12. Kick off application scanning
   loadApps().then((apps) => {
     console.log(`✨ Loaded ${apps.length} applications from macOS system`);
   });
