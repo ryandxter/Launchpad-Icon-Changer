@@ -25,3 +25,5 @@ dist/
 .pytest_cache/
 .mac_icon_cache/
 /tmp/
+node_modules/
+graphify-out/
