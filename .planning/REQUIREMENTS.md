@@ -45,7 +45,7 @@
 ### 7. AGY AI Generator Drawer & Developer API Playground (AGYI)
 - [x] **AGYI-01**: User can generate custom icons using Google Antigravity (AGY) AI engine with 6 curated design presets (SaaS Glass, 3D Clay, Minimalist Vector, Cyberpunk, Retro Pixel, Neumorphic).
 - [x] **AGYI-02**: AI Generator drawer features real-time generation progress, instant canvas loading, and prompt refinement suggestions.
-- [ ] **AGYI-03**: Developer API Playground provides an interactive HTTP testing drawer for all backend REST endpoints with live payload formatting and copyable cURL snippets.
+- [x] **AGYI-03**: Developer API Playground provides an interactive HTTP testing drawer for all backend REST endpoints with live payload formatting and copyable cURL snippets.
 
 ### 8. System Launchpad SQLite Repair & Cache Purge Engine (SYST)
 - [x] **SYST-01**: User can execute transactional SQLite Launchpad database cleanup to purge ghost icons and orphaned bundle records.
@@ -102,7 +102,7 @@
 | **AGYI-02** | AI Generator drawer with live progress streaming and prompt suggestions | Phase 6 | Validated ✓ |
 | **SYST-01** | Transactional SQLite Launchpad database cleanup for ghost/orphaned records | Phase 6 | Validated ✓ |
 | **SYST-02** | 1-click atomic macOS icon cache refresh (`killall Dock Finder`) | Phase 6 | Validated ✓ |
-| **AGYI-03** | Developer API Playground drawer with live HTTP testing and cURL/JS snippets | Phase 7 | Pending |
+| **AGYI-03** | Developer API Playground drawer with live HTTP testing and cURL/JS snippets | Phase 7 | Validated ✓ |
 
 ---
 *Requirements defined: 2026-08-14*  

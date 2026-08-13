@@ -14,6 +14,7 @@ import { StudioWorkspace } from '@/components/Studio/StudioWorkspace';
 import { AppGrid } from '@/components/Explorer/AppGrid';
 import { MacosiconsGallery } from '@/components/Gallery/MacosiconsGallery';
 import { AgyGeneratorDrawer } from '@/components/AI/AgyGeneratorDrawer';
+import { ApiPlaygroundDrawer } from '@/components/Playground/ApiPlaygroundDrawer';
 import { MaintenanceHub } from '@/components/System/MaintenanceHub';
 import { motionEngine } from '@/services/motionEngine';
 import { initAllMagneticElements } from '@/utils/magnetic';
@@ -85,27 +86,34 @@ export function initApp(): void {
   const aiDrawer = new AgyGeneratorDrawer();
   aiDrawer.mount(document.body);
 
-  // 6. Mount Reactive Toast Feedback Portal
+  // 6. Mount Developer REST API Playground Drawer Portal
+  const playgroundDrawer = new ApiPlaygroundDrawer();
+  playgroundDrawer.mount(document.body);
+  window.addEventListener('open-api-playground', () => {
+    playgroundDrawer.open();
+  });
+
+  // 7. Mount Reactive Toast Feedback Portal
   const toastSystem = new ToastSystem();
   toastSystem.mount(document.body);
 
-  // 7. Initialize Global Shortcuts
+  // 8. Initialize Global Shortcuts
   const appContainer = new AppContainer();
   appContainer.initGlobalShortcuts();
 
-  // 8. Initialize Lenis Momentum Smooth Scrolling Engine
+  // 9. Initialize Lenis Momentum Smooth Scrolling Engine
   motionEngine.init();
 
-  // 9. Initialize Magnetic Hover Physics on CTA buttons
-  initAllMagneticElements(document, '.btn-primary, #nav-theme-toggle, #nav-refresh-dock, #nav-ai-generate');
+  // 10. Initialize Magnetic Hover Physics on CTA buttons
+  initAllMagneticElements(document, '.btn-primary, #nav-theme-toggle, #nav-refresh-dock, #nav-ai-generate, #nav-api-playground');
 
-  // 10. Observe and animate staggered cards
+  // 11. Observe and animate staggered cards
   observeStaggeredCards(document);
 
-  // 11. Start background health telemetry for floating Island navbar
+  // 12. Start background health telemetry for floating Island navbar
   startHealthMonitoring(3000);
 
-  // 12. Kick off application scanning
+  // 13. Kick off application scanning
   loadApps().then((apps) => {
     console.log(`✨ Loaded ${apps.length} applications from macOS system`);
   });

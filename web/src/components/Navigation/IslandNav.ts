@@ -119,7 +119,19 @@ export class IslandNav {
     aiBtn.innerHTML = `<span>✨</span><span class="hidden sm:inline">AGY AI</span>`;
     aiBtn.addEventListener('click', () => openAIDrawer());
 
+    // API Playground Button
+    const apiBtn = document.createElement('button');
+    apiBtn.id = 'nav-api-playground';
+    apiBtn.className =
+      'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-cyan-400 hover:border-cyan-500/40 transition-spring cursor-pointer';
+    apiBtn.innerHTML = `<span>⚡</span><span class="hidden md:inline">API</span>`;
+    apiBtn.title = 'Developer REST API Playground';
+    apiBtn.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('open-api-playground'));
+    });
+
     rightSection.appendChild(aiBtn);
+    rightSection.appendChild(apiBtn);
     rightSection.appendChild(themeBtn);
     rightSection.appendChild(refreshBtn);
 
