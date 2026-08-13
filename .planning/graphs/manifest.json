@@ -1,0 +1,137 @@
+{
+  "core/__init__.py": {
+    "mtime": 1786351667.9655178,
+    "ast_hash": "4652be2f1d23b897f8edd11517a668ad",
+    "semantic_hash": "4652be2f1d23b897f8edd11517a668ad"
+  },
+  "core/agy_engine.py": {
+    "mtime": 1786357101.3226116,
+    "ast_hash": "a2cea249d1fa40999e29a2824603a428",
+    "semantic_hash": "a2cea249d1fa40999e29a2824603a428"
+  },
+  "core/api_client.py": {
+    "mtime": 1786421709.5032845,
+    "ast_hash": "57a4e5d6c729ee98935690d77da20fcb",
+    "semantic_hash": "57a4e5d6c729ee98935690d77da20fcb"
+  },
+  "core/bridge.py": {
+    "mtime": 1786351668.7301006,
+    "ast_hash": "65ed44f86629cf8a68596389703c339f",
+    "semantic_hash": "65ed44f86629cf8a68596389703c339f"
+  },
+  "core/config.py": {
+    "mtime": 1786421698.9408796,
+    "ast_hash": "7e16ef7436d812fe9f1e3539f421a53f",
+    "semantic_hash": "7e16ef7436d812fe9f1e3539f421a53f"
+  },
+  "core/mac_utils.py": {
+    "mtime": 1786351665.0896282,
+    "ast_hash": "de1809e3c19b7e373246c43742d59330",
+    "semantic_hash": "de1809e3c19b7e373246c43742d59330"
+  },
+  "core/menu_bar.py": {
+    "mtime": 1786352364.8244243,
+    "ast_hash": "67330291300506002a930d13563f2a8c",
+    "semantic_hash": "67330291300506002a930d13563f2a8c"
+  },
+  "generate_lucide_dataset.py": {
+    "mtime": 1786357112.7005675,
+    "ast_hash": "c3aae80942e4868e43a6c8d3ce4baeb4",
+    "semantic_hash": "c3aae80942e4868e43a6c8d3ce4baeb4"
+  },
+  "mac_icon_injector.py": {
+    "mtime": 1786351674.226353,
+    "ast_hash": "fdd93ed1a5cfde12657e6269c78c2e07",
+    "semantic_hash": "fdd93ed1a5cfde12657e6269c78c2e07"
+  },
+  "mac_icon_studio.py": {
+    "mtime": 1786425378.7612832,
+    "ast_hash": "2eb21ed7332aead2308150d8f2d442eb",
+    "semantic_hash": "2eb21ed7332aead2308150d8f2d442eb"
+  },
+  "scripts/build_app.sh": {
+    "mtime": 1786357712.9493482,
+    "ast_hash": "f66af03957f0321e8bdbd737be0c6a50",
+    "semantic_hash": "f66af03957f0321e8bdbd737be0c6a50"
+  },
+  "tests/conftest.py": {
+    "mtime": 1786422210.88238,
+    "ast_hash": "5aed2a07421f82e75d6380f377bcff79",
+    "semantic_hash": "5aed2a07421f82e75d6380f377bcff79"
+  },
+  "tests/test_agy_engine.py": {
+    "mtime": 1786350944.0972114,
+    "ast_hash": "54533a4ec55d09362a55e8a6f7542882",
+    "semantic_hash": "54533a4ec55d09362a55e8a6f7542882"
+  },
+  "tests/test_api_client.py": {
+    "mtime": 1786421750.8012247,
+    "ast_hash": "f2e7779e2c8505fc5bb40e1692320096",
+    "semantic_hash": "f2e7779e2c8505fc5bb40e1692320096"
+  },
+  "tests/test_bridge.py": {
+    "mtime": 1786351677.5842364,
+    "ast_hash": "76a41f0d2cc31244cdd55f9b70390422",
+    "semantic_hash": "76a41f0d2cc31244cdd55f9b70390422"
+  },
+  "tests/test_cli.py": {
+    "mtime": 1786351690.4556992,
+    "ast_hash": "f590b1379c62e87bafcc5e14ae8b231e",
+    "semantic_hash": "f590b1379c62e87bafcc5e14ae8b231e"
+  },
+  "tests/test_config.py": {
+    "mtime": 1786421719.2422962,
+    "ast_hash": "36367814da6d8708feaca3eb3beafb7e",
+    "semantic_hash": "36367814da6d8708feaca3eb3beafb7e"
+  },
+  "tests/test_gui_playwright.py": {
+    "mtime": 1786359702.8241453,
+    "ast_hash": "e0a365a501fa0996e65c9528ff45e9aa",
+    "semantic_hash": "e0a365a501fa0996e65c9528ff45e9aa"
+  },
+  "tests/test_launchpad_db.py": {
+    "mtime": 1786351805.6818373,
+    "ast_hash": "b331d81afa1990fb40e4f32298693748",
+    "semantic_hash": "b331d81afa1990fb40e4f32298693748"
+  },
+  "tests/test_lucide_icons.py": {
+    "mtime": 1786357536.0822978,
+    "ast_hash": "f7a48ef3a65db938fddad2a6ded3d86b",
+    "semantic_hash": "f7a48ef3a65db938fddad2a6ded3d86b"
+  },
+  "tests/test_mac_utils.py": {
+    "mtime": 1786351674.6893547,
+    "ast_hash": "82c3872ac6f930764aa0604b33d2453f",
+    "semantic_hash": "82c3872ac6f930764aa0604b33d2453f"
+  },
+  "tests/test_macosicons_integration.py": {
+    "mtime": 1786359671.7536411,
+    "ast_hash": "c1279fc6f5e64d28c71a01e1a7fd366d",
+    "semantic_hash": "c1279fc6f5e64d28c71a01e1a7fd366d"
+  },
+  "tests/test_packaging.py": {
+    "mtime": 1786352576.8821764,
+    "ast_hash": "d293186d66bbf2cbc3806915368ffc5d",
+    "semantic_hash": "d293186d66bbf2cbc3806915368ffc5d"
+  },
+  "tests/test_studio_server.py": {
+    "mtime": 1786425981.2934496,
+    "ast_hash": "3eee23f924e5d8e395d948839378ced3",
+    "semantic_hash": "3eee23f924e5d8e395d948839378ced3"
+  },
+  "web/app.js": {
+    "mtime": 1786425432.6392224,
+    "ast_hash": "87bab834c1b0b34727e7a21e75006603",
+    "semantic_hash": "87bab834c1b0b34727e7a21e75006603"
+  },
+  "web/lucide-icons.json": {
+    "mtime": 1786357116.1866636,
+    "ast_hash": "b61c8fc0bc60092b98f4c61ddc7216ff",
+    "semantic_hash": "b61c8fc0bc60092b98f4c61ddc7216ff"
+  },
+  "web/playground.js": {
+    "mtime": 1786425438.3179128,
+    "ast_hash": "a00d2575e92144a74646686695389a1c",
+    "semantic_hash": "a00d2575e92144a74646686695389a1c"
+  }
+}

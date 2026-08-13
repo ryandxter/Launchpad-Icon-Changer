@@ -30,6 +30,7 @@ from core.config import (
     MACOSICONS_API_KEY,
     get_secure_ssl_context,
     get_resource_path,
+    get_web_directory,
 )
 from core.bridge import (
     get_app_icon_png_path,
@@ -139,8 +140,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
     def _serve_static_file(self, req_path: str):
         """
-        Serves static web assets from web/ directory (index.html, styles.css, app.js, playground.js).
-        Enforces path traversal security checking via os.path.normpath.
+        Serves static web assets from web/dist or web/ directory with path traversal protection.
         """
         clean_path = urllib.parse.unquote(req_path)
         if clean_path in ["", "/", "/index.html"]:
@@ -148,25 +148,44 @@ class StudioHandler(SimpleHTTPRequestHandler):
         else:
             rel_path = clean_path.lstrip("/")
 
-        requested_file = os.path.abspath(os.path.join(WEB_DIR, rel_path))
-        norm_requested = os.path.normpath(requested_file)
-        norm_web = os.path.normpath(WEB_DIR)
+        primary_web_dir = get_web_directory()
+        fallback_web_dir = get_resource_path("web")
 
-        # Security: Path traversal protection
-        if not (norm_requested == norm_web or norm_requested.startswith(norm_web + os.sep)):
-            self.send_response(403)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps({"error": "Forbidden: Path traversal detected"}).encode("utf-8"))
-            return
+        # Try primary directory (e.g. web/dist), fallback to base web directory
+        candidates = [primary_web_dir]
+        if fallback_web_dir != primary_web_dir:
+            candidates.append(fallback_web_dir)
 
-        if os.path.isfile(norm_requested):
-            mime_type = self._get_mime_type(norm_requested)
+        target_file = None
+        target_root = None
+
+        for web_root in candidates:
+            candidate_file = os.path.abspath(os.path.join(web_root, rel_path))
+            norm_requested = os.path.normpath(candidate_file)
+            norm_web = os.path.normpath(web_root)
+
+            # Security: Path traversal protection
+            if not (norm_requested == norm_web or norm_requested.startswith(norm_web + os.sep)):
+                self.send_response(403)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": "Forbidden: Path traversal detected"}).encode("utf-8"))
+                return
+
+            if os.path.isfile(norm_requested):
+                target_file = norm_requested
+                target_root = norm_web
+                break
+
+        if target_file and os.path.isfile(target_file):
+            mime_type = self._get_mime_type(target_file)
             try:
-                with open(norm_requested, "rb") as f:
+                with open(target_file, "rb") as f:
                     content = f.read()
                 self.send_response(200)
                 self.send_header("Content-Type", mime_type)
+                if "/assets/" in clean_path:
+                    self.send_header("Cache-Control", "public, max-age=31536000, immutable")
                 self.send_header("Content-Length", str(len(content)))
                 self.end_headers()
                 self.wfile.write(content)
@@ -540,12 +559,18 @@ class StudioHandler(SimpleHTTPRequestHandler):
             ".html": "text/html; charset=utf-8",
             ".css": "text/css; charset=utf-8",
             ".js": "application/javascript; charset=utf-8",
+            ".mjs": "application/javascript; charset=utf-8",
             ".json": "application/json",
             ".png": "image/png",
             ".jpg": "image/jpeg",
             ".jpeg": "image/jpeg",
             ".svg": "image/svg+xml",
             ".ico": "image/x-icon",
+            ".webp": "image/webp",
+            ".woff2": "font/woff2",
+            ".woff": "font/woff",
+            ".ttf": "font/ttf",
+            ".map": "application/json",
         }
         return types.get(ext, "application/octet-stream")
 

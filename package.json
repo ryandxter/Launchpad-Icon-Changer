@@ -1,0 +1,36 @@
+{
+  "name": "launchpad-icon-studio",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@fontsource/geist-mono": "^5.1.0",
+    "@fontsource/geist-sans": "^5.1.0",
+    "@fontsource/plus-jakarta-sans": "^5.1.0",
+    "@nanostores/persistent": "^0.10.2",
+    "@phosphor-icons/core": "^2.1.1",
+    "canvas-confetti": "^1.9.4",
+    "fuse.js": "^7.1.0",
+    "lenis": "^1.1.20",
+    "lucide": "^0.475.0",
+    "nanostores": "^0.11.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.6",
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/node": "^22.13.4",
+    "happy-dom": "^17.1.0",
+    "tailwindcss": "^4.0.6",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^3.0.5"
+  }
+}

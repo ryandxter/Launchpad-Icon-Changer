@@ -48,6 +48,23 @@ def get_resource_path(relative_path: str = "") -> str:
     return target_path
 
 
+def get_web_directory() -> str:
+    """
+    Dynamically resolves the frontend web directory.
+    1. Frozen PyInstaller mode: returns _MEIPASS/web.
+    2. Compiled mode: returns web/dist if web/dist/index.html exists and is non-empty.
+    3. Fallback mode: returns web/.
+    """
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return get_resource_path("web")
+
+    dist_index = os.path.join(BASE_DIR, "web", "dist", "index.html")
+    if os.path.exists(dist_index) and os.path.getsize(dist_index) > 0:
+        return get_resource_path("web/dist")
+
+    return get_resource_path("web")
+
+
 def get_secure_ssl_context() -> ssl.SSLContext:
     """
     Creates and returns a secure SSL context enforcing certificate verification
@@ -62,5 +79,7 @@ def get_secure_ssl_context() -> ssl.SSLContext:
     ctx.check_hostname = True
     ctx.verify_mode = ssl.CERT_REQUIRED
     return ctx
+
+
 
 

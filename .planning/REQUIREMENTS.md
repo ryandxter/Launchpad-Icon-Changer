@@ -8,10 +8,10 @@
 ## Milestone v2.0 Requirements
 
 ### 1. Modern Vite Build Engine & Development Workflow (ENG)
-- [ ] **ENG-01**: User/Developer can run `npm run dev` with Vite HMR dev server proxying `/api/*` and assets transparently to Python backend on port 8999.
-- [ ] **ENG-02**: System builds optimized, minified production assets (`npm run build`) directly to `web/dist` with relative paths (`base: './'`).
-- [ ] **ENG-03**: Python `mac_icon_studio.py` and `launchpad_ico.spec` seamlessly serve `web/dist` in production and standalone executable binaries.
-- [ ] **ENG-04**: TypeScript and Nanostores reactive state stores provide sub-millisecond decoupled state updates across components.
+- [x] **ENG-01**: User/Developer can run `npm run dev` with Vite HMR dev server proxying `/api/*` and assets transparently to Python backend on port 8999.
+- [x] **ENG-02**: System builds optimized, minified production assets (`npm run build`) directly to `web/dist` with relative paths (`base: './'`).
+- [x] **ENG-03**: Python `mac_icon_studio.py` and `launchpad_ico.spec` seamlessly serve `web/dist` in production and standalone executable binaries.
+- [x] **ENG-04**: TypeScript and Nanostores reactive state stores provide sub-millisecond decoupled state updates across components.
 
 ### 2. Liquid Dark Glass Design System (GLAS)
 - [ ] **GLAS-01**: User experiences an agency-grade (Awwwards-tier) Dark Liquid Glass UI with OLED `#050505` background and ambient radial mesh gradient illumination.
@@ -74,10 +74,10 @@
 
 | Requirement | Description | Phase | Status |
 |---|---|---|---|
-| **ENG-01** | Vite HMR dev server proxying `/api/*` to Python backend on port 8999 | Phase 1 | Pending |
-| **ENG-02** | Optimized minified production build (`npm run build`) to `web/dist` | Phase 1 | Pending |
-| **ENG-03** | Python backend and PyInstaller static asset serving compatibility | Phase 1 | Pending |
-| **ENG-04** | TypeScript strict mode and Nanostores reactive state stores | Phase 1 | Pending |
+| **ENG-01** | Vite HMR dev server proxying `/api/*` to Python backend on port 8999 | Phase 1 | Validated ✓ |
+| **ENG-02** | Optimized minified production build (`npm run build`) to `web/dist` | Phase 1 | Validated ✓ |
+| **ENG-03** | Python backend and PyInstaller static asset serving compatibility | Phase 1 | Validated ✓ |
+| **ENG-04** | TypeScript strict mode and Nanostores reactive state stores | Phase 1 | Validated ✓ |
 | **GLAS-01** | Dark Liquid Glass UI with OLED `#050505` backdrop and ambient mesh lighting | Phase 2 | Pending |
 | **GLAS-02** | Doppelrand double-bezel concentric card architecture (`rounded-[2rem]` / inner core) | Phase 2 | Pending |
 | **GLAS-03** | Floating Island navigation bar with live connection status and quick actions | Phase 2 | Pending |

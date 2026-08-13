@@ -1,12 +1,13 @@
-# -*- mode: python ; coding: utf-8 -*-
+import os
 
 block_cipher = None
+web_datas = ('web/dist', 'web') if os.path.exists('web/dist/index.html') else ('web', 'web')
 
 a = Analysis(
     ['mac_icon_studio.py'],
     pathex=[],
     binaries=[],
-    datas=[('web', 'web')],
+    datas=[web_datas] if os.path.exists('web/dist/index.html') else [('web', 'web')],
     hiddenimports=[
         'core',
         'core.bridge',
