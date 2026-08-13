@@ -37,10 +37,10 @@
 - [x] **DOCK-03**: User can drag or assign customized icons directly into the live Dock simulation to preview contextual appearance before system injection.
 
 ### 6. App Grid Explorer & Cloud Browser (EXPL)
-- [ ] **EXPL-01**: User can browse scanned installed applications with instant client-side fuzzy search, category filters, and custom icon status badges.
-- [ ] **EXPL-02**: User can perform 1-click icon injection with automatic backup archiving (`~/.mac_icon_backups/`).
-- [ ] **EXPL-03**: User can restore factory default application icons with 1-click rollback.
-- [ ] **EXPL-04**: User can search `macosicons.com` cloud library (10,000+ icons) with multi-resolution `.icns` priority downloading and disk caching.
+- [x] **EXPL-01**: User can browse scanned installed applications with instant client-side fuzzy search, category filters, and custom icon status badges.
+- [x] **EXPL-02**: User can perform 1-click icon injection with automatic backup archiving (`~/.mac_icon_backups/`).
+- [x] **EXPL-03**: User can restore factory default application icons with 1-click rollback.
+- [x] **EXPL-04**: User can search `macosicons.com` cloud library (10,000+ icons) with multi-resolution `.icns` priority downloading and disk caching.
 
 ### 7. AGY AI Generator Drawer & Developer API Playground (AGYI)
 - [ ] **AGYI-01**: User can generate custom icons using Google Antigravity (AGY) AI engine with 6 curated design presets (SaaS Glass, 3D Clay, Minimalist Vector, Cyberpunk, Retro Pixel, Neumorphic).
@@ -94,10 +94,10 @@
 | **DOCK-01** | Realistic 3D macOS Sequoia glass Dock shelf with active running indicators | Phase 4 | Validated ✓ |
 | **DOCK-02** | Parabolic Dock hover magnification curve with smooth spring damping physics | Phase 4 | Validated ✓ |
 | **DOCK-03** | Real-time active canvas icon mirroring and drag/assign preview in Dock | Phase 4 | Validated ✓ |
-| **EXPL-01** | Installed app grid with sub-5ms Fuse.js fuzzy search and status badges | Phase 5 | Pending |
-| **EXPL-02** | 1-click icon injection via NSWorkspace with automatic backup archiving | Phase 5 | Pending |
-| **EXPL-03** | 1-click factory restore rollback restoring native bundle icons | Phase 5 | Pending |
-| **EXPL-04** | macOSIcons cloud browser (10,000+ icons) with multi-DPI `.icns` downloading | Phase 5 | Pending |
+| **EXPL-01** | Installed app grid with sub-5ms Fuse.js fuzzy search and status badges | Phase 5 | Validated ✓ |
+| **EXPL-02** | 1-click icon injection via NSWorkspace with automatic backup archiving | Phase 5 | Validated ✓ |
+| **EXPL-03** | 1-click factory restore rollback restoring native bundle icons | Phase 5 | Validated ✓ |
+| **EXPL-04** | macOSIcons cloud browser (10,000+ icons) with multi-DPI `.icns` downloading | Phase 5 | Validated ✓ |
 | **AGYI-01** | AGY AI icon generation engine with 6 curated design presets | Phase 6 | Pending |
 | **AGYI-02** | AI Generator drawer with live progress streaming and prompt suggestions | Phase 6 | Pending |
 | **SYST-01** | Transactional SQLite Launchpad database cleanup for ghost/orphaned records | Phase 6 | Pending |

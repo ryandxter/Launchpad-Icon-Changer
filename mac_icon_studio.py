@@ -100,6 +100,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
         elif parsed_path == "/api/icon":
             self._handle_get_icon(params)
             return
+        elif parsed_path in ["/api/macosicons/search", "/api/search"]:
+            self._handle_get_macosicons_search(params)
+            return
         elif parsed_path == "/lucide-icons.json":
             self._serve_static_file(parsed_path)
             return
@@ -222,6 +225,15 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 self._send_json({"error": f"Failed to read PNG icon: {e}"}, status=500)
         else:
             self._send_json({"error": "Icon not found"}, status=404)
+
+    def _handle_get_macosicons_search(self, params: Dict[str, Any]):
+        query_list = params.get("query") or params.get("q") or [""]
+        query = query_list[0] if isinstance(query_list, list) and query_list else ""
+        if not query:
+            self._send_json([])
+            return
+        results = search_macosicons(query)
+        self._send_json(results)
 
     def _handle_post_inject(self, payload):
         refresh = payload.get("refresh", True)
