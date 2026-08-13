@@ -20,9 +20,9 @@
 - [x] **GLAS-04**: Typography uses modern geometric grotesk font stacks (`Geist` / `Plus Jakarta Sans`) with WCAG AAA contrast ratio on dark glass.
 
 ### 3. Kinetic Motion & Lenis Smooth Scrolling (MOTN)
-- [ ] **MOTN-01**: User experiences butter-smooth momentum scrolling via Lenis with hardware-accelerated RAF loop and `prefers-reduced-motion` support.
-- [ ] **MOTN-02**: All transitions and spring animations use Apple/Linear custom cubic-beziers (`cubic-bezier(0.32, 0.72, 0, 1)` and `cubic-bezier(0.16, 1, 0.3, 1)`).
-- [ ] **MOTN-03**: Cards and list items enter with staggered GPU-safe fade-up animations triggered via `IntersectionObserver` with zero layout shift.
+- [x] **MOTN-01**: User experiences butter-smooth momentum scrolling via Lenis with hardware-accelerated RAF loop and `prefers-reduced-motion` support.
+- [x] **MOTN-02**: All transitions and spring animations use Apple/Linear custom cubic-beziers (`cubic-bezier(0.32, 0.72, 0, 1)` and `cubic-bezier(0.16, 1, 0.3, 1)`).
+- [x] **MOTN-03**: Cards and list items enter with staggered GPU-safe fade-up animations triggered via `IntersectionObserver` with zero layout shift.
 
 ### 4. 512x512 Squircle Studio & Retina Canvas Engine (CANV)
 - [ ] **CANV-01**: Canvas operates on a crisp 1024×1024 Retina backing store rendered to a 512×512 display surface with Apple HIG continuous superellipse curvature ($n=4.5$).
@@ -83,9 +83,9 @@
 | **GLAS-03** | Floating Island navigation bar with live connection status and quick actions | Phase 2 | Validated ✓ |
 | **GLAS-04** | Geometric typography (`Geist` / `Plus Jakarta Sans`) with WCAG AAA contrast | Phase 2 | Validated ✓ |
 | **SYST-03** | Toast notification subsystem with haptic audio/visual indicators | Phase 2 | Validated ✓ |
-| **MOTN-01** | Lenis inertia smooth scrolling with RAF loop and `prefers-reduced-motion` | Phase 3 | Pending |
-| **MOTN-02** | Apple/Linear spring cubic-beziers (`cubic-bezier(0.32, 0.72, 0, 1)`) | Phase 3 | Pending |
-| **MOTN-03** | Staggered GPU-safe `IntersectionObserver` viewport entry animations | Phase 3 | Pending |
+| **MOTN-01** | Lenis inertia smooth scrolling with RAF loop and `prefers-reduced-motion` | Phase 3 | Validated ✓ |
+| **MOTN-02** | Apple/Linear spring cubic-beziers (`cubic-bezier(0.32, 0.72, 0, 1)`) | Phase 3 | Validated ✓ |
+| **MOTN-03** | Staggered GPU-safe `IntersectionObserver` viewport entry animations | Phase 3 | Validated ✓ |
 | **CANV-01** | 1024×1024 Retina backing store with Apple HIG continuous superellipse ($n=4.5$) | Phase 4 | Pending |
 | **CANV-02** | Customizable background fills (solid, linear/radial gradients, glass, mesh glow) | Phase 4 | Pending |
 | **CANV-03** | 1,500+ Lucide vector glyph search and sanitized `Path2D` vector rasterization | Phase 4 | Pending |
