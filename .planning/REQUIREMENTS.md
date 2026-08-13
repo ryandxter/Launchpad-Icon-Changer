@@ -25,16 +25,16 @@
 - [x] **MOTN-03**: Cards and list items enter with staggered GPU-safe fade-up animations triggered via `IntersectionObserver` with zero layout shift.
 
 ### 4. 512x512 Squircle Studio & Retina Canvas Engine (CANV)
-- [ ] **CANV-01**: Canvas operates on a crisp 1024×1024 Retina backing store rendered to a 512×512 display surface with Apple HIG continuous superellipse curvature ($n=4.5$).
-- [ ] **CANV-02**: User can customize background fills (solid colors, multi-stop linear/radial gradients, glass translucency, mesh glow).
-- [ ] **CANV-03**: User can search and embed from 1,500+ bundled Lucide vector glyphs rendered crisply via `Path2D` vector parsing.
-- [ ] **CANV-04**: User can adjust icon padding, shadow softness, bevel highlight sheen, and border strokes with live preview.
-- [ ] **CANV-05**: User can export rendered designs directly to multi-resolution `.icns` or 1024×1024 lossless PNG.
+- [x] **CANV-01**: Canvas operates on a crisp 1024×1024 Retina backing store rendered to a 512×512 display surface with Apple HIG continuous superellipse curvature ($n=4.5$).
+- [x] **CANV-02**: User can customize background fills (solid colors, multi-stop linear/radial gradients, glass translucency, mesh glow).
+- [x] **CANV-03**: User can search and embed from 1,500+ bundled Lucide vector glyphs rendered crisply via `Path2D` vector parsing.
+- [x] **CANV-04**: User can adjust icon padding, shadow softness, bevel highlight sheen, and border strokes with live preview.
+- [x] **CANV-05**: User can export rendered designs directly to multi-resolution `.icns` or 1024×1024 lossless PNG.
 
 ### 5. Interactive 3D Live macOS Dock Simulator (DOCK)
-- [ ] **DOCK-01**: User can view a realistic macOS Sequoia glass Dock shelf with active application running indicators and dynamic reflection.
-- [ ] **DOCK-02**: Dock simulator features parabolic magnification curve on hover with smooth spring damping physics.
-- [ ] **DOCK-03**: User can drag or assign customized icons directly into the live Dock simulation to preview contextual appearance before system injection.
+- [x] **DOCK-01**: User can view a realistic macOS Sequoia glass Dock shelf with active application running indicators and dynamic reflection.
+- [x] **DOCK-02**: Dock simulator features parabolic magnification curve on hover with smooth spring damping physics.
+- [x] **DOCK-03**: User can drag or assign customized icons directly into the live Dock simulation to preview contextual appearance before system injection.
 
 ### 6. App Grid Explorer & Cloud Browser (EXPL)
 - [ ] **EXPL-01**: User can browse scanned installed applications with instant client-side fuzzy search, category filters, and custom icon status badges.
@@ -86,14 +86,14 @@
 | **MOTN-01** | Lenis inertia smooth scrolling with RAF loop and `prefers-reduced-motion` | Phase 3 | Validated ✓ |
 | **MOTN-02** | Apple/Linear spring cubic-beziers (`cubic-bezier(0.32, 0.72, 0, 1)`) | Phase 3 | Validated ✓ |
 | **MOTN-03** | Staggered GPU-safe `IntersectionObserver` viewport entry animations | Phase 3 | Validated ✓ |
-| **CANV-01** | 1024×1024 Retina backing store with Apple HIG continuous superellipse ($n=4.5$) | Phase 4 | Pending |
-| **CANV-02** | Customizable background fills (solid, linear/radial gradients, glass, mesh glow) | Phase 4 | Pending |
-| **CANV-03** | 1,500+ Lucide vector glyph search and sanitized `Path2D` vector rasterization | Phase 4 | Pending |
-| **CANV-04** | Live adjustment for icon padding, shadow softness, specular sheen, and borders | Phase 4 | Pending |
-| **CANV-05** | Multi-resolution `.icns` and lossless 1024×1024 PNG export engine | Phase 4 | Pending |
-| **DOCK-01** | Realistic 3D macOS Sequoia glass Dock shelf with active running indicators | Phase 4 | Pending |
-| **DOCK-02** | Parabolic Dock hover magnification curve with smooth spring damping physics | Phase 4 | Pending |
-| **DOCK-03** | Real-time active canvas icon mirroring and drag/assign preview in Dock | Phase 4 | Pending |
+| **CANV-01** | 1024×1024 Retina backing store with Apple HIG continuous superellipse ($n=4.5$) | Phase 4 | Validated ✓ |
+| **CANV-02** | Customizable background fills (solid, linear/radial gradients, glass, mesh glow) | Phase 4 | Validated ✓ |
+| **CANV-03** | 1,500+ Lucide vector glyph search and sanitized `Path2D` vector rasterization | Phase 4 | Validated ✓ |
+| **CANV-04** | Live adjustment for icon padding, shadow softness, specular sheen, and borders | Phase 4 | Validated ✓ |
+| **CANV-05** | Multi-resolution `.icns` and lossless 1024×1024 PNG export engine | Phase 4 | Validated ✓ |
+| **DOCK-01** | Realistic 3D macOS Sequoia glass Dock shelf with active running indicators | Phase 4 | Validated ✓ |
+| **DOCK-02** | Parabolic Dock hover magnification curve with smooth spring damping physics | Phase 4 | Validated ✓ |
+| **DOCK-03** | Real-time active canvas icon mirroring and drag/assign preview in Dock | Phase 4 | Validated ✓ |
 | **EXPL-01** | Installed app grid with sub-5ms Fuse.js fuzzy search and status badges | Phase 5 | Pending |
 | **EXPL-02** | 1-click icon injection via NSWorkspace with automatic backup archiving | Phase 5 | Pending |
 | **EXPL-03** | 1-click factory restore rollback restoring native bundle icons | Phase 5 | Pending |
