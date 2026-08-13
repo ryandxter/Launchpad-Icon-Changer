@@ -14,10 +14,10 @@
 - [x] **ENG-04**: TypeScript and Nanostores reactive state stores provide sub-millisecond decoupled state updates across components.
 
 ### 2. Liquid Dark Glass Design System (GLAS)
-- [ ] **GLAS-01**: User experiences an agency-grade (Awwwards-tier) Dark Liquid Glass UI with OLED `#050505` background and ambient radial mesh gradient illumination.
-- [ ] **GLAS-02**: All major containers and cards use the "Double-Bezel" (Doppelrand) nested architecture (`rounded-[2rem]` outer shell with `rounded-[calc(2rem-0.375rem)]` inner core).
-- [ ] **GLAS-03**: Floating Island navigation bar detached from top with live connection status pill, view tabs, and quick action toolbar.
-- [ ] **GLAS-04**: Typography uses modern geometric grotesk font stacks (`Geist` / `Plus Jakarta Sans`) with WCAG AAA contrast ratio on dark glass.
+- [x] **GLAS-01**: User experiences an agency-grade (Awwwards-tier) Dark Liquid Glass UI with OLED `#050505` background and ambient radial mesh gradient illumination.
+- [x] **GLAS-02**: All major containers and cards use the "Double-Bezel" (Doppelrand) nested architecture (`rounded-[2rem]` outer shell with `rounded-[calc(2rem-0.375rem)]` inner core).
+- [x] **GLAS-03**: Floating Island navigation bar detached from top with live connection status pill, view tabs, and quick action toolbar.
+- [x] **GLAS-04**: Typography uses modern geometric grotesk font stacks (`Geist` / `Plus Jakarta Sans`) with WCAG AAA contrast ratio on dark glass.
 
 ### 3. Kinetic Motion & Lenis Smooth Scrolling (MOTN)
 - [ ] **MOTN-01**: User experiences butter-smooth momentum scrolling via Lenis with hardware-accelerated RAF loop and `prefers-reduced-motion` support.
@@ -50,7 +50,7 @@
 ### 8. System Launchpad SQLite Repair & Cache Purge Engine (SYST)
 - [ ] **SYST-01**: User can execute transactional SQLite Launchpad database cleanup to purge ghost icons and orphaned bundle records.
 - [ ] **SYST-02**: User can perform a 1-click atomic macOS icon cache refresh (`killall Dock Finder`) without blinking or screen flash loops.
-- [ ] **SYST-03**: System provides toast notifications with haptic audio/visual feedback for all system operations and error states.
+- [x] **SYST-03**: System provides toast notifications with haptic audio/visual feedback for all system operations and error states.
 
 ---
 
@@ -78,11 +78,11 @@
 | **ENG-02** | Optimized minified production build (`npm run build`) to `web/dist` | Phase 1 | Validated ✓ |
 | **ENG-03** | Python backend and PyInstaller static asset serving compatibility | Phase 1 | Validated ✓ |
 | **ENG-04** | TypeScript strict mode and Nanostores reactive state stores | Phase 1 | Validated ✓ |
-| **GLAS-01** | Dark Liquid Glass UI with OLED `#050505` backdrop and ambient mesh lighting | Phase 2 | Pending |
-| **GLAS-02** | Doppelrand double-bezel concentric card architecture (`rounded-[2rem]` / inner core) | Phase 2 | Pending |
-| **GLAS-03** | Floating Island navigation bar with live connection status and quick actions | Phase 2 | Pending |
-| **GLAS-04** | Geometric typography (`Geist` / `Plus Jakarta Sans`) with WCAG AAA contrast | Phase 2 | Pending |
-| **SYST-03** | Toast notification subsystem with haptic audio/visual indicators | Phase 2 | Pending |
+| **GLAS-01** | Dark Liquid Glass UI with OLED `#050505` backdrop and ambient mesh lighting | Phase 2 | Validated ✓ |
+| **GLAS-02** | Doppelrand double-bezel concentric card architecture (`rounded-[2rem]` / inner core) | Phase 2 | Validated ✓ |
+| **GLAS-03** | Floating Island navigation bar with live connection status and quick actions | Phase 2 | Validated ✓ |
+| **GLAS-04** | Geometric typography (`Geist` / `Plus Jakarta Sans`) with WCAG AAA contrast | Phase 2 | Validated ✓ |
+| **SYST-03** | Toast notification subsystem with haptic audio/visual indicators | Phase 2 | Validated ✓ |
 | **MOTN-01** | Lenis inertia smooth scrolling with RAF loop and `prefers-reduced-motion` | Phase 3 | Pending |
 | **MOTN-02** | Apple/Linear spring cubic-beziers (`cubic-bezier(0.32, 0.72, 0, 1)`) | Phase 3 | Pending |
 | **MOTN-03** | Staggered GPU-safe `IntersectionObserver` viewport entry animations | Phase 3 | Pending |
