@@ -36,7 +36,7 @@ export class AppGrid {
   public render(): HTMLElement {
     const aside = document.createElement('aside');
     aside.id = 'left-sidebar-column';
-    aside.className = 'w-[280px] lg:w-[340px] flex flex-col gap-3 h-full shrink-0 select-none';
+    aside.className = 'w-[280px] lg:w-[340px] flex flex-col gap-3 h-full min-h-0 shrink-0 select-none';
 
     const card = document.createElement('div');
     card.className =

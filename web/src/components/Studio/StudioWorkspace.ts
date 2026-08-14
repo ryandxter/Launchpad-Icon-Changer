@@ -5,6 +5,7 @@ import { LucidePickerModal } from './LucidePickerModal';
 /**
  * StudioWorkspace Component / Center Column: Retina Studio Canvas
  * Integrates 1024×1024 Retina squircle viewport, interactive controls, and Lucide vector picker modal.
+ * Smoothly scrollable with constrained viewport height and custom matcha scrollbars.
  */
 export class StudioWorkspace {
   private container: HTMLElement | null = null;
@@ -15,15 +16,15 @@ export class StudioWorkspace {
   public render(): HTMLElement {
     const section = document.createElement('section');
     section.id = 'studio-canvas-column';
-    section.className = 'flex-1 flex flex-col min-w-0 h-full select-none';
+    section.className = 'flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden select-none';
 
     const card = document.createElement('div');
     card.className =
-      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] flex-1 flex flex-col p-5 md:p-6 overflow-y-auto no-scrollbar';
+      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] h-full flex flex-col p-4 md:p-6 overflow-y-auto overflow-x-hidden';
 
     // Section Header
     const header = document.createElement('div');
-    header.className = 'flex items-center justify-between mb-4 border-b border-glass-border pb-3';
+    header.className = 'flex items-center justify-between mb-4 border-b border-glass-border pb-3 shrink-0';
     header.innerHTML = `
       <div class="flex items-center gap-2">
         <h2 class="font-display text-xl md:text-2xl font-bold text-on-surface">Retina Studio</h2>
@@ -36,7 +37,7 @@ export class StudioWorkspace {
 
     // Center Hero Squircle Preview Canvas
     const previewWrapper = document.createElement('div');
-    previewWrapper.className = 'flex-1 flex flex-col items-center justify-center my-4 py-2 shrink-0';
+    previewWrapper.className = 'flex flex-col items-center justify-center my-2 py-1 shrink-0';
 
     this.canvasInstance = new SquircleCanvas();
     const canvasEl = this.canvasInstance.render();
