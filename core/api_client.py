@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.error
 from typing import List, Dict, Any, Tuple, Optional
 
-from core.config import MACOSICONS_API_KEY, get_secure_ssl_context
+from core.config import ICON_CACHE_DIR, MACOSICONS_API_KEY, get_secure_ssl_context
 from core.bridge import set_app_icon
 from core.mac_utils import refresh_mac_cache
 
@@ -25,7 +25,7 @@ ALLOWED_ICON_DOMAINS = {
     "icns.macosicons.com",
 }
 
-LOCAL_CACHE_DIR = os.path.expanduser("~/.mac_icon_cache")
+LOCAL_CACHE_DIR = ICON_CACHE_DIR
 
 
 def _is_ssl_verify_error(e: Exception) -> bool:

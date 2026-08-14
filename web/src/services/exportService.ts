@@ -20,7 +20,7 @@ export class ExportService {
 
       showToast({
         title: 'Export Complete',
-        message: `Saved ${filename} (1024×1024)`,
+        message: `Saved ${filename} (${canvas.width}×${canvas.height})`,
         type: 'success',
       });
     } catch (err) {
@@ -28,6 +28,48 @@ export class ExportService {
       showToast({
         title: 'Export Failed',
         message: 'Could not export PNG from canvas buffer',
+        type: 'error',
+      });
+    }
+  }
+
+  /**
+   * Generates and downloads a scaled PNG from the canvas buffer.
+   */
+  public static downloadScaledCanvasPng(
+    canvas: HTMLCanvasElement,
+    size = 512,
+    filename = 'macos-squircle-512.png'
+  ): void {
+    try {
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = size;
+      tempCanvas.height = size;
+      const ctx = tempCanvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(canvas, 0, 0, size, size);
+
+      const dataUrl = tempCanvas.toDataURL('image/png');
+      const anchor = document.createElement('a');
+      anchor.download = filename;
+      anchor.href = dataUrl;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+
+      showToast({
+        title: 'Export Complete',
+        message: `Saved ${filename} (${size}×${size})`,
+        type: 'success',
+      });
+    } catch (err) {
+      console.error('Scaled PNG download failed:', err);
+      showToast({
+        title: 'Export Failed',
+        message: `Could not export ${size}px PNG`,
         type: 'error',
       });
     }

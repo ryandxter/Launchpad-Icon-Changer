@@ -140,11 +140,21 @@ class AGYIconEngine:
             symbol = cls._extract_symbol(prompt, preset_name)
             font_size = 180
             font = None
-            font_paths = [
-                "/System/Library/Fonts/Supplemental/Arial.ttf",
-                "/System/Library/Fonts/Helvetica.ttc",
-                "/System/Library/Fonts/Apple Color Emoji.ttc",
-            ]
+            is_ascii = symbol.isascii()
+            if is_ascii:
+                font_paths = [
+                    "/System/Library/Fonts/Helvetica.ttc",
+                    "/System/Library/Fonts/Supplemental/Arial.ttf",
+                    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+                ]
+            else:
+                font_paths = [
+                    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+                    "/System/Library/Fonts/Apple Color Emoji.ttc",
+                    "/System/Library/Fonts/Supplemental/AppleGothic.ttf",
+                    "/System/Library/Fonts/Helvetica.ttc",
+                    "/System/Library/Fonts/Supplemental/Arial.ttf",
+                ]
             for fp in font_paths:
                 if os.path.exists(fp):
                     try:

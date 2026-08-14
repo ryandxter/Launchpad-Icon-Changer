@@ -20,11 +20,28 @@ import { motionEngine } from '@/services/motionEngine';
 import { initAllMagneticElements } from '@/utils/magnetic';
 import { observeStaggeredCards } from '@/utils/scrollObserver';
 
+declare global {
+  interface Window {
+    __STUDIO_INITIALIZED__?: boolean;
+    __STUDIO_CLEANUP_FN__?: () => void;
+  }
+}
+
 /**
  * Launchpad Icon Studio - 3-Column Studio Workbench Entry
  */
 export function initApp(): void {
+  // If previously initialized in dev/HMR, clean up prior listeners and intervals
+  if (window.__STUDIO_CLEANUP_FN__) {
+    try {
+      window.__STUDIO_CLEANUP_FN__();
+    } catch {
+      // ignore cleanup errors
+    }
+  }
+
   console.log('[Engine] Icon Studio v2.0 - 3-Column Studio Workbench Initialized');
+  window.__STUDIO_INITIALIZED__ = true;
 
   const root = document.getElementById('app') || document.body;
   root.innerHTML = '';
@@ -72,7 +89,8 @@ export function initApp(): void {
   root.appendChild(mainWrapper);
 
   // Reactivity: Switch tabs between 3-Column Studio Workbench vs Cloud Gallery
-  $activeTab.subscribe((tab) => {
+  const unsubs: Array<() => void> = [];
+  const tabUnsub = $activeTab.subscribe((tab) => {
     if (tab === 'studio') {
       appGridEl.classList.remove('hidden');
       workspaceEl.classList.remove('hidden');
@@ -85,20 +103,19 @@ export function initApp(): void {
       galleryEl.classList.remove('hidden');
     }
   });
+  unsubs.push(tabUnsub);
 
   // 5. Mount Developer REST API Playground Drawer Modal
   const playgroundDrawer = new ApiPlaygroundDrawer();
   playgroundDrawer.mount(root);
-  window.addEventListener('open-api-playground', () => {
-    playgroundDrawer.open();
-  });
+  const handleOpenPlayground = () => playgroundDrawer.open();
+  window.addEventListener('open-api-playground', handleOpenPlayground);
 
   // 6. Mount System Diagnostics & Maintenance Hub Modal
   const maintenanceHub = new MaintenanceHub();
   maintenanceHub.mount(root);
-  window.addEventListener('open-maintenance-hub', () => {
-    maintenanceHub.open();
-  });
+  const handleOpenMaintenance = () => maintenanceHub.open();
+  window.addEventListener('open-maintenance-hub', handleOpenMaintenance);
 
   // 7. Mount Reactive Toast Feedback Portal
   const toastSystem = new ToastSystem();
@@ -119,6 +136,14 @@ export function initApp(): void {
 
   // 12. Start background health telemetry
   startHealthMonitoring(3000);
+
+  // Register teardown callback
+  window.__STUDIO_CLEANUP_FN__ = () => {
+    window.removeEventListener('open-api-playground', handleOpenPlayground);
+    window.removeEventListener('open-maintenance-hub', handleOpenMaintenance);
+    appContainer.destroy();
+    unsubs.forEach((fn) => fn());
+  };
 
   // 13. Kick off application scanning
   loadApps().then((apps) => {

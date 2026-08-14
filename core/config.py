@@ -14,6 +14,7 @@ except ImportError:
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE_DIR = "/tmp/mac_icon_cache"
+ICON_CACHE_DIR = os.path.expanduser("~/.mac_icon_cache")
 SWIFT_HELPER_PATH = "/tmp/launchpad_icon_helper.swift"
 PORT = 8999
 

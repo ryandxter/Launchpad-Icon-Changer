@@ -318,22 +318,22 @@ export class CanvasToolbar {
     const exportPngBtn = document.createElement('button');
     exportPngBtn.className =
       'py-2 px-3 rounded-lg bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container text-caption font-semibold transition-colors border border-glass-border shadow-sm cursor-pointer text-center';
-    exportPngBtn.textContent = 'Export PNG';
+    exportPngBtn.textContent = 'Export 1024px';
     exportPngBtn.addEventListener('click', () => {
       const canvas = this.canvasGetter ? this.canvasGetter() : null;
       if (canvas) {
-        ExportService.downloadCanvasPng(canvas);
+        ExportService.downloadCanvasPng(canvas, 'macos-squircle-1024.png');
       }
     });
 
-    const exportIcnsBtn = document.createElement('button');
-    exportIcnsBtn.className =
+    const export512Btn = document.createElement('button');
+    export512Btn.className =
       'py-2 px-3 rounded-lg bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container text-caption font-semibold transition-colors border border-glass-border shadow-sm cursor-pointer text-center';
-    exportIcnsBtn.textContent = 'Export ICNS';
-    exportIcnsBtn.addEventListener('click', () => {
+    export512Btn.textContent = 'Export 512px';
+    export512Btn.addEventListener('click', () => {
       const canvas = this.canvasGetter ? this.canvasGetter() : null;
       if (canvas) {
-        ExportService.downloadCanvasPng(canvas, 'icon.icns');
+        ExportService.downloadScaledCanvasPng(canvas, 512, 'macos-squircle-512.png');
       }
     });
 
@@ -382,7 +382,7 @@ export class CanvasToolbar {
 
     actionsBar.appendChild(resetBtn);
     actionsBar.appendChild(exportPngBtn);
-    actionsBar.appendChild(exportIcnsBtn);
+    actionsBar.appendChild(export512Btn);
     actionsBar.appendChild(injectAppBtn);
 
     card.appendChild(presetsSection);
