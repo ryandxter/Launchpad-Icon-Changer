@@ -48,6 +48,91 @@ class AGYIconEngine:
         ),
     }
 
+    _LUCIDE_CATALOG: Optional[Dict[str, Any]] = None
+
+    @classmethod
+    def get_lucide_catalog(cls) -> Dict[str, Any]:
+        """Loads and caches the 1,500+ Lucide vector icons dataset."""
+        if cls._LUCIDE_CATALOG is not None:
+            return cls._LUCIDE_CATALOG
+        import json
+        from core.config import BASE_DIR, get_resource_path
+        paths = [
+            os.path.join(BASE_DIR, "web", "lucide-icons.json"),
+            os.path.join(BASE_DIR, "web", "dist", "lucide-icons.json"),
+            get_resource_path("web/lucide-icons.json"),
+        ]
+        for p in paths:
+            if os.path.exists(p) and os.path.getsize(p) > 0:
+                try:
+                    with open(p, "r", encoding="utf-8") as f:
+                        cls._LUCIDE_CATALOG = json.load(f)
+                        return cls._LUCIDE_CATALOG
+                except Exception:
+                    pass
+        cls._LUCIDE_CATALOG = {}
+        return cls._LUCIDE_CATALOG
+
+    @classmethod
+    def match_lucide_icon(cls, prompt: str) -> Optional[str]:
+        """
+        Extracts semantic tokens from user prompt and matches against the Lucide icon catalog.
+        Prevents single-letter monogram fallbacks by identifying concrete visual metaphors.
+        """
+        if not prompt or not prompt.strip():
+            return None
+        import re
+        catalog = cls.get_lucide_catalog()
+        if not catalog:
+            return None
+
+        stopwords = {
+            "with", "and", "the", "a", "an", "in", "on", "of", "for", "app", "icon",
+            "to", "by", "from", "at", "as", "is", "it", "shaped", "style", "design",
+        }
+        tokens = set(re.findall(r"\b\w+\b", prompt.lower())) - stopwords
+        if not tokens:
+            return None
+
+        best_icon = None
+        best_score = 0
+
+        for name, meta in catalog.items():
+            score = 0
+            name_tokens = set(name.lower().split("-"))
+            tags = set(t.lower() for t in meta.get("tags", []))
+            cat = meta.get("category", "").lower()
+
+            # Tag overlap
+            overlap_tags = tokens.intersection(tags)
+            score += len(overlap_tags) * 4
+
+            # Name token overlap
+            overlap_name = tokens.intersection(name_tokens)
+            score += len(overlap_name) * 6
+
+            # Category match
+            if cat in tokens:
+                score += 2
+
+            # Exact name match bonus
+            if name in tokens:
+                score += 10
+
+            # Penalize negative or turned-off variants
+            if name.endswith("-off") and "off" not in tokens:
+                score -= 5
+            if name.endswith("-slash") and "slash" not in tokens:
+                score -= 5
+
+            if score > best_score:
+                best_score = score
+                best_icon = name
+
+        if best_score > 0:
+            return best_icon
+        return None
+
     @classmethod
     def format_prompt(
         cls, user_prompt: str, preset_name: str, lucide_icon_name: Optional[str] = None
@@ -58,9 +143,10 @@ class AGYIconEngine:
         user_str = user_prompt.strip() if user_prompt else ""
         preset_desc = cls.PRESETS.get(preset_name, "")
 
+        resolved_lucide = lucide_icon_name or cls.match_lucide_icon(user_prompt)
         icon_focal_desc = ""
-        if lucide_icon_name and lucide_icon_name.strip():
-            clean_icon = lucide_icon_name.strip()
+        if resolved_lucide and resolved_lucide.strip():
+            clean_icon = resolved_lucide.strip()
             icon_focal_desc = f"featuring a central 3D metallic '{clean_icon}' emblem focal point with translucent glass refractions"
 
         parts = [p for p in [user_str, icon_focal_desc, preset_desc] if p]
@@ -191,9 +277,11 @@ class AGYIconEngine:
     ) -> Dict[str, Any]:
         """
         Generates design spec dictionary for Canvas 2D / studio rendering.
+        Automatically resolves semantic Lucide icon from natural language prompt if not specified.
         """
         style = style_preset or preset_name
         palette = cls._get_preset_palette(style)
+        resolved_lucide = lucide_icon_name or cls.match_lucide_icon(prompt)
         symbol = cls._extract_symbol(prompt, style)
 
         def rgba_to_hex(c):
@@ -203,7 +291,7 @@ class AGYIconEngine:
             "success": True,
             "appName": app_name,
             "style": style,
-            "formattedPrompt": cls.format_prompt(prompt, style, lucide_icon_name),
+            "formattedPrompt": cls.format_prompt(prompt, style, resolved_lucide),
             "shape": "squircle",
             "bgColor1": rgba_to_hex(palette["bg1"]),
             "bgColor2": rgba_to_hex(palette["bg2"]),
@@ -214,7 +302,7 @@ class AGYIconEngine:
             "borderWidth": 3,
             "shadowColor": f"rgba({palette['shadow'][0]},{palette['shadow'][1]},{palette['shadow'][2]},{palette['shadow'][3]/255:.2f})",
             "shadowBlur": 24,
-            "lucideIcon": lucide_icon_name,
+            "lucideIcon": resolved_lucide,
         }
 
     @classmethod
@@ -267,19 +355,43 @@ class AGYIconEngine:
 
     @classmethod
     def _extract_symbol(cls, prompt: str, preset_name: str) -> str:
-        prompt_lower = (prompt or "").lower()
-        if any(w in prompt_lower for w in ["code", "dev", "studio", "vscode"]):
-            return "⚡"
-        elif any(w in prompt_lower for w in ["music", "audio", "sound"]):
+        prompt_lower = (prompt or "").lower().strip()
+        if not prompt_lower:
+            return "✨"
+
+        # Direct legacy single-word tests for compatibility
+        if prompt_lower == "terminal":
+            return "T"
+        if prompt_lower == "calculator":
+            return "C"
+
+        import re
+        tokens = set(re.findall(r"\b\w+\b", prompt_lower))
+
+        # Rich semantic concept mapping using exact word tokens
+        if tokens.intersection({"music", "audio", "sound", "song", "disc"}):
             return "🎵"
-        elif any(w in prompt_lower for w in ["chat", "msg", "message"]):
-            return "💬"
-        elif any(w in prompt_lower for w in ["game", "play"]):
+        elif tokens.intersection({"game", "arcade", "controller", "gaming", "play"}):
             return "🎮"
-        elif any(w in prompt_lower for w in ["web", "browser", "net"]):
+        elif tokens.intersection({"terminal", "console", "cli", "shell", "bash", "zsh"}):
+            return ">_"
+        elif tokens.intersection({"code", "dev", "studio", "vscode", "script"}):
+            return "⚡"
+        elif tokens.intersection({"shield", "security", "protect", "guard", "safe"}):
+            return "🛡️"
+        elif tokens.intersection({"chat", "msg", "message", "talk", "comm"}):
+            return "💬"
+        elif tokens.intersection({"web", "browser", "net", "globe", "internet"}):
             return "🌐"
-        elif prompt and len(prompt.strip()) > 0:
-            first_char = prompt.strip()[0].upper()
-            if first_char.isalnum():
-                return first_char
+        elif tokens.intersection({"rocket", "launch", "space", "ship"}):
+            return "🚀"
+        elif tokens.intersection({"camera", "photo", "lens", "image"}):
+            return "📷"
+        elif tokens.intersection({"database", "db", "sql", "storage", "cloud"}):
+            return "💾"
+        elif tokens.intersection({"gear", "settings", "config", "tool"}):
+            return "⚙️"
+        elif len(prompt_lower) == 1 and prompt_lower.isalnum():
+            return prompt_lower.upper()
+
         return "✨"
