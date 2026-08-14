@@ -26,22 +26,19 @@ import { observeStaggeredCards } from '@/utils/scrollObserver';
 export function initApp(): void {
   console.log('[Engine] Icon Studio v2.0 - 3-Column Studio Workbench Initialized');
 
-  // Hide legacy fallback static container if present
-  const legacyApp = document.querySelector('.app-container');
-  if (legacyApp) {
-    (legacyApp as HTMLElement).style.display = 'none';
-  }
+  const root = document.getElementById('app') || document.body;
+  root.innerHTML = '';
 
   // 1. Initialize Auto Dark/Light theme synchronization
   initThemeListener();
 
   // 2. Mount Ambient Radial Mesh Lighting Backdrop
   const backdrop = new AmbientBackdrop();
-  backdrop.mount(document.body);
+  backdrop.mount(root);
 
   // 3. Mount Sticky Top Navigation Bar
   const topNav = new IslandNav();
-  topNav.mount(document.body);
+  topNav.mount(root);
 
   // 4. Main 3-Column Studio Layout Container
   const mainWrapper = document.createElement('main');
@@ -72,7 +69,7 @@ export function initApp(): void {
   mainWrapper.appendChild(rightColumnEl);
   mainWrapper.appendChild(galleryEl);
 
-  document.body.appendChild(mainWrapper);
+  root.appendChild(mainWrapper);
 
   // Reactivity: Switch tabs between 3-Column Studio Workbench vs Cloud Gallery
   $activeTab.subscribe((tab) => {
@@ -91,21 +88,21 @@ export function initApp(): void {
 
   // 5. Mount Developer REST API Playground Drawer Modal
   const playgroundDrawer = new ApiPlaygroundDrawer();
-  playgroundDrawer.mount(document.body);
+  playgroundDrawer.mount(root);
   window.addEventListener('open-api-playground', () => {
     playgroundDrawer.open();
   });
 
   // 6. Mount System Diagnostics & Maintenance Hub Modal
   const maintenanceHub = new MaintenanceHub();
-  maintenanceHub.mount(document.body);
+  maintenanceHub.mount(root);
   window.addEventListener('open-maintenance-hub', () => {
     maintenanceHub.open();
   });
 
   // 7. Mount Reactive Toast Feedback Portal
   const toastSystem = new ToastSystem();
-  toastSystem.mount(document.body);
+  toastSystem.mount(root);
 
   // 8. Initialize Global Shortcuts
   const appContainer = new AppContainer();
@@ -115,7 +112,7 @@ export function initApp(): void {
   motionEngine.init();
 
   // 10. Initialize Magnetic Hover Physics
-  initAllMagneticElements(document, '.btn-primary, #nav-theme-toggle, #nav-refresh-dock, #btn-generate-ai-cta');
+  initAllMagneticElements(document, '.btn-primary, #nav-theme-toggle, #nav-refresh-dock, #btn-batch-autofetch');
 
   // 11. Observe staggered card animations
   observeStaggeredCards(document);
