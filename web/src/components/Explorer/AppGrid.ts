@@ -3,39 +3,40 @@ import {
   $appFilter,
   $selectedAppPaths,
   $selectedCount,
-  $batchProgress,
   $isLoadingApps,
-  $apps,
-  setAppFilter,
+  $batchProgress,
   setAppSearch,
+  setAppFilter,
   selectAllFiltered,
   deselectAll,
   updateBatchProgress,
-  setApps,
+  $apps,
+  loadApps,
 } from '@/stores/appStore';
 import { AppCard } from './AppCard';
-import { injectIconApi } from '@/api/injectApi';
+import { batchAutoFetchApi, injectIconApi } from '@/api/injectApi';
 import { showToast } from '@/stores/toastStore';
 import type { MacApp, AppFilterType } from '@/types/app';
 
 /**
- * AppGrid Component / Left Column: App Selection
- * High-performance macOS application explorer with fuzzy search, category filters, and batch injection.
+ * AppGrid Component / Left Column: Application Selector & Batch Management
+ * High-performance macOS application explorer with fuzzy search, category filters,
+ * Batch Auto-Fetch from macosicons.com, and Studio Canvas batch injection.
  */
 export class AppGrid {
   private container: HTMLElement | null = null;
   private listElement: HTMLElement | null = null;
-  private canvasGetter?: () => HTMLCanvasElement | null;
+  private canvasGetter: (() => HTMLCanvasElement | null) | null = null;
   private unsubs: Array<() => void> = [];
 
   constructor(canvasGetter?: () => HTMLCanvasElement | null) {
-    this.canvasGetter = canvasGetter;
+    if (canvasGetter) this.canvasGetter = canvasGetter;
   }
 
   public render(): HTMLElement {
     const aside = document.createElement('aside');
-    aside.id = 'app-selector-column';
-    aside.className = 'w-[280px] lg:w-[340px] flex flex-col gap-4 h-full shrink-0 select-none';
+    aside.id = 'left-sidebar-column';
+    aside.className = 'w-[280px] lg:w-[340px] flex flex-col gap-3 h-full shrink-0 select-none';
 
     const card = document.createElement('div');
     card.className =
@@ -43,47 +44,49 @@ export class AppGrid {
 
     // 1. Search Box
     const searchWrapper = document.createElement('div');
-    searchWrapper.className = 'relative mb-3';
+    searchWrapper.className = 'relative mb-2.5';
 
     const searchIcon = document.createElement('span');
     searchIcon.className =
-      'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant text-[20px] pointer-events-none';
+      'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant text-[18px] pointer-events-none';
     searchIcon.textContent = 'search';
 
-    const searchInput = document.createElement('input');
-    searchInput.id = 'app-search-input';
-    searchInput.type = 'text';
-    searchInput.placeholder = 'Search applications...';
-    searchInput.className =
-      'w-full bg-surface-container-lowest border border-glass-border rounded-full py-2 pl-10 pr-4 text-xs text-on-surface focus:outline-none focus:border-primary/50 transition-colors placeholder:text-on-surface-variant/70 shadow-sm';
-    searchInput.addEventListener('input', (e) => {
+    const input = document.createElement('input');
+    input.id = 'app-search-input';
+    input.type = 'text';
+    input.placeholder = 'Search installed apps...';
+    input.className =
+      'w-full bg-surface-container-lowest border border-glass-border rounded-lg py-2 pl-9 pr-3 text-xs text-on-surface focus:outline-none focus:border-primary/50 transition-colors placeholder:text-on-surface-variant/70 shadow-sm';
+    input.addEventListener('input', (e) => {
       setAppSearch((e.target as HTMLInputElement).value);
     });
 
     searchWrapper.appendChild(searchIcon);
-    searchWrapper.appendChild(searchInput);
+    searchWrapper.appendChild(input);
 
-    // 2. Filter Category Pills
+    // 2. Category Filter Pills
     const filterTabs = document.createElement('div');
-    filterTabs.className = 'flex gap-1.5 mb-3 overflow-x-auto pb-1 no-scrollbar';
+    filterTabs.className = 'flex items-center gap-1.5 overflow-x-auto pb-2 mb-2 no-scrollbar';
 
-    const filters: Array<{ type: AppFilterType; label: string }> = [
-      { type: 'all', label: 'All' },
-      { type: 'custom', label: 'Custom' },
-      { type: 'native', label: 'Native' },
-      { type: 'running', label: 'Running' },
+    const filters: Array<{ id: AppFilterType; label: string }> = [
+      { id: 'all', label: 'All' },
+      { id: 'custom', label: 'Custom' },
+      { id: 'native', label: 'Native' },
+      { id: 'running', label: 'Running' },
     ];
 
-    for (const f of filters) {
+    for (const item of filters) {
       const btn = document.createElement('button');
+      btn.setAttribute('data-filter', item.id);
       btn.className = `px-3 py-1 rounded-full font-semibold text-caption whitespace-nowrap transition-colors shadow-sm cursor-pointer ${
-        f.type === 'all'
+        item.id === 'all'
           ? 'bg-primary text-on-primary'
           : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container border border-glass-border'
       }`;
-      btn.textContent = f.label;
-      btn.setAttribute('data-filter', f.type);
-      btn.addEventListener('click', () => setAppFilter(f.type));
+      btn.textContent = item.label;
+      btn.addEventListener('click', () => {
+        setAppFilter(item.id);
+      });
       filterTabs.appendChild(btn);
     }
 
@@ -115,17 +118,38 @@ export class AppGrid {
     selectionBar.appendChild(selInfo);
     selectionBar.appendChild(selActions);
 
-    // 4. Batch Operations CTA
-    const batchCtaBtn = document.createElement('button');
-    batchCtaBtn.id = 'btn-batch-inject-cta';
-    batchCtaBtn.className =
-      'w-full py-1.5 px-3 mb-2 rounded-lg bg-primary text-on-primary font-semibold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-40 disabled:pointer-events-none';
-    batchCtaBtn.disabled = true;
-    batchCtaBtn.innerHTML = `
-      <span class="material-symbols-outlined text-[14px]">bolt</span>
-      <span>Inject to Selected (<span id="batch-sel-cta-count">0</span>)</span>
+    // 4. Dual Batch Action Buttons (Auto-Fetch vs Canvas Apply)
+    const batchButtonsWrap = document.createElement('div');
+    batchButtonsWrap.className = 'flex flex-col gap-1.5 mb-2';
+
+    // 4a. Batch Auto-Fetch from macosicons.com
+    const btnBatchAutoFetch = document.createElement('button');
+    btnBatchAutoFetch.id = 'btn-batch-autofetch';
+    btnBatchAutoFetch.className =
+      'w-full py-1.5 px-3 rounded-lg bg-primary text-on-primary font-semibold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-40 disabled:pointer-events-none';
+    btnBatchAutoFetch.disabled = true;
+    btnBatchAutoFetch.title = 'Automatically download & inject official community .icns from macosicons.com';
+    btnBatchAutoFetch.innerHTML = `
+      <span class="material-symbols-outlined text-[14px]">cloud_download</span>
+      <span>Batch Auto-Fetch (<span id="batch-autofetch-count">0</span>)</span>
     `;
-    batchCtaBtn.addEventListener('click', () => this.runBatchInject());
+    btnBatchAutoFetch.addEventListener('click', () => this.runBatchAutoFetch());
+
+    // 4b. Apply Studio Canvas to Selected Apps
+    const btnBatchApplyCanvas = document.createElement('button');
+    btnBatchApplyCanvas.id = 'btn-batch-inject-cta';
+    btnBatchApplyCanvas.className =
+      'w-full py-1.5 px-3 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface border border-glass-border font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-40 disabled:pointer-events-none';
+    btnBatchApplyCanvas.disabled = true;
+    btnBatchApplyCanvas.title = 'Apply current Retina Studio canvas artwork to all selected apps';
+    btnBatchApplyCanvas.innerHTML = `
+      <span class="material-symbols-outlined text-primary text-[14px]">palette</span>
+      <span>Apply Studio Canvas (<span id="batch-canvas-count">0</span>)</span>
+    `;
+    btnBatchApplyCanvas.addEventListener('click', () => this.runBatchCanvasInject());
+
+    batchButtonsWrap.appendChild(btnBatchAutoFetch);
+    batchButtonsWrap.appendChild(btnBatchApplyCanvas);
 
     // 5. Batch Progress Wrapper
     const progressWrapper = document.createElement('div');
@@ -133,7 +157,7 @@ export class AppGrid {
     progressWrapper.className = 'w-full flex flex-col gap-1 mb-2 hidden';
     progressWrapper.innerHTML = `
       <div class="flex items-center justify-between text-[10px] text-on-surface-variant">
-        <span id="batch-status-label" class="truncate font-medium">Injecting custom icons...</span>
+        <span id="batch-status-label" class="truncate font-medium">Processing batch...</span>
         <span id="batch-fraction-label" class="font-mono text-primary font-bold">0 / 0</span>
       </div>
       <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden border border-glass-border">
@@ -150,7 +174,7 @@ export class AppGrid {
     card.appendChild(searchWrapper);
     card.appendChild(filterTabs);
     card.appendChild(selectionBar);
-    card.appendChild(batchCtaBtn);
+    card.appendChild(batchButtonsWrap);
     card.appendChild(progressWrapper);
     card.appendChild(appList);
 
@@ -183,9 +207,13 @@ export class AppGrid {
         if (selInfo) {
           selInfo.innerHTML = `Selected: <strong class="text-primary font-bold">${count}</strong>`;
         }
-        const countSpan = batchCtaBtn.querySelector('#batch-sel-cta-count');
-        if (countSpan) countSpan.textContent = String(count);
-        batchCtaBtn.disabled = count === 0;
+        const autoCountSpan = btnBatchAutoFetch.querySelector('#batch-autofetch-count');
+        if (autoCountSpan) autoCountSpan.textContent = String(count);
+        btnBatchAutoFetch.disabled = count === 0;
+
+        const canvasCountSpan = btnBatchApplyCanvas.querySelector('#batch-canvas-count');
+        if (canvasCountSpan) canvasCountSpan.textContent = String(count);
+        btnBatchApplyCanvas.disabled = count === 0;
       }),
 
       $batchProgress.subscribe((prog) => {
@@ -198,7 +226,7 @@ export class AppGrid {
 
           if (fill) fill.style.width = `${percent}%`;
           if (fraction) fraction.textContent = `${prog.current} / ${prog.total}`;
-          if (label) label.textContent = `Customizing ${prog.currentAppName || 'apps'}...`;
+          if (label) label.textContent = `${prog.currentAppName || 'Processing apps'}...`;
         } else {
           progressWrapper.classList.add('hidden');
         }
@@ -234,12 +262,78 @@ export class AppGrid {
     }
 
     for (const app of apps) {
-      const card = new AppCard(app, this.canvasGetter);
+      const card = new AppCard(app, this.canvasGetter || undefined);
       this.listElement.appendChild(card.render());
     }
   }
 
-  private async runBatchInject(): Promise<void> {
+  /**
+   * Batch Auto-Fetch: Queries macosicons.com for each selected application,
+   * downloads the official .icns, and injects it.
+   */
+  private async runBatchAutoFetch(): Promise<void> {
+    const selectedPaths = Array.from($selectedAppPaths.get());
+    if (selectedPaths.length === 0) return;
+
+    const allApps = $apps.get();
+    const targetApps = allApps.filter((a) => selectedPaths.includes(a.path));
+
+    updateBatchProgress({
+      total: targetApps.length,
+      current: 0,
+      successCount: 0,
+      failedCount: 0,
+      isProcessing: true,
+      currentAppName: 'Starting Batch Auto-Fetch...',
+    });
+
+    const appsList = targetApps.map((a) => ({
+      app_path: a.path,
+      app_name: a.name,
+    }));
+
+    showToast({
+      title: 'Batch Auto-Fetch Started',
+      message: `Fetching community .icns from macosicons.com for ${targetApps.length} apps...`,
+      type: 'info',
+    });
+
+    try {
+      const res = await batchAutoFetchApi(appsList, true);
+      const resData = res as { count?: number; success?: boolean };
+      const count = resData.count !== undefined ? resData.count : (resData.success ? targetApps.length : 0);
+
+      updateBatchProgress({
+        total: targetApps.length,
+        current: targetApps.length,
+        successCount: count,
+        failedCount: targetApps.length - count,
+        isProcessing: false,
+      });
+
+      showToast({
+        title: 'Batch Auto-Fetch Complete',
+        message: `Successfully fetched and updated ${count} of ${targetApps.length} icons from macosicons.com!`,
+        type: 'success',
+        durationMs: 4000,
+      });
+
+      await loadApps();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Batch auto-fetch failed';
+      updateBatchProgress({ isProcessing: false });
+      showToast({
+        title: 'Auto-Fetch Failed',
+        message: msg,
+        type: 'error',
+      });
+    }
+  }
+
+  /**
+   * Apply Studio Canvas: Injects active canvas graphic to all selected applications.
+   */
+  private async runBatchCanvasInject(): Promise<void> {
     const selectedPaths = Array.from($selectedAppPaths.get());
     if (selectedPaths.length === 0) return;
 
@@ -279,13 +373,11 @@ export class AppGrid {
           app_path: app.path,
           app_name: app.name,
           icon_b64: iconB64,
+          refresh: i === targetApps.length - 1,
         });
 
-        if (res.success) {
+        if (res.success || !res.error) {
           success++;
-          const currentList = $apps.get();
-          const updated = currentList.map((a) => (a.path === app.path ? { ...a, has_custom_icon: true } : a));
-          setApps(updated);
         } else {
           failed++;
         }
@@ -300,14 +392,16 @@ export class AppGrid {
       successCount: success,
       failedCount: failed,
       isProcessing: false,
-      currentAppName: '',
     });
 
     showToast({
-      title: 'Batch Injection Complete',
-      message: `Successfully updated ${success} application(s)${failed > 0 ? `, ${failed} failed` : ''}.`,
-      type: failed > 0 ? 'warning' : 'success',
+      title: 'Batch Canvas Injection Complete',
+      message: `Applied studio artwork to ${success} of ${targetApps.length} application(s).`,
+      type: success > 0 ? 'success' : 'error',
+      durationMs: 4000,
     });
+
+    await loadApps();
   }
 
   public mount(target: HTMLElement): void {
@@ -320,7 +414,9 @@ export class AppGrid {
   }
 
   public destroy(): void {
-    this.unsubs.forEach((unsub) => unsub());
+    for (const unsub of this.unsubs) {
+      unsub();
+    }
     this.unsubs = [];
     if (this.container && this.container.parentNode) {
       this.container.parentNode.removeChild(this.container);

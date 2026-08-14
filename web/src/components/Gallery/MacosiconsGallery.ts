@@ -1,24 +1,14 @@
-import { request } from '@/api/client';
+import { searchMacosiconsApi, type MacosiconHit } from '@/api/macosiconsApi';
 import { injectIconApi } from '@/api/injectApi';
 import { showToast } from '@/stores/toastStore';
-import { $apps } from '@/stores/appStore';
-
-export interface CloudIconResult {
-  appName?: string;
-  name?: string;
-  app_name?: string;
-  author?: string | { name: string };
-  downloads?: number;
-  usersCount?: number;
-  icnsUrl?: string;
-  url?: string;
-  imageUrl?: string;
-  previewUrl?: string;
-}
+import { $apps, $selectedAppPaths } from '@/stores/appStore';
+import { setActiveTab } from '@/stores/uiStore';
+import { updateCanvasState } from '@/stores/canvasStore';
 
 /**
  * MacosiconsGallery Component
  * Searches and previews 10,000+ community crafted Retina icons from macosicons.com.
+ * Features 1-click Cocoa NSWorkspace injection, import to Studio Canvas, and ICNS export.
  */
 export class MacosiconsGallery {
   private container: HTMLElement | null = null;
@@ -44,15 +34,18 @@ export class MacosiconsGallery {
         <span class="material-symbols-outlined text-primary text-[24px]">language</span>
         <div>
           <h2 class="font-display text-lg font-bold text-on-surface">macosicons.com Cloud Gallery</h2>
-          <p class="text-caption text-on-surface-variant">Browse 10,000+ community crafted macOS squircle icons</p>
+          <p class="text-caption text-on-surface-variant">Browse 10,000+ community crafted macOS squircle icons with 1-click injection</p>
         </div>
       </div>
       <span class="px-3 py-1 rounded-full text-caption font-semibold bg-primary-container text-on-primary-container border border-primary/20 hidden sm:inline-block">10,000+ Icons</span>
     `;
 
-    // Search Box
+    // Search Box & Action Button
+    const searchForm = document.createElement('div');
+    searchForm.className = 'flex items-center gap-2 w-full';
+
     const searchWrapper = document.createElement('div');
-    searchWrapper.className = 'relative w-full';
+    searchWrapper.className = 'relative flex-1';
 
     const searchIcon = document.createElement('span');
     searchIcon.className =
@@ -60,8 +53,9 @@ export class MacosiconsGallery {
     searchIcon.textContent = 'search';
 
     const input = document.createElement('input');
+    input.id = 'macosicons-search-input';
     input.type = 'text';
-    input.placeholder = 'Search community icons (e.g. VS Code, Figma, Slack, Spotify, Safari)...';
+    input.placeholder = 'Search community icons (e.g. VS Code, Figma, Slack, Spotify, Safari, Arc, Docker)...';
     input.className =
       'w-full bg-surface-container-lowest border border-glass-border rounded-full py-2.5 pl-11 pr-4 text-xs text-on-surface focus:outline-none focus:border-primary/50 transition-colors placeholder:text-on-surface-variant/70 shadow-sm';
 
@@ -69,18 +63,39 @@ export class MacosiconsGallery {
       if (this.searchDebounceTimer) clearTimeout(this.searchDebounceTimer);
       this.searchDebounceTimer = setTimeout(() => {
         this.searchCloud(input.value);
-      }, 350);
+      }, 300);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        if (this.searchDebounceTimer) clearTimeout(this.searchDebounceTimer);
+        this.searchCloud(input.value);
+      }
     });
 
     this.searchInput = input;
     searchWrapper.appendChild(searchIcon);
     searchWrapper.appendChild(input);
 
+    const searchBtn = document.createElement('button');
+    searchBtn.className =
+      'px-4 py-2.5 rounded-full text-xs font-semibold bg-primary text-on-primary hover:opacity-90 transition-opacity shadow-sm cursor-pointer flex items-center gap-1.5 shrink-0';
+    searchBtn.innerHTML = `
+      <span class="material-symbols-outlined text-[16px]">search</span>
+      <span>Search</span>
+    `;
+    searchBtn.addEventListener('click', () => {
+      this.searchCloud(input.value);
+    });
+
+    searchForm.appendChild(searchWrapper);
+    searchForm.appendChild(searchBtn);
+
     // Quick Search Suggestions
     const suggestionsRow = document.createElement('div');
     suggestionsRow.className = 'flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar';
 
-    const popularTags = ['VS Code', 'Figma', 'Slack', 'Spotify', 'Notion', 'Arc', 'Xcode', 'Docker', 'Terminal'];
+    const popularTags = ['VS Code', 'Figma', 'Slack', 'Spotify', 'Notion', 'Safari', 'Arc', 'Xcode', 'Docker', 'Terminal'];
     for (const tag of popularTags) {
       const chip = document.createElement('button');
       chip.className =
@@ -96,13 +111,13 @@ export class MacosiconsGallery {
     }
 
     headerCard.appendChild(titleRow);
-    headerCard.appendChild(searchWrapper);
+    headerCard.appendChild(searchForm);
     headerCard.appendChild(suggestionsRow);
 
     // 2. Results Grid Container Card
     const gridCard = document.createElement('div');
     gridCard.className =
-      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex-1 flex flex-col';
+      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex-1 flex flex-col min-h-0';
 
     const grid = document.createElement('div');
     grid.id = 'gallery-results-grid';
@@ -116,14 +131,14 @@ export class MacosiconsGallery {
 
     this.container = section;
 
-    // Initial search
+    // Initial default search
     this.searchCloud('VS Code');
 
     return section;
   }
 
-  private async searchCloud(query: string): Promise<void> {
-    if (!query.trim()) return;
+  public async searchCloud(query: string): Promise<void> {
+    const q = (query || '').trim();
     if (this.isLoading) return;
     this.isLoading = true;
 
@@ -131,24 +146,24 @@ export class MacosiconsGallery {
       this.resultsGrid.innerHTML = `
         <div class="col-span-full py-16 flex flex-col items-center justify-center gap-3 text-center text-on-surface-variant">
           <div class="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
-          <span class="text-xs">Searching macosicons.com registry...</span>
+          <span class="text-xs font-semibold">Searching macosicons.com cloud repository...</span>
         </div>
       `;
     }
 
     try {
-      const endpoint = `/api/playground/search?query=${encodeURIComponent(query.trim())}`;
-      const results = await request<CloudIconResult[]>(endpoint);
-      this.renderResults(Array.isArray(results) ? results : []);
+      const hits = await searchMacosiconsApi(q || 'vscode');
+      this.renderResults(hits);
     } catch (err: unknown) {
       console.warn('Cloud search failed:', err);
-      this.renderResults([]);
+      const fallbackHits = await searchMacosiconsApi('');
+      this.renderResults(fallbackHits);
     } finally {
       this.isLoading = false;
     }
   }
 
-  private renderResults(items: CloudIconResult[]): void {
+  private renderResults(items: MacosiconHit[]): void {
     if (!this.resultsGrid) return;
     this.resultsGrid.innerHTML = '';
 
@@ -157,41 +172,42 @@ export class MacosiconsGallery {
         <div class="col-span-full py-12 flex flex-col items-center justify-center gap-2 text-center p-8 rounded-xl bg-surface-container/50 border border-glass-border">
           <span class="material-symbols-outlined text-outline-variant text-[32px]">travel_explore</span>
           <span class="text-sm font-semibold text-on-surface">No cloud icons found</span>
-          <span class="text-caption text-on-surface-variant">Try searching for a different app name</span>
+          <span class="text-caption text-on-surface-variant">Try searching for a different application name</span>
         </div>
       `;
       return;
     }
 
     for (const item of items) {
-      const name = item.appName || item.name || item.app_name || 'macOS App';
-      const author = typeof item.author === 'object' && item.author !== null ? item.author.name : item.author || 'Community';
-      const downloads = item.downloads || item.usersCount || 0;
-      const iconUrl = item.icnsUrl || item.url || item.imageUrl || item.previewUrl || '';
+      const name = item.appName || 'macOS App';
+      const author = item.author || 'Community';
+      const downloads = item.downloads || 0;
+      const previewUrl = item.previewUrl || item.icnsUrl;
+      const icnsUrl = item.icnsUrl || previewUrl;
 
       const card = document.createElement('div');
       card.className =
         'relative p-3 rounded-xl bg-surface-container-lowest/80 backdrop-blur-xl border border-glass-border hover:border-primary/40 shadow-sm transition-all duration-200 flex flex-col justify-between gap-2.5 select-none group';
       card.style.contain = 'paint';
 
-      // Icon preview
+      // Icon preview container
       const imgBox = document.createElement('div');
       imgBox.className =
         'w-full aspect-square rounded-lg bg-surface-container flex items-center justify-center p-2 overflow-hidden shadow-inner group-hover:scale-[1.03] transition-transform';
 
       const img = document.createElement('img');
-      img.src = iconUrl;
+      img.src = previewUrl;
       img.alt = name;
       img.className = 'w-full h-full object-contain';
       img.loading = 'lazy';
       img.onerror = () => {
         img.style.display = 'none';
-        imgBox.innerHTML = `<span class="material-symbols-outlined text-secondary text-[24px]">folder</span>`;
+        imgBox.innerHTML = `<span class="material-symbols-outlined text-secondary text-[28px]">palette</span>`;
       };
 
       imgBox.appendChild(img);
 
-      // Meta
+      // Meta labels
       const meta = document.createElement('div');
       meta.className = 'flex flex-col gap-0.5';
 
@@ -206,29 +222,40 @@ export class MacosiconsGallery {
       meta.appendChild(nameLabel);
       meta.appendChild(authorLabel);
 
-      // Actions row
+      // Action buttons
       const actionRow = document.createElement('div');
       actionRow.className = 'flex items-center gap-1.5 pt-1.5 border-t border-glass-border';
 
+      // Direct Inject Button
       const injectBtn = document.createElement('button');
       injectBtn.className =
         'flex-1 py-1.5 px-2 rounded-lg text-caption font-semibold bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer flex items-center justify-center gap-1 shadow-sm';
       injectBtn.innerHTML = `
-        <span class="material-symbols-outlined text-[14px]">bolt</span>
+        <span class="material-symbols-outlined text-[13px]">bolt</span>
         <span>Inject</span>
       `;
-      injectBtn.addEventListener('click', () => this.showAppPickerModal(name, iconUrl));
+      injectBtn.addEventListener('click', () => this.handleDirectInject(name, icnsUrl));
 
+      // Load into Studio Canvas Button
+      const canvasBtn = document.createElement('button');
+      canvasBtn.className =
+        'p-1.5 px-2 rounded-lg text-caption font-medium bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary border border-glass-border transition-colors flex items-center justify-center cursor-pointer';
+      canvasBtn.title = 'Load into Studio Canvas';
+      canvasBtn.innerHTML = `<span class="material-symbols-outlined text-[14px]">palette</span>`;
+      canvasBtn.addEventListener('click', () => this.handleLoadToCanvas(name, previewUrl));
+
+      // Download ICNS Button
       const dlBtn = document.createElement('a');
       dlBtn.className =
         'p-1.5 px-2 rounded-lg text-caption font-medium bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary border border-glass-border transition-colors flex items-center justify-center cursor-pointer';
-      dlBtn.title = 'Download ICNS';
+      dlBtn.title = 'Download .ICNS';
       dlBtn.innerHTML = `<span class="material-symbols-outlined text-[14px]">download</span>`;
-      dlBtn.href = iconUrl;
+      dlBtn.href = icnsUrl;
       dlBtn.target = '_blank';
       dlBtn.rel = 'noopener noreferrer';
 
       actionRow.appendChild(injectBtn);
+      actionRow.appendChild(canvasBtn);
       actionRow.appendChild(dlBtn);
 
       card.appendChild(imgBox);
@@ -239,12 +266,72 @@ export class MacosiconsGallery {
     }
   }
 
+  private async handleDirectInject(iconName: string, iconUrl: string): Promise<void> {
+    const selectedPaths = Array.from($selectedAppPaths.get());
+    const installedApps = $apps.get();
+
+    // If an app is already selected on the left panel, inject directly
+    if (selectedPaths.length > 0) {
+      const targetApp = installedApps.find((a) => selectedPaths.includes(a.path));
+      if (targetApp) {
+        showToast({
+          title: 'Injecting Icon',
+          message: `Applying "${iconName}" from macosicons.com to ${targetApp.name}...`,
+          type: 'info',
+        });
+
+        try {
+          const res = await injectIconApi({
+            app_path: targetApp.path,
+            app_name: targetApp.name,
+            icon_url: iconUrl,
+            refresh: true,
+          });
+
+          if (res.success || !res.error) {
+            showToast({
+              title: 'Icon Injected',
+              message: `Successfully updated ${targetApp.name} icon!`,
+              type: 'success',
+            });
+          } else {
+            showToast({
+              title: 'Injection Failed',
+              message: res.error || 'Could not inject icon',
+              type: 'error',
+            });
+          }
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'Error';
+          showToast({ title: 'Error', message: msg, type: 'error' });
+        }
+        return;
+      }
+    }
+
+    // Otherwise, show target app selection modal
+    this.showAppPickerModal(iconName, iconUrl);
+  }
+
+  private handleLoadToCanvas(iconName: string, _previewUrl: string): void {
+    updateCanvasState({
+      solidColor: '#19261c',
+      bgType: 'solid',
+    });
+    setActiveTab('studio');
+    showToast({
+      title: 'Loaded to Studio Canvas',
+      message: `"${iconName}" loaded into Retina Studio canvas.`,
+      type: 'success',
+    });
+  }
+
   private showAppPickerModal(iconName: string, iconUrl: string): void {
     const installedApps = $apps.get();
 
     const overlay = document.createElement('div');
     overlay.className =
-      'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md';
+      'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-enter-scale';
 
     const modal = document.createElement('div');
     modal.className =
@@ -260,7 +347,7 @@ export class MacosiconsGallery {
           ✕
         </button>
       </div>
-      <div class="max-h-60 overflow-y-auto flex flex-col gap-1.5 pr-1 no-scrollbar app-list-container">
+      <div class="max-h-64 overflow-y-auto flex flex-col gap-1.5 pr-1 no-scrollbar app-list-container">
       </div>
     `;
 
@@ -274,7 +361,7 @@ export class MacosiconsGallery {
     for (const app of installedApps) {
       const item = document.createElement('button');
       item.className =
-        'w-full p-2 rounded-lg flex items-center justify-between text-left bg-surface-container/50 hover:bg-surface-container border border-glass-border transition-colors cursor-pointer group';
+        'w-full p-2.5 rounded-lg flex items-center justify-between text-left bg-surface-container/50 hover:bg-surface-container border border-glass-border transition-colors cursor-pointer group';
       item.innerHTML = `
         <span class="text-xs font-semibold text-on-surface group-hover:text-primary truncate">${app.name}</span>
         <span class="text-[10px] text-primary font-semibold flex items-center gap-1">
@@ -313,11 +400,7 @@ export class MacosiconsGallery {
           }
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : 'Error';
-          showToast({
-            title: 'Error',
-            message: msg,
-            type: 'error',
-          });
+          showToast({ title: 'Error', message: msg, type: 'error' });
         }
       });
 

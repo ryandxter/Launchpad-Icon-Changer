@@ -12,6 +12,23 @@ export async function injectIconApi(payload: InjectPayload): Promise<ApiResponse
 }
 
 /**
+ * Executes batch auto-fetch from macosicons.com for a list of applications.
+ */
+export async function batchAutoFetchApi(
+  apps: Array<{ app_path: string; app_name: string }>,
+  refresh: boolean = true
+): Promise<ApiResponse> {
+  return request<ApiResponse>('/api/inject', {
+    method: 'POST',
+    body: JSON.stringify({
+      apps,
+      auto_fetch: true,
+      refresh,
+    }),
+  });
+}
+
+/**
  * Restores an application's original factory default icon.
  */
 export async function restoreIconApi(appPath: string, refresh: boolean = true): Promise<ApiResponse> {

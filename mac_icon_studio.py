@@ -100,7 +100,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
         elif parsed_path == "/api/icon":
             self._handle_get_icon(params)
             return
-        elif parsed_path in ["/api/macosicons/search", "/api/search"]:
+        elif parsed_path in ["/api/macosicons/search", "/api/search", "/api/playground/search"]:
             self._handle_get_macosicons_search(params)
             return
         elif parsed_path == "/lucide-icons.json":
