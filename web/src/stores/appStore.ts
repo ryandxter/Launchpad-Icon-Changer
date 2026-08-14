@@ -33,8 +33,8 @@ export const $filteredApps = computed(
 
       // Filter by search query
       if (!query) return true;
-      const matchName = app.name.toLowerCase().includes(query);
-      const matchBundle = app.bundle_id.toLowerCase().includes(query);
+      const matchName = (app.name || '').toLowerCase().includes(query);
+      const matchBundle = app.bundle_id ? app.bundle_id.toLowerCase().includes(query) : false;
       const matchCategory = app.category ? app.category.toLowerCase().includes(query) : false;
 
       return matchName || matchBundle || matchCategory;

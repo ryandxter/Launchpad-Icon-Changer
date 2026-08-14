@@ -2,6 +2,7 @@ import { getAppIconUrl } from '@/api/appsApi';
 import { injectIconApi, restoreIconApi } from '@/api/injectApi';
 import { toggleAppSelection, $selectedAppPaths, setApps, $apps } from '@/stores/appStore';
 import { showToast } from '@/stores/toastStore';
+import { lucideSvg, Icons } from '@/utils/icons';
 import type { MacApp } from '@/types/app';
 
 /**
@@ -21,7 +22,7 @@ export class AppCard {
   public render(): HTMLElement {
     const card = document.createElement('div');
     card.className =
-      'app-card relative p-3.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--border-glass-hover)] shadow-sm hover:shadow-md transition-spring flex flex-col justify-between gap-3 group select-none';
+      'app-card relative p-4 rounded-3xl bg-[var(--bg-card)] backdrop-blur-xl border border-[var(--border-glass)] hover:border-purple-500/50 hover:shadow-xl hover:shadow-purple-500/10 transition-spring flex flex-col justify-between gap-3.5 group select-none';
     card.style.contain = 'paint';
 
     const isSelected = $selectedAppPaths.get().has(this.app.path);
@@ -48,7 +49,7 @@ export class AppCard {
     // App Icon Preview
     const iconContainer = document.createElement('div');
     iconContainer.className =
-      'w-12 h-12 rounded-xl bg-[var(--bg-card)] border border-[var(--border-hairline)] flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-inner';
+      'w-12 h-12 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex items-center justify-center p-1.5 shrink-0 overflow-hidden shadow-inner';
 
     const iconImg = document.createElement('img');
     iconImg.src = getAppIconUrl(this.app.path);
@@ -57,7 +58,7 @@ export class AppCard {
     iconImg.loading = 'lazy';
     iconImg.onerror = () => {
       iconImg.style.display = 'none';
-      iconContainer.innerHTML = '<span class="text-xl">📦</span>';
+      iconContainer.innerHTML = `<span class="text-[var(--text-muted)]">${lucideSvg(Icons.Box, { size: 20 })}</span>`;
     };
 
     iconContainer.appendChild(iconImg);
@@ -91,10 +92,13 @@ export class AppCard {
     if (this.app.has_custom_icon) {
       badgeSpan.className =
         'inline-flex items-center gap-1 mt-1 w-max px-2 py-0.5 rounded-md text-[10px] font-semibold bg-purple-500/15 text-purple-400 border border-purple-500/20';
-      badgeSpan.textContent = '✨ Custom Icon';
+      badgeSpan.innerHTML = `
+        ${lucideSvg(Icons.Sparkles, { size: 10 })}
+        <span>Custom Icon</span>
+      `;
     } else {
       badgeSpan.className =
-        'inline-flex items-center mt-1 w-max px-2 py-0.5 rounded-md text-[10px] font-medium text-[var(--text-muted)] bg-[var(--bg-card)] border border-[var(--border-hairline)]';
+        'inline-flex items-center mt-1 w-max px-2 py-0.5 rounded-md text-[10px] font-medium text-[var(--text-muted)] bg-[var(--bg-surface)] border border-[var(--border-hairline)]';
       badgeSpan.textContent = 'Native';
     }
 
@@ -113,16 +117,19 @@ export class AppCard {
     // 1-Click Inject Button
     const injectBtn = document.createElement('button');
     injectBtn.className =
-      'btn-inject flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-sm transition-spring cursor-pointer flex items-center justify-center gap-1.5';
-    injectBtn.innerHTML = `<span>⚡</span><span>Inject</span>`;
+      'btn-inject btn-primary flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-sm transition-spring cursor-pointer flex items-center justify-center gap-1.5';
+    injectBtn.innerHTML = `
+      ${lucideSvg(Icons.Zap, { size: 13 })}
+      <span>Apply Icon</span>
+    `;
     injectBtn.addEventListener('click', () => this.handleInject(card, badgeSpan));
 
     // Factory Restore Button
     const restoreBtn = document.createElement('button');
     restoreBtn.className =
-      'btn-restore py-1.5 px-2.5 rounded-xl text-xs font-medium bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] text-[var(--text-secondary)] hover:text-rose-400 border border-[var(--border-hairline)] transition-spring cursor-pointer';
+      'btn-restore py-1.5 px-2.5 rounded-xl text-xs font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-secondary)] hover:text-rose-400 border border-[var(--border-hairline)] transition-spring cursor-pointer flex items-center justify-center';
     restoreBtn.title = 'Restore Factory Default Icon';
-    restoreBtn.textContent = '↩️';
+    restoreBtn.innerHTML = lucideSvg(Icons.RotateCcw, { size: 13 });
     restoreBtn.addEventListener('click', () => this.handleRestore(card, badgeSpan));
 
     actionRow.appendChild(injectBtn);
@@ -161,7 +168,10 @@ export class AppCard {
         this.app.has_custom_icon = true;
         badgeSpan.className =
           'inline-flex items-center gap-1 mt-1 w-max px-2 py-0.5 rounded-md text-[10px] font-semibold bg-purple-500/15 text-purple-400 border border-purple-500/20';
-        badgeSpan.textContent = '✨ Custom Icon';
+        badgeSpan.innerHTML = `
+          ${lucideSvg(Icons.Sparkles, { size: 10 })}
+          <span>Custom Icon</span>
+        `;
 
         // Update in store
         const apps = $apps.get().map((a) => (a.path === this.app.path ? { ...a, has_custom_icon: true } : a));
@@ -204,7 +214,7 @@ export class AppCard {
         // Optimistic state update
         this.app.has_custom_icon = false;
         badgeSpan.className =
-          'inline-flex items-center mt-1 w-max px-2 py-0.5 rounded-md text-[10px] font-medium text-[var(--text-muted)] bg-[var(--bg-card)] border border-[var(--border-hairline)]';
+          'inline-flex items-center mt-1 w-max px-2 py-0.5 rounded-md text-[10px] font-medium text-[var(--text-muted)] bg-[var(--bg-surface)] border border-[var(--border-hairline)]';
         badgeSpan.textContent = 'Native';
 
         // Update in store

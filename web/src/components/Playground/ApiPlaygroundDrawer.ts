@@ -5,6 +5,7 @@ import {
   generateSwiftSnippet,
 } from '@/utils/snippetGenerators';
 import { showToast } from '@/stores/toastStore';
+import { lucideSvg, Icons } from '@/utils/icons';
 
 export interface EndpointSpec {
   id: string;
@@ -129,9 +130,11 @@ export class ApiPlaygroundDrawer {
     header.className = 'flex items-center justify-between border-b border-[var(--border-hairline)] pb-4';
     header.innerHTML = `
       <div class="flex items-center gap-2.5">
-        <span class="text-2xl">⚡</span>
+        <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+          ${lucideSvg(Icons.Terminal, { size: 16 })}
+        </div>
         <div>
-          <h2 class="text-sm font-bold text-[var(--text-primary)]">Developer REST API Playground</h2>
+          <h2 class="text-xs font-bold text-[var(--text-primary)]">Developer REST API Playground</h2>
           <p class="text-[11px] text-[var(--text-secondary)]">Test backend endpoints and export code snippets</p>
         </div>
       </div>
@@ -140,7 +143,7 @@ export class ApiPlaygroundDrawer {
     const closeBtn = document.createElement('button');
     closeBtn.className =
       'w-8 h-8 rounded-full flex items-center justify-center bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] transition-spring cursor-pointer';
-    closeBtn.textContent = '✕';
+    closeBtn.innerHTML = lucideSvg(Icons.X, { size: 14 });
     closeBtn.addEventListener('click', () => this.close());
     header.appendChild(closeBtn);
 
@@ -159,7 +162,7 @@ export class ApiPlaygroundDrawer {
     const select = document.createElement('select');
     select.id = 'playground-endpoint-select';
     select.className =
-      'w-full p-2.5 rounded-xl text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:border-cyan-500 focus:outline-none text-[var(--text-primary)] transition-spring shadow-sm cursor-pointer';
+      'w-full p-2.5 rounded-xl text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:border-cyan-500 focus:outline-none text-[var(--text-primary)] transition-spring shadow-inner cursor-pointer';
 
     for (const ep of ENDPOINT_CATALOG) {
       const opt = document.createElement('option');
@@ -186,13 +189,16 @@ export class ApiPlaygroundDrawer {
     pathInput.type = 'text';
     pathInput.value = this.selectedEndpoint.path;
     pathInput.className =
-      'flex-1 p-2 rounded-xl text-xs font-mono bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] focus:outline-none focus:border-cyan-500';
+      'flex-1 p-2 rounded-xl text-xs font-mono bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] focus:outline-none focus:border-cyan-500 shadow-inner';
 
     const sendBtn = document.createElement('button');
     sendBtn.id = 'btn-playground-send';
     sendBtn.className =
-      'px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 transition-spring cursor-pointer shadow-sm flex items-center gap-1.5 shrink-0';
-    sendBtn.innerHTML = `<span>🚀</span><span>Send</span>`;
+      'btn-primary px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 transition-spring cursor-pointer shadow-md flex items-center gap-1.5 shrink-0';
+    sendBtn.innerHTML = `
+      ${lucideSvg(Icons.Play, { size: 12 })}
+      <span>Send</span>
+    `;
 
     reqBar.appendChild(methodBadge);
     reqBar.appendChild(pathInput);
@@ -272,8 +278,11 @@ export class ApiPlaygroundDrawer {
 
     const copyBtn = document.createElement('button');
     copyBtn.className =
-      'px-3 py-1 rounded-xl text-xs font-semibold bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-primary)] border border-[var(--border-hairline)] transition-spring cursor-pointer flex items-center gap-1';
-    copyBtn.innerHTML = `<span>📋</span><span>Copy</span>`;
+      'px-3 py-1 rounded-xl text-xs font-semibold bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-primary)] border border-[var(--border-hairline)] transition-spring cursor-pointer flex items-center gap-1.5';
+    copyBtn.innerHTML = `
+      ${lucideSvg(Icons.Copy, { size: 12 })}
+      <span>Copy</span>
+    `;
     copyBtn.addEventListener('click', () => {
       navigator.clipboard.writeText(snippetCode.textContent || '');
       showToast({
@@ -368,7 +377,10 @@ export class ApiPlaygroundDrawer {
         resPre.textContent = `// Error: ${msg}`;
       } finally {
         sendBtn.disabled = false;
-        sendBtn.innerHTML = `<span>🚀</span><span>Send</span>`;
+        sendBtn.innerHTML = `
+          ${lucideSvg(Icons.Play, { size: 12 })}
+          <span>Send</span>
+        `;
       }
     });
 

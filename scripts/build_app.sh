@@ -26,7 +26,11 @@ fi
 # Step 3: Codesign dist/macOS Icon Studio.app
 echo "[Step 3/5] Applying ad-hoc codesign to app bundle if present..."
 if [ -d "dist/macOS Icon Studio.app" ]; then
-    codesign --force --deep --options runtime -s - "dist/macOS Icon Studio.app" 2>/dev/null || true
+    ENTITLEMENTS_FLAG=""
+    if [ -f "entitlements.plist" ]; then
+        ENTITLEMENTS_FLAG="--entitlements entitlements.plist"
+    fi
+    codesign --force --deep ${ENTITLEMENTS_FLAG} -s - "dist/macOS Icon Studio.app" 2>/dev/null || true
     echo "Codesign executed on dist/macOS Icon Studio.app"
 else
     echo "Notice: dist/macOS Icon Studio.app not found. Skipping codesign."
@@ -36,7 +40,7 @@ fi
 echo "[Step 4/5] Packaging release ZIP artifact..."
 if [ -d "dist/macOS Icon Studio.app" ]; then
     rm -f macOS-Icon-Studio-v1.0.0.zip
-    zip -r macOS-Icon-Studio-v1.0.0.zip "dist/macOS Icon Studio.app"
+    ditto -c -k --keepParent "dist/macOS Icon Studio.app" macOS-Icon-Studio-v1.0.0.zip
     echo "Release package created: macOS-Icon-Studio-v1.0.0.zip"
 else
     echo "Notice: dist/macOS Icon Studio.app not found. Skipping ZIP creation."

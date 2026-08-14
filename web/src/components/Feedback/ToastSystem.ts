@@ -1,4 +1,5 @@
 import { $toasts, dismissToast, type ToastItem } from '@/stores/toastStore';
+import { lucideSvg, Icons } from '@/utils/icons';
 
 /**
  * ToastSystem Component
@@ -39,19 +40,19 @@ export class ToastSystem {
       switch (toast.type) {
         case 'success':
           badgeBg = 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
-          iconHtml = '✓';
+          iconHtml = lucideSvg(Icons.Check, { size: 14 });
           break;
         case 'error':
           badgeBg = 'bg-rose-500/15 text-rose-400 border border-rose-500/30';
-          iconHtml = '✕';
+          iconHtml = lucideSvg(Icons.X, { size: 14 });
           break;
         case 'warning':
           badgeBg = 'bg-amber-500/15 text-amber-400 border border-amber-500/30';
-          iconHtml = '⚠️';
+          iconHtml = lucideSvg(Icons.AlertTriangle, { size: 14 });
           break;
         default:
           badgeBg = 'bg-purple-500/15 text-purple-400 border border-purple-500/30';
-          iconHtml = '✨';
+          iconHtml = lucideSvg(Icons.Info, { size: 14 });
       }
 
       card.innerHTML = `

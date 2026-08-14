@@ -1,6 +1,7 @@
 import { $activeModal, closeModal } from '@/stores/uiStore';
 import { setIcon } from '@/stores/canvasStore';
 import { showToast } from '@/stores/toastStore';
+import { lucideSvg, Icons } from '@/utils/icons';
 
 interface LucideIconItem {
   name: string;
@@ -24,9 +25,9 @@ export class LucidePickerModal {
 
   public render(): HTMLElement {
     const overlay = document.createElement('div');
-    overlay.id = 'lucidePickerModal';
+    overlay.id = 'lucide-picker-portal';
     overlay.className =
-      'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xl transition-all duration-300 hidden';
+      'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xl transition-all duration-300 opacity-0 pointer-events-none';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', 'Lucide Vector Icon Palette');
@@ -48,7 +49,7 @@ export class LucidePickerModal {
     header.innerHTML = `
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center text-white text-base font-bold shadow-md">
-          🎨
+          ${lucideSvg(Icons.Paintbrush, { size: 16 })}
         </div>
         <div>
           <h2 class="text-base font-bold text-[var(--text-primary)]">1,500+ Lucide Vector Icons</h2>
@@ -56,7 +57,7 @@ export class LucidePickerModal {
         </div>
       </div>
       <button class="modal-close-btn w-8 h-8 rounded-full flex items-center justify-center text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-hairline)] transition-spring cursor-pointer" aria-label="Close modal">
-        ✕
+        ${lucideSvg(Icons.X, { size: 14 })}
       </button>
     `;
 
@@ -72,14 +73,14 @@ export class LucidePickerModal {
     searchWrapper.className = 'relative flex items-center';
 
     const searchIcon = document.createElement('span');
-    searchIcon.className = 'absolute left-3.5 text-xs text-[var(--text-muted)]';
-    searchIcon.textContent = '🔍';
+    searchIcon.className = 'absolute left-3.5 text-xs text-[var(--text-muted)] flex items-center';
+    searchIcon.innerHTML = lucideSvg(Icons.Search, { size: 14 });
 
     const input = document.createElement('input');
     input.type = 'text';
     input.placeholder = 'Search 1,500+ vector icons (e.g. spark, code, shield, apple)...';
     input.className =
-      'w-full pl-9 pr-4 py-2 rounded-2xl text-xs bg-[var(--bg-card)] border border-[var(--border-hairline)] focus:border-purple-500 focus:outline-none text-[var(--text-primary)] transition-spring';
+      'w-full pl-9 pr-4 py-2.5 rounded-2xl text-xs bg-[var(--bg-card)] border border-[var(--border-hairline)] focus:border-purple-500 focus:outline-none text-[var(--text-primary)] transition-spring shadow-inner';
     input.addEventListener('input', () => this.filterAndRender());
 
     this.searchInput = input;
@@ -135,13 +136,15 @@ export class LucidePickerModal {
     // Reactivity subscriptions
     this.unsub = $activeModal.subscribe((modal) => {
       if (modal === 'lucide-picker') {
-        overlay.classList.remove('hidden');
+        overlay.classList.remove('opacity-0', 'pointer-events-none');
+        overlay.classList.add('opacity-100', 'pointer-events-auto');
         if (!this.isLoaded) {
           this.loadIcons();
         }
         setTimeout(() => input.focus(), 50);
       } else {
-        overlay.classList.add('hidden');
+        overlay.classList.remove('opacity-100', 'pointer-events-auto');
+        overlay.classList.add('opacity-0', 'pointer-events-none');
       }
     });
 

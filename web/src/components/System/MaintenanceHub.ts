@@ -1,6 +1,7 @@
 import { cleanLaunchpadApi } from '@/api/aiApi';
 import { refreshDockApi } from '@/api/injectApi';
 import { showToast } from '@/stores/toastStore';
+import { lucideSvg, Icons } from '@/utils/icons';
 
 /**
  * MaintenanceHub Component
@@ -15,35 +16,39 @@ export class MaintenanceHub {
     const card = document.createElement('div');
     card.id = 'system-maintenance-card';
     card.className =
-      'w-full max-w-5xl mx-auto px-4 py-5 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-sm flex flex-col gap-4 select-none animate-enter-fade-up';
+      'w-full max-w-5xl mx-auto px-6 py-6 rounded-3xl bg-[var(--bg-card)] backdrop-blur-2xl border border-[var(--border-glass)] shadow-[var(--shadow-glass)] flex flex-col gap-5 select-none animate-enter-fade-up';
 
     // Header
     const header = document.createElement('div');
-    header.className = 'flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2';
+    header.className = 'flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4';
     header.innerHTML = `
       <div class="flex items-center gap-2.5">
-        <span class="text-xl">🛠️</span>
+        <div class="w-8 h-8 rounded-xl bg-purple-500/15 border border-purple-500/20 flex items-center justify-center text-purple-400">
+          ${lucideSvg(Icons.Wrench, { size: 16 })}
+        </div>
         <div>
           <h3 class="text-xs font-bold text-[var(--text-primary)]">System Diagnostics & Maintenance Hub</h3>
           <p class="text-[11px] text-[var(--text-secondary)]">Clean orphaned SQLite database entries and refresh macOS cache</p>
         </div>
       </div>
-      <span class="text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-card)] px-2.5 py-1 rounded-full border border-[var(--border-hairline)]">
+      <span class="text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-surface)] px-3 py-1 rounded-full border border-[var(--border-hairline)]">
         Backups: ~/.mac_icon_backups/
       </span>
     `;
 
     // Action Grid
     const actionsGrid = document.createElement('div');
-    actionsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3.5';
+    actionsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4';
 
     // Action 1: SQLite Ghost Cleaner
     const cleanCard = document.createElement('div');
     cleanCard.className =
-      'p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-hairline)] flex flex-col justify-between gap-3 hover:border-amber-500/40 transition-spring';
+      'p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col justify-between gap-4 hover:border-amber-500/50 hover:shadow-lg transition-spring';
     cleanCard.innerHTML = `
       <div class="flex items-start gap-3">
-        <span class="text-2xl">🧹</span>
+        <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+          ${lucideSvg(Icons.Trash2, { size: 20 })}
+        </div>
         <div class="flex flex-col gap-0.5">
           <span class="text-xs font-bold text-[var(--text-primary)]">Purge Launchpad Ghost Icons</span>
           <span class="text-[11px] text-[var(--text-secondary)]">Transactional SQLite query cleaning uninstalled & orphaned records</span>
@@ -54,18 +59,23 @@ export class MaintenanceHub {
     const cleanBtn = document.createElement('button');
     cleanBtn.id = 'btn-clean-launchpad-cta';
     cleanBtn.className =
-      'w-full py-2 px-3 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition-spring cursor-pointer flex items-center justify-center gap-1.5';
-    cleanBtn.innerHTML = `<span>🧹</span><span>Run SQLite Cleanup</span>`;
+      'w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition-spring cursor-pointer flex items-center justify-center gap-2 shadow-sm';
+    cleanBtn.innerHTML = `
+      ${lucideSvg(Icons.Trash2, { size: 14 })}
+      <span>Run SQLite Cleanup</span>
+    `;
     cleanBtn.addEventListener('click', () => this.handleCleanLaunchpad(cleanBtn));
     cleanCard.appendChild(cleanBtn);
 
     // Action 2: Atomic Cache Purge
     const refreshCard = document.createElement('div');
     refreshCard.className =
-      'p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-hairline)] flex flex-col justify-between gap-3 hover:border-cyan-500/40 transition-spring';
+      'p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col justify-between gap-4 hover:border-cyan-500/50 hover:shadow-lg transition-spring';
     refreshCard.innerHTML = `
       <div class="flex items-start gap-3">
-        <span class="text-2xl">🔄</span>
+        <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shrink-0">
+          ${lucideSvg(Icons.RefreshCw, { size: 20 })}
+        </div>
         <div class="flex flex-col gap-0.5">
           <span class="text-xs font-bold text-[var(--text-primary)]">Flush macOS Icon Cache</span>
           <span class="text-[11px] text-[var(--text-secondary)]">Restarts Dock and Finder processes to clear iconcache</span>
@@ -76,8 +86,11 @@ export class MaintenanceHub {
     const refreshBtn = document.createElement('button');
     refreshBtn.id = 'btn-flush-cache-cta';
     refreshBtn.className =
-      'w-full py-2 px-3 rounded-xl text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition-spring cursor-pointer flex items-center justify-center gap-1.5';
-    refreshBtn.innerHTML = `<span>🔄</span><span>Flush Cache & Restart Dock</span>`;
+      'w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 transition-spring cursor-pointer flex items-center justify-center gap-2 shadow-sm';
+    refreshBtn.innerHTML = `
+      ${lucideSvg(Icons.RefreshCw, { size: 14 })}
+      <span>Flush Cache & Restart Dock</span>
+    `;
     refreshBtn.addEventListener('click', () => this.handleFlushCache(refreshBtn));
     refreshCard.appendChild(refreshBtn);
 
@@ -123,7 +136,10 @@ export class MaintenanceHub {
     } finally {
       this.isCleaning = false;
       btn.disabled = false;
-      btn.innerHTML = `<span>🧹</span><span>Run SQLite Cleanup</span>`;
+      btn.innerHTML = `
+        ${lucideSvg(Icons.Trash2, { size: 14 })}
+        <span>Run SQLite Cleanup</span>
+      `;
     }
   }
 
@@ -158,7 +174,10 @@ export class MaintenanceHub {
     } finally {
       this.isRefreshing = false;
       btn.disabled = false;
-      btn.innerHTML = `<span>🔄</span><span>Flush Cache & Restart Dock</span>`;
+      btn.innerHTML = `
+        ${lucideSvg(Icons.RefreshCw, { size: 14 })}
+        <span>Flush Cache & Restart Dock</span>
+      `;
     }
   }
 

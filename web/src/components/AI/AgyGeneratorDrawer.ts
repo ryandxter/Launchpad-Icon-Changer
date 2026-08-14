@@ -5,27 +5,27 @@ import {
   setAIStyle,
   setAIGenerating,
   setAIResult,
-  setAIError,
   type AIStylePreset,
 } from '@/stores/aiStore';
 import { generateAIIconApi } from '@/api/aiApi';
 import { updateCanvasState } from '@/stores/canvasStore';
 import { showToast } from '@/stores/toastStore';
+import { lucideSvg, Icons } from '@/utils/icons';
 
 interface StyleCardOption {
   id: AIStylePreset;
   name: string;
-  emoji: string;
+  iconNode: any;
   desc: string;
 }
 
 const STYLE_OPTIONS: StyleCardOption[] = [
-  { id: 'saas_glass', name: 'SaaS Glass', emoji: '💎', desc: 'Liquid translucent frosted glass' },
-  { id: 'clay_3d', name: '3D Clay', emoji: '🏺', desc: 'Cute tactile soft 3D claymation' },
-  { id: 'minimalist_vector', name: 'Minimalist', emoji: '📐', desc: 'Clean high-contrast vector lines' },
-  { id: 'cyberpunk', name: 'Cyberpunk', emoji: '⚡', desc: 'Neon lasers & obsidian dark mode' },
-  { id: 'retro_pixel', name: 'Retro Pixel', emoji: '👾', desc: '16-bit nostalgic Japanese arcade' },
-  { id: 'neumorphic', name: 'Neumorphic', emoji: '🔘', desc: 'Soft tactile embossed shadows' },
+  { id: 'saas_glass', name: 'SaaS Glass', iconNode: Icons.Sparkles, desc: 'Liquid translucent frosted glass' },
+  { id: 'clay_3d', name: '3D Clay', iconNode: Icons.Box, desc: 'Tactile soft 3D claymation' },
+  { id: 'minimalist_vector', name: 'Minimalist', iconNode: Icons.Sliders, desc: 'Clean high-contrast vector lines' },
+  { id: 'cyberpunk', name: 'Cyberpunk', iconNode: Icons.Zap, desc: 'Neon lasers & obsidian dark mode' },
+  { id: 'retro_pixel', name: 'Retro Pixel', iconNode: Icons.Cpu, desc: '16-bit geometric arcade aesthetic' },
+  { id: 'neumorphic', name: 'Neumorphic', iconNode: Icons.Circle, desc: 'Soft tactile embossed shadows' },
 ];
 
 const PROMPT_SUGGESTIONS = [
@@ -33,7 +33,7 @@ const PROMPT_SUGGESTIONS = [
   'futuristic terminal shell with holographic matrix',
   'sleek obsidian music player with rainbow laser beam',
   'minimalist paper plane gliding over purple gradient',
-  'cute astronaut kitten helmet in deep space',
+  'quantum processor with floating geometric cubes',
 ];
 
 /**
@@ -53,16 +53,18 @@ export class AgyGeneratorDrawer {
     const drawer = document.createElement('aside');
     drawer.id = 'ai-generator-drawer';
     drawer.className =
-      'w-full max-w-lg h-full bg-[var(--bg-glass-strong)] backdrop-blur-2xl border-l border-[var(--border-glass)] shadow-2xl p-6 flex flex-col justify-between gap-6 overflow-y-auto transform translate-x-full transition-transform duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] select-none';
+      'w-full max-w-lg h-full bg-[var(--bg-card)] backdrop-blur-2xl border-l border-[var(--border-glass)] shadow-2xl p-6 flex flex-col justify-between gap-6 overflow-y-auto transform translate-x-full transition-transform duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] select-none';
 
     // Header
     const header = document.createElement('div');
     header.className = 'flex items-center justify-between border-b border-[var(--border-hairline)] pb-4';
     header.innerHTML = `
       <div class="flex items-center gap-2.5">
-        <span class="text-2xl">✨</span>
+        <div class="w-8 h-8 rounded-xl bg-purple-500/15 border border-purple-500/20 flex items-center justify-center text-purple-400">
+          ${lucideSvg(Icons.Sparkles, { size: 16 })}
+        </div>
         <div>
-          <h2 class="text-sm font-bold text-[var(--text-primary)]">Google Antigravity AI Generator</h2>
+          <h2 class="text-xs font-bold text-[var(--text-primary)]">Google Antigravity AI Generator</h2>
           <p class="text-[11px] text-[var(--text-secondary)]">Synthesize custom macOS squircle icons with AI</p>
         </div>
       </div>
@@ -71,7 +73,7 @@ export class AgyGeneratorDrawer {
     const closeBtn = document.createElement('button');
     closeBtn.className =
       'w-8 h-8 rounded-full flex items-center justify-center bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] transition-spring cursor-pointer';
-    closeBtn.textContent = '✕';
+    closeBtn.innerHTML = lucideSvg(Icons.X, { size: 14 });
     closeBtn.addEventListener('click', () => closeAIDrawer());
     header.appendChild(closeBtn);
 
@@ -91,7 +93,7 @@ export class AgyGeneratorDrawer {
     textarea.id = 'ai-prompt-textarea';
     textarea.rows = 3;
     textarea.className =
-      'w-full p-3 rounded-2xl text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:border-purple-500 focus:outline-none text-[var(--text-primary)] transition-spring resize-none shadow-sm';
+      'w-full p-3 rounded-2xl text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:border-purple-500 focus:outline-none text-[var(--text-primary)] transition-spring resize-none shadow-inner';
     textarea.placeholder = 'e.g. glowing purple quantum processor with floating cubes...';
     textarea.addEventListener('input', (e) => {
       setAIPrompt((e.target as HTMLTextAreaElement).value);
@@ -104,8 +106,8 @@ export class AgyGeneratorDrawer {
     for (const sug of PROMPT_SUGGESTIONS) {
       const chip = document.createElement('button');
       chip.className =
-        'px-2.5 py-1 rounded-xl text-[11px] bg-[var(--bg-surface)] hover:bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-purple-400 border border-[var(--border-hairline)] transition-spring cursor-pointer text-left truncate max-w-full';
-      chip.textContent = `💡 ${sug}`;
+        'px-2.5 py-1 rounded-xl text-[11px] bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-secondary)] hover:text-purple-400 border border-[var(--border-hairline)] transition-spring cursor-pointer text-left truncate max-w-full';
+      chip.textContent = sug;
       chip.addEventListener('click', () => {
         textarea.value = sug;
         setAIPrompt(sug);
@@ -135,7 +137,7 @@ export class AgyGeneratorDrawer {
         'p-2.5 rounded-2xl border text-left flex flex-col gap-1 transition-spring cursor-pointer bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-purple-500/40';
       card.innerHTML = `
         <div class="flex items-center gap-1.5">
-          <span class="text-base">${opt.emoji}</span>
+          <span class="text-purple-400">${lucideSvg(opt.iconNode, { size: 14 })}</span>
           <span class="text-xs font-bold text-[var(--text-primary)]">${opt.name}</span>
         </div>
         <span class="text-[10px] text-[var(--text-muted)] line-clamp-1">${opt.desc}</span>
@@ -155,7 +157,7 @@ export class AgyGeneratorDrawer {
     resultSection.className =
       'p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col items-center justify-center gap-3 min-h-[160px] text-center';
     resultSection.innerHTML = `
-      <span class="text-3xl opacity-60">🔮</span>
+      <span class="text-purple-400 opacity-60">${lucideSvg(Icons.Wand2, { size: 28 })}</span>
       <span class="text-xs text-[var(--text-muted)]">Generated artwork preview will appear here</span>
     `;
 
@@ -171,7 +173,10 @@ export class AgyGeneratorDrawer {
     generateBtn.id = 'btn-generate-ai-cta';
     generateBtn.className =
       'btn-primary w-full py-3 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 shadow-md transition-spring cursor-pointer flex items-center justify-center gap-2';
-    generateBtn.innerHTML = `<span>✨</span><span>Synthesize with AGY Engine</span>`;
+    generateBtn.innerHTML = `
+      ${lucideSvg(Icons.Sparkles, { size: 14 })}
+      <span>Synthesize with AGY Engine</span>
+    `;
     generateBtn.addEventListener('click', () => this.handleGenerate());
 
     footer.appendChild(generateBtn);
@@ -230,7 +235,10 @@ export class AgyGeneratorDrawer {
         `;
       } else {
         generateBtn.disabled = false;
-        generateBtn.innerHTML = `<span>✨</span><span>Synthesize with AGY Engine</span>`;
+        generateBtn.innerHTML = `
+          ${lucideSvg(Icons.Sparkles, { size: 14 })}
+          <span>Synthesize with AGY Engine</span>
+        `;
       }
 
       // Render Result Preview
@@ -241,11 +249,13 @@ export class AgyGeneratorDrawer {
             <img src="${imgSource}" alt="AI Result" class="w-full h-full object-contain rounded-xl" />
           </div>
           <div class="flex items-center gap-2">
-            <button id="btn-load-to-canvas" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:from-purple-500 hover:to-indigo-500 transition-spring cursor-pointer shadow-sm">
-              🎨 Load into Studio
+            <button id="btn-load-to-canvas" class="btn-primary flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:from-purple-500 hover:to-indigo-500 transition-spring cursor-pointer shadow-sm">
+              ${lucideSvg(Icons.Paintbrush, { size: 12 })}
+              <span>Load into Studio</span>
             </button>
-            <a href="${imgSource}" download="agy_icon.png" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] text-[var(--text-primary)] border border-[var(--border-hairline)] transition-spring cursor-pointer">
-              💾 Save
+            <a href="${imgSource}" download="agy_icon.png" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-primary)] border border-[var(--border-hairline)] transition-spring cursor-pointer">
+              ${lucideSvg(Icons.Download, { size: 12 })}
+              <span>Save</span>
             </a>
           </div>
         `;
@@ -258,8 +268,8 @@ export class AgyGeneratorDrawer {
               bgType: 'solid',
             });
             showToast({
-              title: 'Loaded to Studio',
-              message: 'AI generated icon loaded onto 512×512 Studio canvas!',
+              title: 'Artwork Loaded',
+              message: 'Custom synthesized icon loaded into studio canvas.',
               type: 'success',
             });
             closeAIDrawer();
@@ -272,47 +282,52 @@ export class AgyGeneratorDrawer {
   }
 
   private async handleGenerate(): Promise<void> {
-    const { prompt, style, isGenerating } = $aiState.get();
-    if (isGenerating || !prompt.trim()) return;
+    const prompt = $aiState.get().prompt.trim();
+    if (!prompt) {
+      showToast({
+        title: 'Prompt Required',
+        message: 'Please enter a description for your custom icon.',
+        type: 'warning',
+      });
+      return;
+    }
 
     setAIGenerating(true);
 
     try {
       const res = await generateAIIconApi({
-        prompt: prompt.trim(),
-        style,
+        prompt: prompt,
+        style: $aiState.get().style,
       });
 
-      if (res.success || res.image_url || res.imageUrl || res.image_b64) {
-        const url = res.image_url || res.imageUrl || null;
-        const b64 = res.image_b64 || res.imageB64 || null;
-        setAIResult(url, b64);
+      if (res.success || res.image_url || res.image_b64) {
+        setAIResult(res.image_url || null, res.image_b64 || null);
+
         showToast({
-          title: 'AI Synthesis Complete',
-          message: 'Generated new icon artwork with AGY engine!',
+          title: 'Synthesis Complete',
+          message: 'AI Icon synthesized successfully!',
           type: 'success',
         });
       } else {
-        const err = res.error || 'Generation failed';
-        setAIError(err);
         showToast({
-          title: 'Synthesis Error',
-          message: err,
+          title: 'Synthesis Failed',
+          message: res.error || 'Could not generate AI icon.',
           type: 'error',
         });
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown generation error';
-      setAIError(msg);
+      const msg = err instanceof Error ? err.message : 'Error generating icon';
       showToast({
-        title: 'AI Error',
+        title: 'Synthesis Error',
         message: msg,
         type: 'error',
       });
+    } finally {
+      setAIGenerating(false);
     }
   }
 
-  public mount(target: HTMLElement): void {
+  public mount(target: HTMLElement = document.body): void {
     if (!this.container) {
       this.render();
     }

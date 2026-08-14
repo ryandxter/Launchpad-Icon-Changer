@@ -17,14 +17,14 @@ export class SquircleCanvas {
     const wrapper = document.createElement('div');
     wrapper.id = 'squircle-canvas-container';
     wrapper.className =
-      'relative flex items-center justify-center p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-glass)] shadow-[var(--shadow-glass)] max-w-[460px] w-full aspect-square mx-auto select-none';
+      'relative flex items-center justify-center w-full aspect-square p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-inner select-none overflow-hidden';
 
     const canvas = document.createElement('canvas');
     canvas.id = 'squircle-canvas';
     canvas.width = 1024;
     canvas.height = 1024;
-    canvas.className = 'w-full h-full max-w-[400px] max-h-[400px] object-contain transition-transform duration-300';
-    canvas.setAttribute('aria-label', '512x512 Squircle icon studio preview');
+    canvas.className = 'w-full h-full max-w-[280px] max-h-[280px] object-contain transition-transform duration-300 drop-shadow-2xl';
+    canvas.setAttribute('aria-label', '1024x1024 Retina Squircle icon studio preview');
 
     wrapper.appendChild(canvas);
 

@@ -2,6 +2,7 @@ import { $themeMode, setThemeMode } from '@/stores/themeStore';
 import { $isBackendOnline, $backendPort, $activeTab, setActiveTab, type StudioTab } from '@/stores/uiStore';
 import { openAIDrawer } from '@/stores/aiStore';
 import { refreshDockApi } from '@/api/injectApi';
+import { lucideSvg, Icons } from '@/utils/icons';
 
 /**
  * IslandNav Component
@@ -15,29 +16,26 @@ export class IslandNav {
     const nav = document.createElement('header');
     nav.id = 'island-navbar';
     nav.className =
-      'sticky top-4 z-40 mx-auto max-w-5xl w-[calc(100%-2rem)] px-4 py-2.5 rounded-full backdrop-blur-2xl bg-[var(--bg-card)] border border-[var(--border-glass)] shadow-[var(--shadow-glass)] flex items-center justify-between transition-spring';
+      'sticky top-4 z-40 mx-auto max-w-5xl w-[calc(100%-2rem)] px-5 py-2.5 rounded-full backdrop-blur-2xl bg-[var(--bg-card)] border border-[var(--border-glass)] shadow-[var(--shadow-glass)] flex items-center justify-between transition-spring';
 
     // Left: Brand identity & Backend status pill
     const leftSection = document.createElement('div');
     leftSection.className = 'flex items-center gap-3';
 
     const brand = document.createElement('div');
-    brand.className = 'flex items-center gap-2 cursor-pointer select-none';
+    brand.className = 'flex items-center gap-2.5 cursor-pointer select-none';
     brand.innerHTML = `
-      <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-cyan-500 flex items-center justify-center shadow-md">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="18" height="18" rx="5" ry="5"></rect>
-          <path d="M12 8v8M8 12h8"></path>
-        </svg>
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-cyan-500 flex items-center justify-center shadow-md text-white">
+        ${lucideSvg(Icons.Sparkles, { size: 16, strokeWidth: 2.5 })}
       </div>
-      <span class="font-bold text-sm tracking-tight text-[var(--text-primary)] hidden sm:inline-block">macOS Icon Studio</span>
+      <span class="font-bold text-sm tracking-tight text-[var(--text-primary)] inline-block">macOS Icon Studio</span>
     `;
 
     // Backend status pill
     const statusPill = document.createElement('div');
     statusPill.id = 'nav-backend-status';
     statusPill.className =
-      'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium backdrop-blur-md transition-spring bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+      'hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium backdrop-blur-md transition-spring bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
     statusPill.innerHTML = `
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
       <span class="status-label">Online</span>
@@ -53,15 +51,21 @@ export class IslandNav {
     const studioTabBtn = document.createElement('button');
     studioTabBtn.id = 'nav-tab-studio';
     studioTabBtn.className =
-      'px-3.5 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-primary)] bg-[var(--bg-card)] shadow-sm';
-    studioTabBtn.textContent = '🎨 Studio';
+      'flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-primary)] bg-[var(--bg-card)] shadow-sm cursor-pointer';
+    studioTabBtn.innerHTML = `
+      ${lucideSvg(Icons.Paintbrush, { size: 13, className: 'text-purple-400' })}
+      <span>Studio</span>
+    `;
     studioTabBtn.addEventListener('click', () => setActiveTab('studio'));
 
     const galleryTabBtn = document.createElement('button');
     galleryTabBtn.id = 'nav-tab-gallery';
     galleryTabBtn.className =
-      'px-3.5 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
-    galleryTabBtn.textContent = '🌐 Gallery';
+      'flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer';
+    galleryTabBtn.innerHTML = `
+      ${lucideSvg(Icons.Globe, { size: 13, className: 'text-cyan-400' })}
+      <span>Gallery</span>
+    `;
     galleryTabBtn.addEventListener('click', () => setActiveTab('gallery'));
 
     centerSection.appendChild(studioTabBtn);
@@ -70,6 +74,31 @@ export class IslandNav {
     // Right: Theme toggle & Refresh dock action
     const rightSection = document.createElement('div');
     rightSection.className = 'flex items-center gap-2';
+
+    // AGY AI Button
+    const aiBtn = document.createElement('button');
+    aiBtn.id = 'nav-ai-generate';
+    aiBtn.className =
+      'btn-primary flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 shadow-sm transition-spring cursor-pointer';
+    aiBtn.innerHTML = `
+      ${lucideSvg(Icons.Sparkles, { size: 14 })}
+      <span class="hidden sm:inline">AGY AI</span>
+    `;
+    aiBtn.addEventListener('click', () => openAIDrawer());
+
+    // API Playground Button
+    const apiBtn = document.createElement('button');
+    apiBtn.id = 'nav-api-playground';
+    apiBtn.className =
+      'flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-cyan-400 hover:border-cyan-500/40 transition-spring cursor-pointer';
+    apiBtn.innerHTML = `
+      ${lucideSvg(Icons.Terminal, { size: 14 })}
+      <span class="hidden md:inline">API</span>
+    `;
+    apiBtn.title = 'Developer REST API Playground';
+    apiBtn.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('open-api-playground'));
+    });
 
     // Theme toggle button
     const themeBtn = document.createElement('button');
@@ -90,10 +119,12 @@ export class IslandNav {
     const refreshBtn = document.createElement('button');
     refreshBtn.id = 'nav-refresh-dock';
     refreshBtn.className =
-      'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-glass)] transition-spring cursor-pointer';
+      'flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-glass)] transition-spring cursor-pointer';
     refreshBtn.title = 'Refresh macOS Dock & Finder Icon Cache';
     refreshBtn.innerHTML = `
-      <span class="refresh-icon inline-block transition-transform duration-500">🔄</span>
+      <span class="refresh-icon inline-flex items-center transition-transform duration-500">
+        ${lucideSvg(Icons.RefreshCw, { size: 14 })}
+      </span>
       <span class="hidden md:inline">Refresh Dock</span>
     `;
 
@@ -109,25 +140,6 @@ export class IslandNav {
           if (iconSpan) iconSpan.classList.remove('rotate-180');
         }, 600);
       }
-    });
-
-    // AGY AI Button
-    const aiBtn = document.createElement('button');
-    aiBtn.id = 'nav-ai-generate';
-    aiBtn.className =
-      'btn-primary flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 shadow-sm transition-spring cursor-pointer';
-    aiBtn.innerHTML = `<span>✨</span><span class="hidden sm:inline">AGY AI</span>`;
-    aiBtn.addEventListener('click', () => openAIDrawer());
-
-    // API Playground Button
-    const apiBtn = document.createElement('button');
-    apiBtn.id = 'nav-api-playground';
-    apiBtn.className =
-      'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-cyan-400 hover:border-cyan-500/40 transition-spring cursor-pointer';
-    apiBtn.innerHTML = `<span>⚡</span><span class="hidden md:inline">API</span>`;
-    apiBtn.title = 'Developer REST API Playground';
-    apiBtn.addEventListener('click', () => {
-      window.dispatchEvent(new CustomEvent('open-api-playground'));
     });
 
     rightSection.appendChild(aiBtn);
@@ -147,14 +159,14 @@ export class IslandNav {
         const port = $backendPort.get();
         if (online) {
           statusPill.className =
-            'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium backdrop-blur-md transition-spring bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+            'hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium backdrop-blur-md transition-spring bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
           statusPill.innerHTML = `
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span class="status-label">Online (${port})</span>
           `;
         } else {
           statusPill.className =
-            'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium backdrop-blur-md transition-spring bg-rose-500/10 text-rose-400 border border-rose-500/20';
+            'hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium backdrop-blur-md transition-spring bg-rose-500/10 text-rose-400 border border-rose-500/20';
           statusPill.innerHTML = `
             <span class="w-2 h-2 rounded-full bg-rose-400"></span>
             <span class="status-label">Offline</span>
@@ -165,26 +177,26 @@ export class IslandNav {
       $activeTab.subscribe((tab: StudioTab) => {
         if (tab === 'studio') {
           studioTabBtn.className =
-            'px-3.5 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-primary)] bg-[var(--bg-card)] shadow-sm border border-[var(--border-hairline)]';
+            'flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-primary)] bg-[var(--bg-card)] shadow-sm border border-[var(--border-hairline)] cursor-pointer';
           galleryTabBtn.className =
-            'px-3.5 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
+            'flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer';
         } else {
           galleryTabBtn.className =
-            'px-3.5 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-primary)] bg-[var(--bg-card)] shadow-sm border border-[var(--border-hairline)]';
+            'flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-primary)] bg-[var(--bg-card)] shadow-sm border border-[var(--border-hairline)] cursor-pointer';
           studioTabBtn.className =
-            'px-3.5 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
+            'flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-semibold transition-spring text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer';
         }
       }),
 
       $themeMode.subscribe((mode) => {
         if (mode === 'system') {
-          themeBtn.innerHTML = '💻';
+          themeBtn.innerHTML = lucideSvg(Icons.Laptop, { size: 14 });
           themeBtn.title = 'Theme: System (Click for Dark)';
         } else if (mode === 'dark') {
-          themeBtn.innerHTML = '🌙';
+          themeBtn.innerHTML = lucideSvg(Icons.Moon, { size: 14 });
           themeBtn.title = 'Theme: Dark (Click for Light)';
         } else {
-          themeBtn.innerHTML = '☀️';
+          themeBtn.innerHTML = lucideSvg(Icons.Sun, { size: 14 });
           themeBtn.title = 'Theme: Light (Click for System)';
         }
       })

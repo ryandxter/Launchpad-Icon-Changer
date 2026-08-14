@@ -24,7 +24,13 @@ import { observeStaggeredCards } from '@/utils/scrollObserver';
  * Launchpad Icon Studio - Modern Vite Engine Entry
  */
 export function initApp(): void {
-  console.log('🚀 Launchpad Icon Studio v2.0 - Kinetic Glass Engine Initialized');
+  console.log('[Engine] Launchpad Icon Studio v2.0 - Kinetic Glass Engine Initialized');
+
+  // Hide legacy fallback static container if present
+  const legacyApp = document.querySelector('.app-container');
+  if (legacyApp) {
+    (legacyApp as HTMLElement).style.display = 'none';
+  }
 
   // 1. Initialize Auto Dark/Light theme synchronization
   initThemeListener();
@@ -115,7 +121,7 @@ export function initApp(): void {
 
   // 13. Kick off application scanning
   loadApps().then((apps) => {
-    console.log(`✨ Loaded ${apps.length} applications from macOS system`);
+    console.log(`[Apps] Loaded ${apps.length} applications from macOS system`);
   });
 }
 

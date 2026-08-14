@@ -5,13 +5,13 @@ const STORAGE_KEY = 'launchpad_theme_preference';
 
 function getInitialMode(): ThemeMode {
   if (typeof window === 'undefined' || !window.localStorage) {
-    return 'system';
+    return 'dark';
   }
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored === 'dark' || stored === 'light' || stored === 'system') {
     return stored as ThemeMode;
   }
-  return 'system';
+  return 'dark';
 }
 
 function resolveSystemTheme(): ResolvedTheme {
