@@ -1,7 +1,7 @@
 import { searchMacosiconsApi, type MacosiconHit } from '@/api/macosiconsApi';
 import { injectIconApi } from '@/api/injectApi';
 import { showToast } from '@/stores/toastStore';
-import { $apps, $selectedAppPaths } from '@/stores/appStore';
+import { $apps, $selectedAppPaths, setApps } from '@/stores/appStore';
 import { setActiveTab } from '@/stores/uiStore';
 import { updateCanvasState } from '@/stores/canvasStore';
 
@@ -20,21 +20,22 @@ export class MacosiconsGallery {
   public render(): HTMLElement {
     const section = document.createElement('section');
     section.id = 'macosicons-gallery-section';
-    section.className = 'w-full h-full flex flex-col gap-4 overflow-y-auto no-scrollbar select-none';
+    section.className =
+      'w-full h-full flex flex-col gap-4 overflow-y-auto overflow-x-hidden select-none min-h-0 flex-1 p-1';
 
     // 1. Search Header & Suggestions Card
     const headerCard = document.createElement('div');
     headerCard.className =
-      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex flex-col gap-4';
+      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex flex-col gap-4 shrink-0';
 
     const titleRow = document.createElement('div');
     titleRow.className = 'flex items-center justify-between border-b border-glass-border pb-3';
     titleRow.innerHTML = `
       <div class="flex items-center gap-2.5">
-        <span class="material-symbols-outlined text-primary text-[24px]">language</span>
+        <span class="material-symbols-outlined text-primary text-[26px]">language</span>
         <div>
-          <h2 class="font-display text-lg font-bold text-on-surface">macosicons.com Cloud Gallery</h2>
-          <p class="text-caption text-on-surface-variant">Browse 10,000+ community crafted macOS squircle icons with 1-click injection</p>
+          <h2 class="font-display text-lg md:text-xl font-bold text-on-surface">macosicons.com Cloud Gallery</h2>
+          <p class="text-xs text-on-surface-variant">Browse 10,000+ community crafted macOS squircle icons with 1-click injection</p>
         </div>
       </div>
       <span class="px-3 py-1 rounded-full text-caption font-semibold bg-primary-container text-on-primary-container border border-primary/20 hidden sm:inline-block">10,000+ Icons</span>
@@ -79,7 +80,7 @@ export class MacosiconsGallery {
 
     const searchBtn = document.createElement('button');
     searchBtn.className =
-      'px-4 py-2.5 rounded-full text-xs font-semibold bg-primary text-on-primary hover:opacity-90 transition-opacity shadow-sm cursor-pointer flex items-center gap-1.5 shrink-0';
+      'px-5 py-2.5 rounded-full text-xs font-semibold bg-primary text-on-primary hover:opacity-90 transition-opacity shadow-sm cursor-pointer flex items-center gap-1.5 shrink-0';
     searchBtn.innerHTML = `
       <span class="material-symbols-outlined text-[16px]">search</span>
       <span>Search</span>
@@ -117,11 +118,11 @@ export class MacosiconsGallery {
     // 2. Results Grid Container Card
     const gridCard = document.createElement('div');
     gridCard.className =
-      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex-1 flex flex-col min-h-0';
+      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex-1 flex flex-col min-h-0';
 
     const grid = document.createElement('div');
     grid.id = 'gallery-results-grid';
-    grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5';
+    grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4';
     this.resultsGrid = grid;
 
     gridCard.appendChild(grid);
@@ -187,18 +188,18 @@ export class MacosiconsGallery {
 
       const card = document.createElement('div');
       card.className =
-        'relative p-3 rounded-xl bg-surface-container-lowest/80 backdrop-blur-xl border border-glass-border hover:border-primary/40 shadow-sm transition-all duration-200 flex flex-col justify-between gap-2.5 select-none group';
+        'flex flex-col justify-between gap-3 p-3.5 rounded-2xl bg-surface-container-lowest/90 backdrop-blur-xl border border-glass-border hover:border-primary/50 shadow-sm hover:shadow-md transition-all duration-200 group select-none min-w-0';
       card.style.contain = 'paint';
 
       // Icon preview container
       const imgBox = document.createElement('div');
       imgBox.className =
-        'w-full aspect-square rounded-lg bg-surface-container flex items-center justify-center p-2 overflow-hidden shadow-inner group-hover:scale-[1.03] transition-transform';
+        'w-full aspect-square rounded-xl bg-surface-container flex items-center justify-center p-3 overflow-hidden shadow-inner group-hover:scale-[1.02] transition-transform';
 
       const img = document.createElement('img');
       img.src = previewUrl;
       img.alt = name;
-      img.className = 'w-full h-full object-contain';
+      img.className = 'w-full h-full object-contain drop-shadow-md';
       img.loading = 'lazy';
       img.onerror = () => {
         img.style.display = 'none';
@@ -209,29 +210,32 @@ export class MacosiconsGallery {
 
       // Meta labels
       const meta = document.createElement('div');
-      meta.className = 'flex flex-col gap-0.5';
+      meta.className = 'flex flex-col gap-0.5 min-w-0 w-full';
 
       const nameLabel = document.createElement('span');
-      nameLabel.className = 'text-xs font-bold text-on-surface truncate';
+      nameLabel.className = 'text-xs font-bold text-on-surface truncate block w-full';
       nameLabel.textContent = name;
 
-      const authorLabel = document.createElement('span');
-      authorLabel.className = 'text-[10px] text-on-surface-variant truncate';
-      authorLabel.textContent = `by ${author} • ${downloads} dl`;
+      const authorLabel = document.createElement('div');
+      authorLabel.className = 'text-[10px] text-on-surface-variant/80 truncate flex items-center justify-between w-full';
+      authorLabel.innerHTML = `
+        <span class="truncate">by ${author}</span>
+        <span class="shrink-0 font-mono text-[9px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-semibold">${downloads} dl</span>
+      `;
 
       meta.appendChild(nameLabel);
       meta.appendChild(authorLabel);
 
       // Action buttons
       const actionRow = document.createElement('div');
-      actionRow.className = 'flex items-center gap-1.5 pt-1.5 border-t border-glass-border';
+      actionRow.className = 'flex items-center gap-1.5 pt-2 border-t border-glass-border/70 w-full';
 
       // Direct Inject Button
       const injectBtn = document.createElement('button');
       injectBtn.className =
-        'flex-1 py-1.5 px-2 rounded-lg text-caption font-semibold bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer flex items-center justify-center gap-1 shadow-sm';
+        'flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer flex items-center justify-center gap-1 shadow-sm';
       injectBtn.innerHTML = `
-        <span class="material-symbols-outlined text-[13px]">bolt</span>
+        <span class="material-symbols-outlined text-[14px]">bolt</span>
         <span>Inject</span>
       `;
       injectBtn.addEventListener('click', () => this.handleDirectInject(name, icnsUrl));
@@ -239,18 +243,19 @@ export class MacosiconsGallery {
       // Load into Studio Canvas Button
       const canvasBtn = document.createElement('button');
       canvasBtn.className =
-        'p-1.5 px-2 rounded-lg text-caption font-medium bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary border border-glass-border transition-colors flex items-center justify-center cursor-pointer';
-      canvasBtn.title = 'Load into Studio Canvas';
+        'p-1.5 px-2 rounded-lg text-[11px] font-medium bg-surface-container hover:bg-surface-container-high text-on-surface hover:text-primary border border-glass-border transition-colors flex items-center justify-center cursor-pointer shadow-sm';
+      canvasBtn.title = 'Load into Retina Studio Canvas';
       canvasBtn.innerHTML = `<span class="material-symbols-outlined text-[14px]">palette</span>`;
       canvasBtn.addEventListener('click', () => this.handleLoadToCanvas(name, previewUrl));
 
       // Download ICNS Button
       const dlBtn = document.createElement('a');
       dlBtn.className =
-        'p-1.5 px-2 rounded-lg text-caption font-medium bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary border border-glass-border transition-colors flex items-center justify-center cursor-pointer';
+        'p-1.5 px-2 rounded-lg text-[11px] font-medium bg-surface-container hover:bg-surface-container-high text-on-surface hover:text-primary border border-glass-border transition-colors flex items-center justify-center cursor-pointer shadow-sm';
       dlBtn.title = 'Download .ICNS';
       dlBtn.innerHTML = `<span class="material-symbols-outlined text-[14px]">download</span>`;
       dlBtn.href = icnsUrl;
+      dlBtn.download = `${name.toLowerCase().replace(/\s+/g, '_')}.icns`;
       dlBtn.target = '_blank';
       dlBtn.rel = 'noopener noreferrer';
 
@@ -294,6 +299,8 @@ export class MacosiconsGallery {
               message: `Successfully updated ${targetApp.name} icon!`,
               type: 'success',
             });
+            const updated = $apps.get().map((a) => (a.path === targetApp.path ? { ...a, has_custom_icon: true } : a));
+            setApps(updated);
           } else {
             showToast({
               title: 'Injection Failed',
@@ -341,7 +348,7 @@ export class MacosiconsGallery {
       <div class="flex items-center justify-between border-b border-glass-border pb-3">
         <div>
           <h3 class="text-sm font-bold text-on-surface">Select Target Application</h3>
-          <p class="text-caption text-on-surface-variant">Inject "${iconName}" cloud icon to an installed app</p>
+          <p class="text-caption text-on-surface-variant">Choose which installed app receives "${iconName}"</p>
         </div>
         <button class="picker-close-btn w-7 h-7 rounded-full flex items-center justify-center text-xs text-on-surface-variant hover:text-on-surface bg-surface-container border border-glass-border cursor-pointer">
           ✕
@@ -373,7 +380,7 @@ export class MacosiconsGallery {
         if (document.body.contains(overlay)) document.body.removeChild(overlay);
         showToast({
           title: 'Injecting Icon',
-          message: `Applying ${iconName} icon to ${app.name}...`,
+          message: `Applying "${iconName}" to ${app.name}...`,
           type: 'info',
         });
 
@@ -387,10 +394,12 @@ export class MacosiconsGallery {
 
           if (res.success || !res.error) {
             showToast({
-              title: 'Cloud Icon Injected',
-              message: `Successfully updated ${app.name}!`,
+              title: 'Icon Injected',
+              message: `Successfully updated ${app.name} icon!`,
               type: 'success',
             });
+            const updated = $apps.get().map((a) => (a.path === app.path ? { ...a, has_custom_icon: true } : a));
+            setApps(updated);
           } else {
             showToast({
               title: 'Injection Failed',
@@ -426,10 +435,6 @@ export class MacosiconsGallery {
   }
 
   public destroy(): void {
-    if (this.searchDebounceTimer) {
-      clearTimeout(this.searchDebounceTimer);
-      this.searchDebounceTimer = null;
-    }
     if (this.container && this.container.parentNode) {
       this.container.parentNode.removeChild(this.container);
       this.container = null;

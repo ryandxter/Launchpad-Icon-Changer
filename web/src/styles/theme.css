@@ -64,7 +64,7 @@
   aspect-ratio: 1/1;
 }
 
-/* Custom Range Slider Styling (Reference Mutlak) */
+/* Custom Range Slider Styling */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
@@ -131,10 +131,10 @@ input[type="color"]::-webkit-color-swatch {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
-/* Custom Scrollbar Styling (Reference Mutlak) */
+/* Custom Scrollbar Styling */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -142,20 +142,20 @@ input[type="color"]::-webkit-color-swatch {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(74, 124, 89, 0.2);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(74, 124, 89, 0.4);
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(104, 166, 121, 0.25);
 }
 
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(104, 166, 121, 0.45);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -164,4 +164,9 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(74, 124, 89, 0.3) transparent;
 }

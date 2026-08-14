@@ -9,13 +9,27 @@ export interface MacosiconHit {
   icnsUrl: string;
 }
 
+function makeSvgIcon(bgColor: string, emoji: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+    <defs>
+      <linearGradient id="g" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="${bgColor}" stop-opacity="1"/>
+        <stop offset="100%" stop-color="${bgColor}" stop-opacity="0.85"/>
+      </linearGradient>
+    </defs>
+    <rect width="256" height="256" rx="56" fill="url(#g)"/>
+    <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="96">${emoji}</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
 const FALLBACK_CATALOG: MacosiconHit[] = [
   {
     id: 'icon_891',
     appName: 'Xcode Pro Dark',
     author: 'ryandxter',
     downloads: 3420,
-    previewUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%230284c7'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='44'>🛠️</text></svg>",
+    previewUrl: makeSvgIcon('#0284c7', '🛠️'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/891/download',
   },
   {
@@ -23,7 +37,7 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     appName: 'Slack Glassmorphism',
     author: 'DesignCraft',
     downloads: 2190,
-    previewUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%234a154b'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='44'>💬</text></svg>",
+    previewUrl: makeSvgIcon('#4a154b', '💬'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/892/download',
   },
   {
@@ -31,7 +45,7 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     appName: 'Spotify Cyberpunk',
     author: 'NeonArtist',
     downloads: 5120,
-    previewUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%231db954'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='44'>🎵</text></svg>",
+    previewUrl: makeSvgIcon('#1db954', '🎵'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/893/download',
   },
   {
@@ -39,7 +53,7 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     appName: 'VS Code Neon Emerald',
     author: 'CyberDev',
     downloads: 8900,
-    previewUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%23007acc'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='44'>💻</text></svg>",
+    previewUrl: makeSvgIcon('#007acc', '💻'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/894/download',
   },
   {
@@ -47,7 +61,7 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     appName: 'Safari Golden Horizon',
     author: 'AestheticPro',
     downloads: 1430,
-    previewUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%23ea580c'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='44'>🧭</text></svg>",
+    previewUrl: makeSvgIcon('#ea580c', '🧭'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/895/download',
   },
   {
@@ -55,7 +69,7 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     appName: 'Terminal Matrix Dark',
     author: 'Hack3r',
     downloads: 4210,
-    previewUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%230f172a'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' fill='%2322c55e' font-size='44'>❯_</text></svg>",
+    previewUrl: makeSvgIcon('#0f172a', '⚡'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/896/download',
   },
   {
@@ -63,7 +77,7 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     appName: 'Figma Minimal Matcha',
     author: 'StudioCraft',
     downloads: 6300,
-    previewUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%234a7c59'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='44'>🎨</text></svg>",
+    previewUrl: makeSvgIcon('#4a7c59', '🎨'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/897/download',
   },
   {
@@ -71,8 +85,40 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     appName: 'Notion Clean Slate',
     author: 'Minimalist',
     downloads: 4890,
-    previewUrl: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%23191d17'/><text x='50%' y='55%' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='44'>📝</text></svg>",
+    previewUrl: makeSvgIcon('#191d17', '📝'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/898/download',
+  },
+  {
+    id: 'icon_899',
+    appName: 'Arc Browser Matcha',
+    author: 'AestheticMac',
+    downloads: 7200,
+    previewUrl: makeSvgIcon('#39656d', '🌐'),
+    icnsUrl: 'https://macosicons.com/api/v1/icons/899/download',
+  },
+  {
+    id: 'icon_900',
+    appName: 'Discord Liquid Glass',
+    author: 'GlassUI',
+    downloads: 5800,
+    previewUrl: makeSvgIcon('#5865f2', '🎮'),
+    icnsUrl: 'https://macosicons.com/api/v1/icons/900/download',
+  },
+  {
+    id: 'icon_901',
+    appName: 'Docker Whale Aqua',
+    author: 'DevOpsPro',
+    downloads: 3100,
+    previewUrl: makeSvgIcon('#1d63ed', '🐳'),
+    icnsUrl: 'https://macosicons.com/api/v1/icons/901/download',
+  },
+  {
+    id: 'icon_902',
+    appName: 'Postman Vibrant Orange',
+    author: 'ApiCraft',
+    downloads: 2950,
+    previewUrl: makeSvgIcon('#ff6c37', '🚀'),
+    icnsUrl: 'https://macosicons.com/api/v1/icons/902/download',
   },
 ];
 

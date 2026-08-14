@@ -1,14 +1,10 @@
-import Lenis from 'lenis';
-
 /**
  * MotionEngine Service
- * Orchestrates Lenis momentum-based smooth scrolling with hardware-accelerated RAF loop
- * and automatic prefers-reduced-motion accessibility compliance.
+ * Orchestrates hardware-accelerated smooth scrolling, magnetic physics coordination,
+ * and automatic prefers-reduced-motion accessibility compliance without hijacking native wheel events.
  */
 export class MotionEngine {
   private static instance: MotionEngine | null = null;
-  private lenis: Lenis | null = null;
-  private rafId: number | null = null;
   private isInitialized = false;
 
   public static getInstance(): MotionEngine {
@@ -29,57 +25,43 @@ export class MotionEngine {
     if (this.isInitialized || typeof window === 'undefined') return;
 
     if (this.isReducedMotion()) {
-      console.log('♿ Reduced motion preference detected: Lenis smooth scrolling disabled.');
+      console.log('♿ Reduced motion preference detected: kinetic animations minimized.');
       return;
     }
 
-    try {
-      this.lenis = new Lenis({
-        duration: 1.2,
-        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        orientation: 'vertical',
-        gestureOrientation: 'vertical',
-        smoothWheel: true,
-        wheelMultiplier: 1.0,
-        touchMultiplier: 1.5,
-      });
-
-      const raf = (time: number) => {
-        this.lenis?.raf(time);
-        this.rafId = requestAnimationFrame(raf);
-      };
-
-      this.rafId = requestAnimationFrame(raf);
-      this.isInitialized = true;
-    } catch (err) {
-      console.warn('Could not initialize Lenis smooth scroll engine:', err);
+    // Set document root scroll behavior
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.style.scrollBehavior = 'smooth';
     }
+
+    this.isInitialized = true;
   }
 
   public scrollTo(target: string | HTMLElement | number, options?: { offset?: number; duration?: number }): void {
-    if (this.lenis) {
-      this.lenis.scrollTo(target, options);
-    } else if (typeof window !== 'undefined') {
-      if (typeof target === 'number') {
-        window.scrollTo({ top: target, behavior: 'smooth' });
-      } else if (typeof target === 'string') {
-        const el = document.querySelector(target);
-        el?.scrollIntoView({ behavior: 'smooth' });
-      } else if (target instanceof HTMLElement) {
-        target.scrollIntoView({ behavior: 'smooth' });
+    if (typeof window === 'undefined') return;
+
+    if (typeof target === 'number') {
+      window.scrollTo({
+        top: target + (options?.offset || 0),
+        behavior: this.isReducedMotion() ? 'auto' : 'smooth',
+      });
+    } else if (typeof target === 'string') {
+      const el = document.querySelector(target);
+      if (el) {
+        el.scrollIntoView({
+          behavior: this.isReducedMotion() ? 'auto' : 'smooth',
+          block: 'start',
+        });
       }
+    } else if (target instanceof HTMLElement) {
+      target.scrollIntoView({
+        behavior: this.isReducedMotion() ? 'auto' : 'smooth',
+        block: 'start',
+      });
     }
   }
 
   public destroy(): void {
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
-    if (this.lenis) {
-      this.lenis.destroy();
-      this.lenis = null;
-    }
     this.isInitialized = false;
   }
 }
