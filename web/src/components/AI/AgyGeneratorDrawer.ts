@@ -351,12 +351,17 @@ export class AgyGeneratorDrawer {
       const item = document.createElement('button');
       item.className =
         'w-full p-2.5 rounded-lg flex items-center justify-between text-left bg-surface-container/50 hover:bg-surface-container border border-glass-border transition-colors cursor-pointer group';
-      item.innerHTML = `
-        <span class="text-xs font-semibold text-on-surface group-hover:text-primary truncate">${app.name}</span>
-        <span class="text-[10px] text-primary font-semibold flex items-center gap-1">
-          <span class="material-symbols-outlined text-[12px]">bolt</span> Inject
-        </span>
-      `;
+
+      const appNameSpan = document.createElement('span');
+      appNameSpan.className = 'text-xs font-semibold text-on-surface group-hover:text-primary truncate';
+      appNameSpan.textContent = app.name;
+
+      const injectBadge = document.createElement('span');
+      injectBadge.className = 'text-[10px] text-primary font-semibold flex items-center gap-1 shrink-0';
+      injectBadge.innerHTML = `<span class="material-symbols-outlined text-[12px]">bolt</span> Inject`;
+
+      item.appendChild(appNameSpan);
+      item.appendChild(injectBadge);
 
       item.addEventListener('click', async () => {
         if (document.body.contains(overlay)) document.body.removeChild(overlay);

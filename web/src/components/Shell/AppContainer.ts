@@ -26,7 +26,9 @@ export class AppContainer {
 
       // Cmd+K: Focus search input
       if (isCmdOrCtrl && e.key.toLowerCase() === 'k') {
-        const searchInput = document.getElementById('search-box') as HTMLInputElement | null;
+        const searchInput = (document.getElementById('app-search-input') ||
+          document.getElementById('macosicons-search-input') ||
+          document.getElementById('search-box')) as HTMLInputElement | null;
         if (searchInput) {
           e.preventDefault();
           searchInput.focus();

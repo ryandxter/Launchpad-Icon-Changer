@@ -47,6 +47,9 @@ export async function cleanLaunchpadApi(
 ): Promise<CleanLaunchpadResponse> {
   return request<CleanLaunchpadResponse>('/api/clean-launchpad', {
     method: 'POST',
-    body: JSON.stringify({ orphaned_only: orphanedOnly }),
+    body: JSON.stringify({
+      target: orphanedOnly ? 'orphans' : 'all',
+      orphaned_only: orphanedOnly,
+    }),
   });
 }

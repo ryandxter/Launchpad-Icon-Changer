@@ -82,12 +82,20 @@ def download_icon(url: str, output_path: str) -> bool:
         headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"},
     )
 
+    MAX_ICON_BYTES = 50 * 1024 * 1024
+
     try:
         with urllib.request.urlopen(req, context=ctx, timeout=12) as resp:
             if resp.status != 200:
                 print(f"❌ HTTP status {resp.status} downloading icon asset")
                 return False
-            data = resp.read()
+            try:
+                data = resp.read(MAX_ICON_BYTES + 1)
+            except TypeError:
+                data = resp.read()
+            if len(data) > MAX_ICON_BYTES:
+                print(f"❌ Icon download exceeded 50MB limit: {url}")
+                return False
     except (ssl.SSLError, urllib.error.URLError) as e:
         if _is_ssl_verify_error(e) and (netloc in ALLOWED_ICON_DOMAINS or netloc.endswith(".macosicons.com")):
             print(f"⚠️ SSL certificate verification failed for '{url}': {e}. Retrying with unverified SSL context for trusted domain.")
@@ -97,7 +105,13 @@ def download_icon(url: str, output_path: str) -> bool:
                     if resp.status != 200:
                         print(f"❌ HTTP status {resp.status} downloading icon asset (unverified SSL)")
                         return False
-                    data = resp.read()
+                    try:
+                        data = resp.read(MAX_ICON_BYTES + 1)
+                    except TypeError:
+                        data = resp.read()
+                    if len(data) > MAX_ICON_BYTES:
+                        print(f"❌ Icon download exceeded 50MB limit: {url}")
+                        return False
             except Exception as retry_err:
                 print(f"❌ Error downloading icon after SSL fallback: {retry_err}")
                 return False
@@ -131,11 +145,10 @@ def download_icon(url: str, output_path: str) -> bool:
 def clean_app_query_name(app_name: str) -> str:
     """
     Normalizes application name by stripping release years (2026, 2025, 2024)
-    and version tags (Pro, Lite).
+    and version tags (Pro, Lite) using word-boundary regex to prevent truncating words.
     """
-    clean_name = app_name
-    for token in ["2026", "2025", "2024", "Pro", "Lite"]:
-        clean_name = clean_name.replace(token, "")
+    import re
+    clean_name = re.sub(r"\b(2026|2025|2024|Pro|Lite)\b", "", app_name, flags=re.IGNORECASE)
     return " ".join(clean_name.split())
 
 

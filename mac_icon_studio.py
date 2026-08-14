@@ -352,7 +352,10 @@ class StudioHandler(SimpleHTTPRequestHandler):
         self._send_json({"success": True, "message": "Dock and Launchpad cache refreshed successfully"})
 
     def _handle_post_clean_launchpad(self, payload: dict):
-        target = payload.get("target", "all").lower() if payload.get("target") else "all"
+        if payload.get("orphaned_only"):
+            target = "orphans"
+        else:
+            target = payload.get("target", "all").lower() if payload.get("target") else "all"
         bundle_id = payload.get("bundle_id", "com.shuffle.app") or "com.shuffle.app"
         refresh = payload.get("refresh", True)
 

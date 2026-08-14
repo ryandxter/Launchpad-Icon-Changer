@@ -241,7 +241,8 @@ def set_app_icon(app_path: str, icon_path: str) -> bool:
     """
     backup_app_icon(app_path)
     ensure_swift_helper()
-    ensure_app_writable(app_path)
+    if not ensure_app_writable(app_path):
+        return False
 
     # Clear cached PNG if exists
     path_hash = hashlib.md5(app_path.encode("utf-8")).hexdigest()
@@ -269,7 +270,8 @@ def restore_app_icon(app_path: str) -> bool:
     Invalidates local PNG cache for app_path.
     """
     ensure_swift_helper()
-    ensure_app_writable(app_path)
+    if not ensure_app_writable(app_path):
+        return False
 
     # Clear cached PNG if exists
     path_hash = hashlib.md5(app_path.encode("utf-8")).hexdigest()
@@ -283,7 +285,14 @@ def restore_app_icon(app_path: str) -> bool:
     bundle_id = _get_bundle_id(app_path)
     backup_icns = os.path.expanduser(f"~/.mac_icon_backups/{bundle_id}/original_icon.icns")
     if os.path.exists(backup_icns) and os.path.getsize(backup_icns) > 0:
-        run_command(["swift", SWIFT_HELPER_PATH, "set_icon", app_path, backup_icns], timeout=15)
+        try:
+            res = run_command(
+                ["swift", SWIFT_HELPER_PATH, "set_icon", app_path, backup_icns],
+                timeout=15,
+            )
+            return res.stdout.strip() == "SUCCESS"
+        except Exception:
+            return False
 
     try:
         res = run_command(

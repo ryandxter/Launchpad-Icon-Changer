@@ -218,10 +218,17 @@ export class MacosiconsGallery {
 
       const authorLabel = document.createElement('div');
       authorLabel.className = 'text-[10px] text-on-surface-variant/80 truncate flex items-center justify-between w-full';
-      authorLabel.innerHTML = `
-        <span class="truncate">by ${author}</span>
-        <span class="shrink-0 font-mono text-[9px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-semibold">${downloads} dl</span>
-      `;
+
+      const bySpan = document.createElement('span');
+      bySpan.className = 'truncate';
+      bySpan.textContent = `by ${author}`;
+
+      const dlSpan = document.createElement('span');
+      dlSpan.className = 'shrink-0 font-mono text-[9px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-semibold';
+      dlSpan.textContent = `${downloads} dl`;
+
+      authorLabel.appendChild(bySpan);
+      authorLabel.appendChild(dlSpan);
 
       meta.appendChild(nameLabel);
       meta.appendChild(authorLabel);
@@ -344,37 +351,53 @@ export class MacosiconsGallery {
     modal.className =
       'max-w-md w-full p-5 rounded-2xl bg-surface-container-lowest border border-glass-border shadow-2xl flex flex-col gap-4';
 
-    modal.innerHTML = `
-      <div class="flex items-center justify-between border-b border-glass-border pb-3">
-        <div>
-          <h3 class="text-sm font-bold text-on-surface">Select Target Application</h3>
-          <p class="text-caption text-on-surface-variant">Choose which installed app receives "${iconName}"</p>
-        </div>
-        <button class="picker-close-btn w-7 h-7 rounded-full flex items-center justify-center text-xs text-on-surface-variant hover:text-on-surface bg-surface-container border border-glass-border cursor-pointer">
-          ✕
-        </button>
-      </div>
-      <div class="max-h-64 overflow-y-auto flex flex-col gap-1.5 pr-1 no-scrollbar app-list-container">
-      </div>
-    `;
+    const modalHeader = document.createElement('div');
+    modalHeader.className = 'flex items-center justify-between border-b border-glass-border pb-3';
 
-    const appList = modal.querySelector('.app-list-container') as HTMLElement;
-    const closeBtn = modal.querySelector('.picker-close-btn');
+    const headerTextWrap = document.createElement('div');
+    const headerTitle = document.createElement('h3');
+    headerTitle.className = 'text-sm font-bold text-on-surface';
+    headerTitle.textContent = 'Select Target Application';
 
-    closeBtn?.addEventListener('click', () => {
+    const headerSubtitle = document.createElement('p');
+    headerSubtitle.className = 'text-caption text-on-surface-variant truncate';
+    headerSubtitle.textContent = `Choose which installed app receives "${iconName}"`;
+
+    headerTextWrap.appendChild(headerTitle);
+    headerTextWrap.appendChild(headerSubtitle);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.className =
+      'picker-close-btn w-7 h-7 rounded-full flex items-center justify-center text-xs text-on-surface-variant hover:text-on-surface bg-surface-container border border-glass-border cursor-pointer';
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', () => {
       if (document.body.contains(overlay)) document.body.removeChild(overlay);
     });
+
+    modalHeader.appendChild(headerTextWrap);
+    modalHeader.appendChild(closeBtn);
+
+    const appList = document.createElement('div');
+    appList.className = 'max-h-64 overflow-y-auto flex flex-col gap-1.5 pr-1 no-scrollbar app-list-container';
+
+    modal.appendChild(modalHeader);
+    modal.appendChild(appList);
 
     for (const app of installedApps) {
       const item = document.createElement('button');
       item.className =
         'w-full p-2.5 rounded-lg flex items-center justify-between text-left bg-surface-container/50 hover:bg-surface-container border border-glass-border transition-colors cursor-pointer group';
-      item.innerHTML = `
-        <span class="text-xs font-semibold text-on-surface group-hover:text-primary truncate">${app.name}</span>
-        <span class="text-[10px] text-primary font-semibold flex items-center gap-1">
-          <span class="material-symbols-outlined text-[12px]">bolt</span> Inject
-        </span>
-      `;
+
+      const appNameSpan = document.createElement('span');
+      appNameSpan.className = 'text-xs font-semibold text-on-surface group-hover:text-primary truncate';
+      appNameSpan.textContent = app.name;
+
+      const injectBadge = document.createElement('span');
+      injectBadge.className = 'text-[10px] text-primary font-semibold flex items-center gap-1 shrink-0';
+      injectBadge.innerHTML = `<span class="material-symbols-outlined text-[12px]">bolt</span> Inject`;
+
+      item.appendChild(appNameSpan);
+      item.appendChild(injectBadge);
 
       item.addEventListener('click', async () => {
         if (document.body.contains(overlay)) document.body.removeChild(overlay);
