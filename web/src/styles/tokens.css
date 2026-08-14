@@ -1,74 +1,144 @@
-/* CSS Custom Properties for Liquid Glass & Auto Dark/Light Theme */
+/* CSS Custom Properties for Matcha Earth & Liquid Glass Design Tokens */
 
 :root,
-html.dark {
-  color-scheme: dark;
-
-  /* Baseline Surfaces */
-  --bg-app: #050505;
-  --bg-surface: #0B0D14;
-  --bg-surface-elevated: #111420;
-  --bg-card: rgba(18, 22, 34, 0.72);
-  --bg-card-hover: rgba(28, 34, 52, 0.85);
-  --bg-card-active: rgba(36, 44, 68, 0.95);
-  --bg-glass-overlay: rgba(5, 5, 5, 0.82);
-
-  /* Borders & Dividers */
-  --border-hairline: rgba(255, 255, 255, 0.08);
-  --border-glass: rgba(255, 255, 255, 0.12);
-  --border-glass-hover: rgba(255, 255, 255, 0.22);
-  --border-focus: #8B5CF6;
-
-  /* Typography */
-  --text-primary: #FFFFFF;
-  --text-secondary: rgba(255, 255, 255, 0.75);
-  --text-muted: rgba(255, 255, 255, 0.45);
-  --text-disabled: rgba(255, 255, 255, 0.25);
-
-  /* Ambient Mesh Lighting */
-  --ambient-orb-purple: rgba(139, 92, 246, 0.18);
-  --ambient-orb-cyan: rgba(6, 182, 212, 0.14);
-  --ambient-orb-emerald: rgba(16, 185, 129, 0.12);
-  --ambient-glow: 0 0 50px rgba(139, 92, 246, 0.25);
-
-  /* Shadows */
-  --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
-  --shadow-dock: 0 20px 50px rgba(0, 0, 0, 0.6);
-  --shadow-inset-sheen: inset 0 1px 1px 0 rgba(255, 255, 255, 0.15);
-}
-
 html.light {
   color-scheme: light;
 
-  /* Baseline Surfaces */
-  --bg-app: #F8FAFC;
-  --bg-surface: #FFFFFF;
-  --bg-surface-elevated: #F1F5F9;
-  --bg-card: rgba(255, 255, 255, 0.88);
-  --bg-card-hover: rgba(248, 250, 252, 0.95);
-  --bg-card-active: #E2E8F0;
-  --bg-glass-overlay: rgba(248, 250, 252, 0.82);
+  /* Material Design & Earth Matcha Tokens */
+  --color-primary: #4a7c59;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #cce8d0;
+  --color-on-primary-container: #06210f;
+  --color-secondary: #526350;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #d5e8d1;
+  --color-on-secondary-container: #111f0f;
+  --color-tertiary: #39656d;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #bcebf4;
+  --color-on-tertiary-container: #001f24;
+  --color-surface: #f8fbf2;
+  --color-on-surface: #191d17;
+  --color-surface-variant: #dee5d9;
+  --color-on-surface-variant: #424940;
+  --color-outline: #72796f;
+  --color-outline-variant: #c2c9bd;
+  --color-background: #f8fbf2;
+  --color-on-background: #191d17;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f2f4ec;
+  --color-surface-container: #ecede7;
+  --color-surface-container-high: #e6e8e2;
+  --color-surface-container-highest: #e0e3dc;
+  --color-surface-bright: #f8fbf2;
+  --color-glass-bg: rgba(255, 255, 255, 0.7);
+  --color-glass-border: rgba(0, 0, 0, 0.08);
+  --color-liquid-pink: #F472B6;
+  --color-liquid-cyan: #22D3EE;
+  --color-liquid-purple: #A855F7;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #410002;
 
-  /* Borders & Dividers */
+  /* Legacy & Semantic Mappings */
+  --bg-app: #f8fbf2;
+  --bg-surface: #f8fbf2;
+  --bg-surface-elevated: #ecede7;
+  --bg-card: rgba(255, 255, 255, 0.75);
+  --bg-card-hover: rgba(255, 255, 255, 0.95);
+  --bg-card-active: #e6e8e2;
+  --bg-glass-overlay: rgba(248, 251, 242, 0.85);
+
   --border-hairline: rgba(0, 0, 0, 0.06);
-  --border-glass: rgba(0, 0, 0, 0.10);
-  --border-glass-hover: rgba(0, 0, 0, 0.20);
-  --border-focus: #7C3AED;
+  --border-glass: rgba(0, 0, 0, 0.08);
+  --border-glass-hover: rgba(0, 0, 0, 0.16);
+  --border-focus: #4a7c59;
 
-  /* Typography */
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #94A3B8;
-  --text-disabled: #CBD5E1;
+  --text-primary: #191d17;
+  --text-secondary: #424940;
+  --text-muted: #72796f;
+  --text-disabled: #c2c9bd;
 
   /* Ambient Mesh Lighting */
-  --ambient-orb-purple: rgba(139, 92, 246, 0.08);
-  --ambient-orb-cyan: rgba(6, 182, 212, 0.06);
-  --ambient-orb-emerald: rgba(16, 185, 129, 0.05);
-  --ambient-glow: 0 0 50px rgba(139, 92, 246, 0.12);
+  --ambient-orb-primary: rgba(74, 124, 89, 0.18);
+  --ambient-orb-secondary: rgba(82, 99, 80, 0.14);
+  --ambient-orb-tertiary: rgba(57, 101, 109, 0.12);
+  --ambient-glow: 0 0 50px rgba(74, 124, 89, 0.2);
 
   /* Shadows */
-  --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.08);
-  --shadow-dock: 0 20px 40px rgba(0, 0, 0, 0.12);
+  --shadow-glass: 0 8px 30px rgba(0, 0, 0, 0.04);
+  --shadow-dock: 0 20px 50px rgba(0, 0, 0, 0.12);
   --shadow-inset-sheen: inset 0 1px 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* Material Design & Earth Forest Obsidian Dark Tokens */
+  --color-primary: #68a679;
+  --color-on-primary: #06210f;
+  --color-primary-container: #1b3022;
+  --color-on-primary-container: #cce8d0;
+  --color-secondary: #a3b8a0;
+  --color-on-secondary: #111f0f;
+  --color-secondary-container: #283726;
+  --color-on-secondary-container: #d5e8d1;
+  --color-tertiary: #52a4b3;
+  --color-on-tertiary: #001f24;
+  --color-tertiary-container: #18383e;
+  --color-on-tertiary-container: #bcebf4;
+  --color-surface: #0e1711;
+  --color-on-surface: #f2f6ee;
+  --color-surface-variant: #223026;
+  --color-on-surface-variant: #c2c9bd;
+  --color-outline: #8a9486;
+  --color-outline-variant: #3a473e;
+  --color-background: #0c140e;
+  --color-on-background: #f2f6ee;
+  --color-surface-container-lowest: #080f0a;
+  --color-surface-container-low: #111d15;
+  --color-surface-container: #16241b;
+  --color-surface-container-high: #1d2e23;
+  --color-surface-container-highest: #263a2d;
+  --color-surface-bright: #1b2d22;
+  --color-glass-bg: rgba(22, 36, 27, 0.72);
+  --color-glass-border: rgba(255, 255, 255, 0.1);
+  --color-liquid-pink: #F472B6;
+  --color-liquid-cyan: #22D3EE;
+  --color-liquid-purple: #A855F7;
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+
+  /* Legacy & Semantic Mappings */
+  --bg-app: #0c140e;
+  --bg-surface: #0e1711;
+  --bg-surface-elevated: #16241b;
+  --bg-card: rgba(22, 36, 27, 0.75);
+  --bg-card-hover: rgba(30, 48, 36, 0.88);
+  --bg-card-active: #263a2d;
+  --bg-glass-overlay: rgba(12, 20, 14, 0.85);
+
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-glass: rgba(255, 255, 255, 0.12);
+  --border-glass-hover: rgba(255, 255, 255, 0.22);
+  --border-focus: #68a679;
+
+  --text-primary: #f2f6ee;
+  --text-secondary: #c2c9bd;
+  --text-muted: #8a9486;
+  --text-disabled: #4e5a50;
+
+  /* Ambient Mesh Lighting */
+  --ambient-orb-primary: rgba(74, 124, 89, 0.25);
+  --ambient-orb-secondary: rgba(57, 101, 109, 0.2);
+  --ambient-orb-tertiary: rgba(34, 211, 238, 0.12);
+  --ambient-glow: 0 0 50px rgba(104, 166, 121, 0.25);
+
+  /* Shadows */
+  --shadow-glass: 0 8px 32px rgba(0, 0, 0, 0.45);
+  --shadow-dock: 0 20px 50px rgba(0, 0, 0, 0.6);
+  --shadow-inset-sheen: inset 0 1px 1px 0 rgba(255, 255, 255, 0.15);
 }

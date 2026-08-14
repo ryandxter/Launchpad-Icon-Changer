@@ -16,16 +16,15 @@ import {
 import { AppCard } from './AppCard';
 import { injectIconApi } from '@/api/injectApi';
 import { showToast } from '@/stores/toastStore';
-import { lucideSvg, Icons } from '@/utils/icons';
 import type { MacApp, AppFilterType } from '@/types/app';
 
 /**
- * AppGrid Component
- * Renders the application explorer grid, search bar, filter tabs, and batch injection controls.
+ * AppGrid Component / Left Column: App Selection
+ * High-performance macOS application explorer with fuzzy search, category filters, and batch injection.
  */
 export class AppGrid {
   private container: HTMLElement | null = null;
-  private gridElement: HTMLElement | null = null;
+  private listElement: HTMLElement | null = null;
   private canvasGetter?: () => HTMLCanvasElement | null;
   private unsubs: Array<() => void> = [];
 
@@ -34,29 +33,29 @@ export class AppGrid {
   }
 
   public render(): HTMLElement {
-    const section = document.createElement('section');
-    section.id = 'app-grid-section';
-    section.className = 'w-full max-w-5xl mx-auto px-4 py-4 flex flex-col gap-5 select-none';
+    const aside = document.createElement('aside');
+    aside.id = 'app-selector-column';
+    aside.className = 'w-[280px] lg:w-[340px] flex flex-col gap-4 h-full shrink-0 select-none';
 
-    // 1. Header Toolbar (Search + Filter Tabs)
-    const toolbar = document.createElement('div');
-    toolbar.className =
-      'p-4 rounded-3xl bg-[var(--bg-card)] backdrop-blur-2xl border border-[var(--border-glass)] shadow-[var(--shadow-glass)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3';
+    const card = document.createElement('div');
+    card.className =
+      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] flex-1 flex flex-col p-4 overflow-hidden';
 
-    // Search Box
+    // 1. Search Box
     const searchWrapper = document.createElement('div');
-    searchWrapper.className = 'relative flex-1 max-w-md flex items-center';
+    searchWrapper.className = 'relative mb-3';
 
     const searchIcon = document.createElement('span');
-    searchIcon.className = 'absolute left-3.5 text-[var(--text-muted)] pointer-events-none flex items-center';
-    searchIcon.innerHTML = lucideSvg(Icons.Search, { size: 14 });
+    searchIcon.className =
+      'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant text-[20px] pointer-events-none';
+    searchIcon.textContent = 'search';
 
     const searchInput = document.createElement('input');
-    searchInput.id = 'search-box';
+    searchInput.id = 'app-search-input';
     searchInput.type = 'text';
-    searchInput.placeholder = 'Search installed apps (⌘K)...';
+    searchInput.placeholder = 'Search applications...';
     searchInput.className =
-      'w-full pl-9 pr-4 py-2.5 rounded-2xl text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:border-purple-500 focus:outline-none text-[var(--text-primary)] transition-spring shadow-inner';
+      'w-full bg-surface-container-lowest border border-glass-border rounded-full py-2 pl-10 pr-4 text-xs text-on-surface focus:outline-none focus:border-primary/50 transition-colors placeholder:text-on-surface-variant/70 shadow-sm';
     searchInput.addEventListener('input', (e) => {
       setAppSearch((e.target as HTMLInputElement).value);
     });
@@ -64,137 +63,129 @@ export class AppGrid {
     searchWrapper.appendChild(searchIcon);
     searchWrapper.appendChild(searchInput);
 
-    // Filter Tabs
+    // 2. Filter Category Pills
     const filterTabs = document.createElement('div');
-    filterTabs.className =
-      'flex items-center gap-1 p-1 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] overflow-x-auto no-scrollbar';
+    filterTabs.className = 'flex gap-1.5 mb-3 overflow-x-auto pb-1 no-scrollbar';
 
-    const filters: Array<{ type: AppFilterType; label: string; icon?: any }> = [
-      { type: 'all', label: 'All Apps' },
-      { type: 'custom', label: 'Custom Icons', icon: Icons.Sparkles },
+    const filters: Array<{ type: AppFilterType; label: string }> = [
+      { type: 'all', label: 'All' },
+      { type: 'custom', label: 'Custom' },
       { type: 'native', label: 'Native' },
-      { type: 'running', label: 'Running', icon: Icons.CheckCircle2 },
+      { type: 'running', label: 'Running' },
     ];
 
     for (const f of filters) {
       const btn = document.createElement('button');
-      btn.className =
-        'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-spring cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
-      btn.innerHTML = `
-        ${f.icon ? lucideSvg(f.icon, { size: 12, className: f.type === 'running' ? 'text-emerald-400' : 'text-purple-400' }) : ''}
-        <span>${f.label}</span>
-      `;
+      btn.className = `px-3 py-1 rounded-full font-semibold text-caption whitespace-nowrap transition-colors shadow-sm cursor-pointer ${
+        f.type === 'all'
+          ? 'bg-primary text-on-primary'
+          : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container border border-glass-border'
+      }`;
+      btn.textContent = f.label;
       btn.setAttribute('data-filter', f.type);
       btn.addEventListener('click', () => setAppFilter(f.type));
       filterTabs.appendChild(btn);
     }
 
-    toolbar.appendChild(searchWrapper);
-    toolbar.appendChild(filterTabs);
+    // 3. Selection Toolbar & Batch Info
+    const selectionBar = document.createElement('div');
+    selectionBar.className =
+      'flex items-center justify-between pb-2 mb-2 border-b border-glass-border text-[11px] text-on-surface-variant';
 
-    // 2. Batch Operations Bar
-    const batchBar = document.createElement('div');
-    batchBar.id = 'batch-toolbar-bar';
-    batchBar.className =
-      'p-3.5 px-5 rounded-2xl bg-[var(--bg-card)] backdrop-blur-xl border border-[var(--border-glass)] shadow-[var(--shadow-glass)] flex flex-wrap items-center justify-between gap-3';
+    const selInfo = document.createElement('span');
+    selInfo.id = 'left-col-selection-badge';
+    selInfo.innerHTML = `Selected: <strong class="text-primary font-bold">0</strong>`;
 
-    const selectionInfo = document.createElement('div');
-    selectionInfo.className = 'flex items-center gap-2 text-xs text-[var(--text-secondary)]';
-    selectionInfo.innerHTML = `
-      <span class="font-medium">Selected: <strong class="text-purple-400 font-bold" id="batch-sel-count">0</strong> apps</span>
+    const selActions = document.createElement('div');
+    selActions.className = 'flex items-center gap-2';
+
+    const selectFilteredBtn = document.createElement('button');
+    selectFilteredBtn.className = 'hover:text-primary transition-colors cursor-pointer text-[10px] font-semibold';
+    selectFilteredBtn.textContent = 'Select All';
+    selectFilteredBtn.addEventListener('click', () => selectAllFiltered());
+
+    const deselectBtn = document.createElement('button');
+    deselectBtn.className = 'hover:text-primary transition-colors cursor-pointer text-[10px]';
+    deselectBtn.textContent = 'Deselect';
+    deselectBtn.addEventListener('click', () => deselectAll());
+
+    selActions.appendChild(selectFilteredBtn);
+    selActions.appendChild(deselectBtn);
+
+    selectionBar.appendChild(selInfo);
+    selectionBar.appendChild(selActions);
+
+    // 4. Batch Operations CTA
+    const batchCtaBtn = document.createElement('button');
+    batchCtaBtn.id = 'btn-batch-inject-cta';
+    batchCtaBtn.className =
+      'w-full py-1.5 px-3 mb-2 rounded-lg bg-primary text-on-primary font-semibold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-40 disabled:pointer-events-none';
+    batchCtaBtn.disabled = true;
+    batchCtaBtn.innerHTML = `
+      <span class="material-symbols-outlined text-[14px]">bolt</span>
+      <span>Inject to Selected (<span id="batch-sel-cta-count">0</span>)</span>
     `;
+    batchCtaBtn.addEventListener('click', () => this.runBatchInject());
 
-    const selectActions = document.createElement('div');
-    selectActions.className = 'flex items-center gap-2.5';
-
-    const btnSelectAll = document.createElement('button');
-    btnSelectAll.className =
-      'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] transition-spring cursor-pointer shadow-sm';
-    btnSelectAll.innerHTML = `
-      ${lucideSvg(Icons.Layers, { size: 13 })}
-      <span>Select Filtered</span>
-    `;
-    btnSelectAll.addEventListener('click', () => selectAllFiltered());
-
-    const btnDeselectAll = document.createElement('button');
-    btnDeselectAll.className =
-      'px-3 py-1.5 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] transition-spring cursor-pointer shadow-sm';
-    btnDeselectAll.textContent = 'Deselect';
-    btnDeselectAll.addEventListener('click', () => deselectAll());
-
-    const btnBatchInject = document.createElement('button');
-    btnBatchInject.id = 'btn-batch-inject-cta';
-    btnBatchInject.className =
-      'btn-primary flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 shadow-md transition-spring cursor-pointer disabled:opacity-30 disabled:pointer-events-none';
-    btnBatchInject.disabled = true;
-    btnBatchInject.innerHTML = `
-      ${lucideSvg(Icons.Zap, { size: 14 })}
-      <span>Inject to Selected (<span id="batch-inject-count">0</span>)</span>
-    `;
-    btnBatchInject.addEventListener('click', () => this.runBatchInject());
-
-    selectActions.appendChild(btnSelectAll);
-    selectActions.appendChild(btnDeselectAll);
-    selectActions.appendChild(btnBatchInject);
-
-    batchBar.appendChild(selectionInfo);
-    batchBar.appendChild(selectActions);
-
-    // 3. Batch Progress Bar Wrapper
+    // 5. Batch Progress Wrapper
     const progressWrapper = document.createElement('div');
     progressWrapper.id = 'batch-progress-container';
-    progressWrapper.className = 'w-full flex flex-col gap-1.5 hidden';
+    progressWrapper.className = 'w-full flex flex-col gap-1 mb-2 hidden';
     progressWrapper.innerHTML = `
-      <div class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-        <span id="batch-status-label" class="font-medium">Injecting custom icons...</span>
-        <span id="batch-fraction-label" class="font-mono text-purple-400">0 / 0</span>
+      <div class="flex items-center justify-between text-[10px] text-on-surface-variant">
+        <span id="batch-status-label" class="truncate font-medium">Injecting custom icons...</span>
+        <span id="batch-fraction-label" class="font-mono text-primary font-bold">0 / 0</span>
       </div>
-      <div class="w-full h-2 rounded-full bg-[var(--bg-surface)] overflow-hidden border border-[var(--border-hairline)]">
-        <div id="batch-progress-fill" class="h-full bg-gradient-to-r from-purple-500 to-cyan-400 rounded-full transition-all duration-300 w-0"></div>
+      <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden border border-glass-border">
+        <div id="batch-progress-fill" class="h-full bg-primary rounded-full transition-all duration-300 w-0"></div>
       </div>
     `;
 
-    // 4. Cards Grid
-    const grid = document.createElement('div');
-    grid.id = 'apps-grid-container';
-    grid.className = 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4';
-    this.gridElement = grid;
+    // 6. Scrollable App List Container
+    const appList = document.createElement('div');
+    appList.id = 'app-list-container';
+    appList.className = 'flex-1 overflow-y-auto pr-1 flex flex-col gap-2 no-scrollbar';
+    this.listElement = appList;
 
-    section.appendChild(toolbar);
-    section.appendChild(batchBar);
-    section.appendChild(progressWrapper);
-    section.appendChild(grid);
+    card.appendChild(searchWrapper);
+    card.appendChild(filterTabs);
+    card.appendChild(selectionBar);
+    card.appendChild(batchCtaBtn);
+    card.appendChild(progressWrapper);
+    card.appendChild(appList);
 
-    this.container = section;
+    aside.appendChild(card);
+    this.container = aside;
 
     // Reactivity subscriptions
     this.unsubs.push(
       $filteredApps.subscribe((apps) => {
-        this.renderAppCards(apps);
+        this.renderAppList(apps);
       }),
 
       $isLoadingApps.subscribe(() => {
-        this.renderAppCards($filteredApps.get());
+        this.renderAppList($filteredApps.get());
       }),
 
       $appFilter.subscribe((filter) => {
         filterTabs.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((b) => {
           if (b.getAttribute('data-filter') === filter) {
             b.className =
-              'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-spring cursor-pointer bg-purple-600 text-white shadow-sm';
+              'px-3 py-1 rounded-full font-semibold text-caption whitespace-nowrap transition-colors shadow-sm cursor-pointer bg-primary text-on-primary';
           } else {
             b.className =
-              'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-spring cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
+              'px-3 py-1 rounded-full font-semibold text-caption whitespace-nowrap transition-colors shadow-sm cursor-pointer bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container border border-glass-border';
           }
         });
       }),
 
       $selectedCount.subscribe((count) => {
-        const countSpan = batchBar.querySelector('#batch-sel-count');
-        const injectCountSpan = batchBar.querySelector('#batch-inject-count');
+        if (selInfo) {
+          selInfo.innerHTML = `Selected: <strong class="text-primary font-bold">${count}</strong>`;
+        }
+        const countSpan = batchCtaBtn.querySelector('#batch-sel-cta-count');
         if (countSpan) countSpan.textContent = String(count);
-        if (injectCountSpan) injectCountSpan.textContent = String(count);
-        btnBatchInject.disabled = count === 0;
+        batchCtaBtn.disabled = count === 0;
       }),
 
       $batchProgress.subscribe((prog) => {
@@ -214,29 +205,29 @@ export class AppGrid {
       })
     );
 
-    return section;
+    return aside;
   }
 
-  private renderAppCards(apps: readonly MacApp[] = []): void {
-    if (!this.gridElement) return;
-    this.gridElement.innerHTML = '';
+  private renderAppList(apps: readonly MacApp[] = []): void {
+    if (!this.listElement) return;
+    this.listElement.innerHTML = '';
 
     if ($isLoadingApps.get()) {
-      this.gridElement.innerHTML = `
-        <div class="col-span-full py-16 flex flex-col items-center justify-center gap-3 text-center">
-          <div class="w-8 h-8 rounded-full border-2 border-purple-500 border-t-transparent animate-spin"></div>
-          <span class="text-xs text-[var(--text-secondary)]">Scanning macOS installed applications...</span>
+      this.listElement.innerHTML = `
+        <div class="py-12 flex flex-col items-center justify-center gap-2 text-center text-on-surface-variant">
+          <div class="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
+          <span class="text-xs">Scanning applications...</span>
         </div>
       `;
       return;
     }
 
     if (!apps || apps.length === 0) {
-      this.gridElement.innerHTML = `
-        <div class="col-span-full py-12 flex flex-col items-center justify-center gap-2 text-center p-8 rounded-3xl bg-[var(--bg-card)] border border-[var(--border-hairline)]">
-          <span class="text-purple-400">${lucideSvg(Icons.Search, { size: 32 })}</span>
-          <span class="text-sm font-semibold text-[var(--text-primary)]">No matching applications</span>
-          <span class="text-xs text-[var(--text-muted)]">Try adjusting your search query or category filter</span>
+      this.listElement.innerHTML = `
+        <div class="py-10 flex flex-col items-center justify-center gap-1.5 text-center p-4 rounded-lg bg-surface-container/50 border border-glass-border">
+          <span class="material-symbols-outlined text-outline-variant text-[28px]">search_off</span>
+          <span class="text-xs font-semibold text-on-surface">No apps found</span>
+          <span class="text-[11px] text-on-surface-variant">Try another search query</span>
         </div>
       `;
       return;
@@ -244,7 +235,7 @@ export class AppGrid {
 
     for (const app of apps) {
       const card = new AppCard(app, this.canvasGetter);
-      this.gridElement.appendChild(card.render());
+      this.listElement.appendChild(card.render());
     }
   }
 

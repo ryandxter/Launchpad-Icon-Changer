@@ -1,167 +1,127 @@
 import { $canvasState } from '@/stores/canvasStore';
-import { computeDockItemScale, drawSuperellipse } from '@/utils/squircleMath';
+import { drawSuperellipse } from '@/utils/squircleMath';
 import { showToast } from '@/stores/toastStore';
-import { lucideSvg, Icons } from '@/utils/icons';
 import type { CanvasState } from '@/types/canvas';
 
 interface MockDockApp {
   id: string;
   name: string;
-  iconNode?: any;
-  gradient?: string;
+  materialIcon?: string;
+  iconColorClass?: string;
   isRunning?: boolean;
   isCustomStudioSlot?: boolean;
 }
 
 /**
  * DockSimulator Component
- * 3D macOS Sequoia glass shelf with parabolic Gaussian hover magnification,
- * running app indicator dots, and real-time active canvas artwork mirroring.
+ * Live macOS Dock Preview in the Right Column with interactive hover physics,
+ * running indicators, and real-time active canvas artwork mirroring.
  */
 export class DockSimulator {
   private container: HTMLElement | null = null;
   private mirrorCanvas: HTMLCanvasElement | null = null;
   private mirrorCtx: CanvasRenderingContext2D | null = null;
   private unsub: (() => void) | null = null;
-  private itemElements: HTMLElement[] = [];
 
   private apps: MockDockApp[] = [
-    { id: 'finder', name: 'Finder', iconNode: Icons.Folder, gradient: 'from-blue-500 to-sky-600', isRunning: true },
-    { id: 'launchpad', name: 'Launchpad', iconNode: Icons.Rocket, gradient: 'from-slate-600 to-zinc-700' },
-    { id: 'safari', name: 'Safari', iconNode: Icons.Compass, gradient: 'from-cyan-500 to-blue-600', isRunning: true },
-    { id: 'messages', name: 'Messages', iconNode: Icons.MessageSquare, gradient: 'from-emerald-500 to-green-600' },
-    { id: 'mail', name: 'Mail', iconNode: Icons.Mail, gradient: 'from-blue-600 to-indigo-600', isRunning: false },
+    { id: 'finder', name: 'Finder', materialIcon: 'folder', iconColorClass: 'text-secondary', isRunning: true },
+    { id: 'safari', name: 'Safari', materialIcon: 'explore', iconColorClass: 'text-secondary', isRunning: true },
+    { id: 'messages', name: 'Messages', materialIcon: 'chat_bubble', iconColorClass: 'text-liquid-pink', isRunning: false },
     { id: 'studio-mirror', name: 'Active Studio Icon', isCustomStudioSlot: true, isRunning: true },
-    { id: 'settings', name: 'System Settings', iconNode: Icons.Settings, gradient: 'from-zinc-600 to-neutral-700' },
-    { id: 'trash', name: 'Trash', iconNode: Icons.Trash2, gradient: 'from-slate-700 to-slate-800' },
+    { id: 'music', name: 'Music', materialIcon: 'music_note', iconColorClass: 'text-primary', isRunning: true },
+    { id: 'terminal', name: 'Terminal', materialIcon: 'terminal', iconColorClass: 'text-tertiary', isRunning: false },
   ];
 
   public render(): HTMLElement {
-    const wrapper = document.createElement('div');
-    wrapper.id = 'dock-simulator-wrapper';
-    wrapper.className =
-      'flex flex-col items-center gap-4 w-full p-6 rounded-3xl bg-[var(--bg-card)] backdrop-blur-2xl border border-[var(--border-glass)] shadow-[var(--shadow-glass)] select-none';
+    const card = document.createElement('div');
+    card.id = 'dock-simulator-panel';
+    card.className =
+      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex-1 flex flex-col min-h-0 justify-between select-none';
 
+    // Header
     const header = document.createElement('div');
-    header.className = 'flex items-center justify-between w-full px-2 border-b border-[var(--border-hairline)] pb-3';
+    header.className = 'flex items-center justify-between';
     header.innerHTML = `
-      <div class="flex items-center gap-2.5">
-        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
-        <span class="text-xs font-bold text-[var(--text-primary)]">3D macOS Dock Preview</span>
-        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/15 text-purple-400 border border-purple-500/20">Sequoia Glass Shelf</span>
-      </div>
-      <span class="text-[11px] text-[var(--text-muted)]">Hover icon to magnify</span>
+      <h3 class="font-body-md font-medium text-on-surface-variant">Live macOS Dock Preview</h3>
+      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-surface-container text-on-surface-variant border border-glass-border">Interactive</span>
     `;
 
-    // 3D Perspective container
-    const perspectiveBox = document.createElement('div');
-    perspectiveBox.className = 'relative flex items-center justify-center w-full py-4 perspective-[1000px]';
+    // Dock Shelf Wrapper
+    const dockContainer = document.createElement('div');
+    dockContainer.className = 'mt-6 flex justify-center pb-2';
 
-    // Glass Dock Shelf
     const shelf = document.createElement('div');
     shelf.id = 'macos-dock-shelf';
     shelf.className =
-      'relative flex items-end gap-3 px-5 py-3 rounded-3xl backdrop-blur-2xl bg-[var(--bg-surface)]/80 border border-[var(--border-glass)] shadow-[var(--shadow-dock)] transition-transform duration-300';
-    shelf.style.transform = 'rotateX(8deg)';
-
-    this.itemElements = [];
+      'bg-surface-container-lowest/70 backdrop-blur-xl border border-glass-border rounded-2xl p-2 flex gap-2 items-end shadow-lg relative z-10';
 
     for (const app of this.apps) {
-      const itemWrapper = document.createElement('div');
-      itemWrapper.className =
-        'dock-item group relative flex flex-col items-center cursor-pointer transition-transform duration-150 origin-bottom will-change-transform';
-      itemWrapper.setAttribute('data-dock-app', app.id);
-      itemWrapper.title = app.name;
-
-      // Tooltip pill
-      const tooltip = document.createElement('div');
-      tooltip.className =
-        'absolute -top-9 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-white bg-black/80 backdrop-blur-md shadow-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30 border border-white/10';
-      tooltip.textContent = app.name;
-      itemWrapper.appendChild(tooltip);
-
-      // Icon Box
-      const iconBox = document.createElement('div');
-      iconBox.className = `w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg overflow-hidden relative border border-white/15 bg-gradient-to-br ${app.gradient || 'from-purple-600 to-indigo-700'}`;
-
       if (app.isCustomStudioSlot) {
-        iconBox.className += ' ring-2 ring-purple-500 ring-offset-2 ring-offset-black';
+        // Active Generated Icon Preview (Slot mirroring canvas)
+        const activeWrapper = document.createElement('div');
+        activeWrapper.className =
+          'w-12 h-12 rounded-[22%] bg-gradient-to-br from-[#4a7c59] to-[#39656d] border border-black/5 flex items-center justify-center -translate-y-1 shadow-md relative cursor-pointer hover:scale-105 transition-transform group overflow-hidden';
+        activeWrapper.title = 'Active Studio Icon';
+
         const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
+        canvas.width = 96;
+        canvas.height = 96;
         canvas.className = 'w-full h-full object-contain';
-        iconBox.appendChild(canvas);
+        activeWrapper.appendChild(canvas);
         this.mirrorCanvas = canvas;
         this.mirrorCtx = canvas.getContext('2d');
-      } else if (app.iconNode) {
-        iconBox.innerHTML = `<span class="text-white drop-shadow-sm">${lucideSvg(app.iconNode, { size: 22, strokeWidth: 2 })}</span>`;
-      }
 
-      itemWrapper.appendChild(iconBox);
+        // Running dot
+        const dot = document.createElement('div');
+        dot.className = 'absolute -bottom-2 left-1/2 -translate-x-1/2 w-1 h-1 bg-on-surface/50 rounded-full';
+        activeWrapper.appendChild(dot);
 
-      // Running Dot Indicator
-      if (app.isRunning) {
-        const dot = document.createElement('span');
-        dot.className = 'w-1 h-1 rounded-full bg-white/80 mt-1 shadow-sm';
-        itemWrapper.appendChild(dot);
-      } else {
-        const spacer = document.createElement('span');
-        spacer.className = 'w-1 h-1 mt-1 opacity-0';
-        itemWrapper.appendChild(spacer);
-      }
-
-      itemWrapper.addEventListener('click', () => {
-        showToast({
-          title: app.name,
-          message: app.isCustomStudioSlot ? 'Active studio icon mirrored from canvas' : 'macOS simulated dock application',
-          type: 'info',
+        activeWrapper.addEventListener('click', () => {
+          showToast({
+            title: 'Active Studio Icon',
+            message: 'Mirrored in real-time from Retina Canvas.',
+            type: 'info',
+          });
         });
-      });
 
-      this.itemElements.push(itemWrapper);
-      shelf.appendChild(itemWrapper);
+        shelf.appendChild(activeWrapper);
+      } else {
+        // Regular Dock App Item
+        const item = document.createElement('div');
+        item.className =
+          'w-10 h-10 rounded-xl bg-surface-container-lowest border border-glass-border flex items-center justify-center hover:-translate-y-2 hover:scale-110 transition-all duration-300 cursor-pointer group relative shadow-sm';
+        item.title = app.name;
+
+        item.innerHTML = `
+          <span class="material-symbols-outlined ${app.iconColorClass || 'text-secondary'} text-[22px]">${app.materialIcon || 'folder'}</span>
+          <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-1 h-1 bg-on-surface/30 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
+        `;
+
+        item.addEventListener('click', () => {
+          showToast({
+            title: app.name,
+            message: 'macOS simulated dock application.',
+            type: 'info',
+          });
+        });
+
+        shelf.appendChild(item);
+      }
     }
 
-    // Parabolic Gaussian Magnification Physics
-    const maxScale = 1.45;
-    const effectRadius = 140; // Pixels
+    dockContainer.appendChild(shelf);
 
-    const onMouseMove = (e: MouseEvent) => {
-      const mouseX = e.clientX;
+    card.appendChild(header);
+    card.appendChild(dockContainer);
 
-      for (let i = 0; i < this.itemElements.length; i++) {
-        const el = this.itemElements[i];
-        if (!el) continue;
-        const itemRect = el.getBoundingClientRect();
-        const itemCenterX = itemRect.left + itemRect.width / 2;
-        const dist = Math.abs(mouseX - itemCenterX);
-
-        const scale = computeDockItemScale(dist, effectRadius, maxScale);
-        el.style.transform = `scale(${scale})`;
-      }
-    };
-
-    const onMouseLeave = () => {
-      for (const el of this.itemElements) {
-        el.style.transform = 'scale(1)';
-      }
-    };
-
-    shelf.addEventListener('mousemove', onMouseMove);
-    shelf.addEventListener('mouseleave', onMouseLeave);
-
-    perspectiveBox.appendChild(shelf);
-    wrapper.appendChild(header);
-    wrapper.appendChild(perspectiveBox);
-
-    this.container = wrapper;
+    this.container = card;
 
     // Reactively draw live squircle to mirror canvas
     this.unsub = $canvasState.subscribe((state) => {
       this.drawMirror(state);
     });
 
-    return wrapper;
+    return card;
   }
 
   private drawMirror(state: CanvasState): void {
@@ -177,7 +137,7 @@ export class DockSimulator {
 
     // Continuous Superellipse Path
     ctx.save();
-    drawSuperellipse(ctx, cx, cy, r, 5);
+    drawSuperellipse(ctx, cx, cy, r, state.squircleCurvature || 4.5);
     ctx.clip();
 
     // Background Fill
@@ -185,14 +145,20 @@ export class DockSimulator {
       ctx.fillStyle = state.solidColor;
       ctx.fillRect(0, 0, w, h);
     } else {
-      const rad = (state.gradientAngle * Math.PI) / 180;
+      const rad = (((state.gradientAngle ?? 135) - 90) * Math.PI) / 180;
       const x1 = cx - Math.cos(rad) * r;
       const y1 = cy - Math.sin(rad) * r;
       const x2 = cx + Math.cos(rad) * r;
       const y2 = cy + Math.sin(rad) * r;
 
       const grad = ctx.createLinearGradient(x1, y1, x2, y2);
-      for (const stop of state.gradientStops) {
+      const stops = state.gradientStops && state.gradientStops.length > 0
+        ? state.gradientStops
+        : [
+            { offset: 0, color: '#4a7c59' },
+            { offset: 1, color: '#39656d' },
+          ];
+      for (const stop of stops) {
         grad.addColorStop(stop.offset, stop.color);
       }
       ctx.fillStyle = grad;
@@ -200,9 +166,10 @@ export class DockSimulator {
     }
 
     // Specular Sheen
-    if (state.sheenIntensity > 0) {
+    const sheen = state.sheenIntensity ?? 0.3;
+    if (sheen > 0) {
       const sheenGrad = ctx.createLinearGradient(0, 0, 0, h / 2);
-      sheenGrad.addColorStop(0, `rgba(255, 255, 255, ${state.sheenIntensity * 0.4})`);
+      sheenGrad.addColorStop(0, `rgba(255, 255, 255, ${sheen * 0.45})`);
       sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = sheenGrad;
       ctx.fillRect(0, 0, w, h / 2);
@@ -211,13 +178,13 @@ export class DockSimulator {
     // Render Vector Icon Glyph if present
     if (state.iconSvgPath) {
       ctx.save();
-      const iconSize = w * state.iconSizeRatio;
+      const iconSize = w * (state.iconSizeRatio || 0.48);
       const offset = (w - iconSize) / 2;
 
       ctx.translate(offset, offset);
       ctx.scale(iconSize / 24, iconSize / 24);
 
-      ctx.strokeStyle = state.iconColor;
+      ctx.strokeStyle = state.iconColor || '#FFFFFF';
       ctx.lineWidth = 2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -226,7 +193,7 @@ export class DockSimulator {
         const path = new Path2D(state.iconSvgPath);
         ctx.stroke(path);
       } catch {
-        // Fallback simple star
+        // Fallback
       }
       ctx.restore();
     }

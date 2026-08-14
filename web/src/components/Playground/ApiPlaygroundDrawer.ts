@@ -5,7 +5,6 @@ import {
   generateSwiftSnippet,
 } from '@/utils/snippetGenerators';
 import { showToast } from '@/stores/toastStore';
-import { lucideSvg, Icons } from '@/utils/icons';
 
 export interface EndpointSpec {
   id: string;
@@ -123,27 +122,27 @@ export class ApiPlaygroundDrawer {
     const drawer = document.createElement('aside');
     drawer.id = 'api-playground-drawer';
     drawer.className =
-      'w-full max-w-xl h-full bg-[var(--bg-glass-strong)] backdrop-blur-2xl border-l border-[var(--border-glass)] shadow-2xl p-6 flex flex-col justify-between gap-5 overflow-y-auto transform translate-x-full transition-transform duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] select-none';
+      'w-full max-w-xl h-full bg-surface-container-lowest/95 backdrop-blur-2xl border-l border-glass-border shadow-2xl p-6 flex flex-col justify-between gap-5 overflow-y-auto transform translate-x-full transition-transform duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] select-none';
 
     // 1. Header
     const header = document.createElement('div');
-    header.className = 'flex items-center justify-between border-b border-[var(--border-hairline)] pb-4';
+    header.className = 'flex items-center justify-between border-b border-glass-border pb-4';
     header.innerHTML = `
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-          ${lucideSvg(Icons.Terminal, { size: 16 })}
+        <div class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary-container">
+          <span class="material-symbols-outlined text-[18px]">terminal</span>
         </div>
         <div>
-          <h2 class="text-xs font-bold text-[var(--text-primary)]">Developer REST API Playground</h2>
-          <p class="text-[11px] text-[var(--text-secondary)]">Test backend endpoints and export code snippets</p>
+          <h2 class="text-xs font-bold text-on-surface">Developer REST API Playground</h2>
+          <p class="text-[11px] text-on-surface-variant">Test backend endpoints and export multi-language snippets</p>
         </div>
       </div>
     `;
 
     const closeBtn = document.createElement('button');
     closeBtn.className =
-      'w-8 h-8 rounded-full flex items-center justify-center bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] transition-spring cursor-pointer';
-    closeBtn.innerHTML = lucideSvg(Icons.X, { size: 14 });
+      'w-8 h-8 rounded-full flex items-center justify-center bg-surface-container text-on-surface-variant hover:text-on-surface border border-glass-border cursor-pointer transition-colors';
+    closeBtn.textContent = '✕';
     closeBtn.addEventListener('click', () => this.close());
     header.appendChild(closeBtn);
 
@@ -153,16 +152,16 @@ export class ApiPlaygroundDrawer {
 
     // Endpoint Selector Dropdown
     const selectWrapper = document.createElement('div');
-    selectWrapper.className = 'flex flex-col gap-1.5';
+    selectWrapper.className = 'flex flex-col gap-1';
 
     const selectLabel = document.createElement('label');
-    selectLabel.className = 'text-xs font-semibold text-[var(--text-primary)]';
+    selectLabel.className = 'text-xs font-semibold text-on-surface';
     selectLabel.textContent = 'Select API Route:';
 
     const select = document.createElement('select');
     select.id = 'playground-endpoint-select';
     select.className =
-      'w-full p-2.5 rounded-xl text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:border-cyan-500 focus:outline-none text-[var(--text-primary)] transition-spring shadow-inner cursor-pointer';
+      'w-full p-2.5 rounded-lg text-xs bg-surface-container-lowest border border-glass-border focus:border-primary focus:outline-none text-on-surface transition-colors shadow-sm cursor-pointer';
 
     for (const ep of ENDPOINT_CATALOG) {
       const opt = document.createElement('option');
@@ -181,7 +180,7 @@ export class ApiPlaygroundDrawer {
     const methodBadge = document.createElement('span');
     methodBadge.id = 'playground-method-badge';
     methodBadge.className =
-      'px-2.5 py-1.5 rounded-xl text-[11px] font-bold tracking-wide text-cyan-300 bg-cyan-500/15 border border-cyan-500/30 shrink-0';
+      'px-2.5 py-1.5 rounded-lg text-[11px] font-bold tracking-wide text-on-primary bg-primary shrink-0 shadow-sm';
     methodBadge.textContent = this.selectedEndpoint.method;
 
     const pathInput = document.createElement('input');
@@ -189,14 +188,14 @@ export class ApiPlaygroundDrawer {
     pathInput.type = 'text';
     pathInput.value = this.selectedEndpoint.path;
     pathInput.className =
-      'flex-1 p-2 rounded-xl text-xs font-mono bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] focus:outline-none focus:border-cyan-500 shadow-inner';
+      'flex-1 p-2 rounded-lg text-xs font-mono bg-surface-container-lowest border border-glass-border text-on-surface focus:outline-none focus:border-primary shadow-sm';
 
     const sendBtn = document.createElement('button');
     sendBtn.id = 'btn-playground-send';
     sendBtn.className =
-      'btn-primary px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 transition-spring cursor-pointer shadow-md flex items-center gap-1.5 shrink-0';
+      'px-4 py-2 rounded-lg text-xs font-bold text-on-primary bg-primary hover:opacity-90 transition-opacity cursor-pointer shadow-sm flex items-center gap-1.5 shrink-0';
     sendBtn.innerHTML = `
-      ${lucideSvg(Icons.Play, { size: 12 })}
+      <span class="material-symbols-outlined text-[14px]">send</span>
       <span>Send</span>
     `;
 
@@ -212,15 +211,15 @@ export class ApiPlaygroundDrawer {
     const bodyLabel = document.createElement('div');
     bodyLabel.className = 'flex items-center justify-between text-xs';
     bodyLabel.innerHTML = `
-      <span class="font-semibold text-[var(--text-primary)]">Request Body (JSON):</span>
-      <span class="text-[10px] text-[var(--text-muted)]">application/json</span>
+      <span class="font-semibold text-on-surface">Request Body (JSON):</span>
+      <span class="text-[10px] text-on-surface-variant font-mono">application/json</span>
     `;
 
     const bodyTextarea = document.createElement('textarea');
     bodyTextarea.id = 'playground-body-textarea';
     bodyTextarea.rows = 4;
     bodyTextarea.className =
-      'w-full p-2.5 rounded-xl text-xs font-mono bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:border-cyan-500 focus:outline-none text-[var(--text-primary)] transition-spring resize-y';
+      'w-full p-2.5 rounded-lg text-xs font-mono bg-surface-container-lowest border border-glass-border focus:border-primary focus:outline-none text-on-surface transition-colors resize-y shadow-sm';
     bodyTextarea.value = this.selectedEndpoint.defaultPayload || '{}';
 
     bodySection.appendChild(bodyLabel);
@@ -233,14 +232,14 @@ export class ApiPlaygroundDrawer {
     const resHeader = document.createElement('div');
     resHeader.className = 'flex items-center justify-between text-xs';
     resHeader.innerHTML = `
-      <span class="font-semibold text-[var(--text-primary)]">Response:</span>
-      <span id="playground-status-pill" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-[var(--bg-card)] text-[var(--text-muted)] border border-[var(--border-hairline)]">Idle</span>
+      <span class="font-semibold text-on-surface">Response:</span>
+      <span id="playground-status-pill" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-surface-container text-on-surface-variant border border-glass-border">Idle</span>
     `;
 
     const resPre = document.createElement('pre');
     resPre.id = 'playground-response-pre';
     resPre.className =
-      'p-3 rounded-xl text-[11px] font-mono bg-[var(--bg-card)] border border-[var(--border-hairline)] text-[var(--text-secondary)] overflow-x-auto max-h-40 no-scrollbar select-text';
+      'p-3 rounded-lg text-[11px] font-mono bg-surface-container border border-glass-border text-on-surface-variant overflow-x-auto max-h-40 no-scrollbar select-text';
     resPre.textContent = '// Click "Send" to execute request';
 
     resSection.appendChild(resHeader);
@@ -248,13 +247,13 @@ export class ApiPlaygroundDrawer {
 
     // Code Snippets Section
     const snippetSection = document.createElement('div');
-    snippetSection.className = 'flex flex-col gap-2 pt-2 border-t border-[var(--border-hairline)]';
+    snippetSection.className = 'flex flex-col gap-2 pt-2 border-t border-glass-border';
 
     const snippetHeader = document.createElement('div');
     snippetHeader.className = 'flex items-center justify-between';
 
     const langTabs = document.createElement('div');
-    langTabs.className = 'flex items-center gap-1 bg-[var(--bg-surface)] p-1 rounded-xl border border-[var(--border-hairline)]';
+    langTabs.className = 'flex items-center gap-1 bg-surface-container p-1 rounded-full border border-glass-border';
 
     const langs: Array<{ id: SnippetLang; label: string }> = [
       { id: 'curl', label: 'cURL' },
@@ -266,7 +265,7 @@ export class ApiPlaygroundDrawer {
     for (const l of langs) {
       const btn = document.createElement('button');
       btn.className =
-        'px-2.5 py-0.5 rounded-lg text-[11px] font-semibold transition-spring cursor-pointer';
+        'px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer text-on-surface-variant';
       btn.textContent = l.label;
       btn.setAttribute('data-lang', l.id);
       btn.addEventListener('click', () => {
@@ -278,9 +277,9 @@ export class ApiPlaygroundDrawer {
 
     const copyBtn = document.createElement('button');
     copyBtn.className =
-      'px-3 py-1 rounded-xl text-xs font-semibold bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-primary)] border border-[var(--border-hairline)] transition-spring cursor-pointer flex items-center gap-1.5';
+      'px-3 py-1 rounded-full text-caption font-semibold bg-surface-container hover:bg-surface-container-high text-on-surface border border-glass-border transition-colors cursor-pointer flex items-center gap-1';
     copyBtn.innerHTML = `
-      ${lucideSvg(Icons.Copy, { size: 12 })}
+      <span class="material-symbols-outlined text-[14px]">content_copy</span>
       <span>Copy</span>
     `;
     copyBtn.addEventListener('click', () => {
@@ -298,7 +297,7 @@ export class ApiPlaygroundDrawer {
     const snippetCode = document.createElement('pre');
     snippetCode.id = 'playground-snippet-code';
     snippetCode.className =
-      'p-3 rounded-xl text-[11px] font-mono bg-[var(--bg-card)] border border-[var(--border-hairline)] text-cyan-300 overflow-x-auto max-h-36 no-scrollbar select-text';
+      'p-3 rounded-lg text-[11px] font-mono bg-surface-container border border-glass-border text-primary overflow-x-auto max-h-36 no-scrollbar select-text';
 
     snippetSection.appendChild(snippetHeader);
     snippetSection.appendChild(snippetCode);
@@ -322,13 +321,9 @@ export class ApiPlaygroundDrawer {
         pathInput.value = found.path;
         methodBadge.textContent = found.method;
         if (found.method === 'POST') {
-          methodBadge.className =
-            'px-2.5 py-1.5 rounded-xl text-[11px] font-bold tracking-wide text-purple-300 bg-purple-500/15 border border-purple-500/30 shrink-0';
           bodySection.classList.remove('hidden');
           bodyTextarea.value = found.defaultPayload || '{}';
         } else {
-          methodBadge.className =
-            'px-2.5 py-1.5 rounded-xl text-[11px] font-bold tracking-wide text-cyan-300 bg-cyan-500/15 border border-cyan-500/30 shrink-0';
           bodySection.classList.add('hidden');
         }
         this.updateSnippetView(snippetCode, langTabs);
@@ -366,8 +361,8 @@ export class ApiPlaygroundDrawer {
         if (statusPill) {
           statusPill.textContent = `${res.status} ${res.statusText} (${duration}ms)`;
           statusPill.className = res.ok
-            ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-            : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/30';
+            ? 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-primary-container text-on-primary-container border border-primary/20'
+            : 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-error-container text-on-error-container border border-error/20';
         }
 
         const data = await res.json();
@@ -378,7 +373,7 @@ export class ApiPlaygroundDrawer {
       } finally {
         sendBtn.disabled = false;
         sendBtn.innerHTML = `
-          ${lucideSvg(Icons.Play, { size: 12 })}
+          <span class="material-symbols-outlined text-[14px]">send</span>
           <span>Send</span>
         `;
       }
@@ -401,10 +396,10 @@ export class ApiPlaygroundDrawer {
     tabsEl.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((btn) => {
       if (btn.getAttribute('data-lang') === this.selectedLang) {
         btn.className =
-          'px-2.5 py-0.5 rounded-lg text-[11px] font-semibold transition-spring cursor-pointer bg-cyan-600 text-white shadow-sm';
+          'px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer bg-primary text-on-primary shadow-sm';
       } else {
         btn.className =
-          'px-2.5 py-0.5 rounded-lg text-[11px] font-semibold transition-spring cursor-pointer text-[var(--text-secondary)] hover:text-[var(--text-primary)]';
+          'px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer text-on-surface-variant hover:text-on-surface';
       }
     });
 

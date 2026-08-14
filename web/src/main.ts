@@ -9,11 +9,11 @@ import { $activeTab } from '@/stores/uiStore';
 import { AmbientBackdrop } from '@/components/Shell/AmbientBackdrop';
 import { AppContainer } from '@/components/Shell/AppContainer';
 import { IslandNav } from '@/components/Navigation/IslandNav';
+import { RightColumn } from '@/components/Shell/RightColumn';
 import { ToastSystem } from '@/components/Feedback/ToastSystem';
 import { StudioWorkspace } from '@/components/Studio/StudioWorkspace';
 import { AppGrid } from '@/components/Explorer/AppGrid';
 import { MacosiconsGallery } from '@/components/Gallery/MacosiconsGallery';
-import { AgyGeneratorDrawer } from '@/components/AI/AgyGeneratorDrawer';
 import { ApiPlaygroundDrawer } from '@/components/Playground/ApiPlaygroundDrawer';
 import { MaintenanceHub } from '@/components/System/MaintenanceHub';
 import { motionEngine } from '@/services/motionEngine';
@@ -21,10 +21,10 @@ import { initAllMagneticElements } from '@/utils/magnetic';
 import { observeStaggeredCards } from '@/utils/scrollObserver';
 
 /**
- * Launchpad Icon Studio - Modern Vite Engine Entry
+ * Launchpad Icon Studio - 3-Column Studio Workbench Entry
  */
 export function initApp(): void {
-  console.log('[Engine] Launchpad Icon Studio v2.0 - Kinetic Glass Engine Initialized');
+  console.log('[Engine] Icon Studio v2.0 - 3-Column Studio Workbench Initialized');
 
   // Hide legacy fallback static container if present
   const legacyApp = document.querySelector('.app-container');
@@ -39,64 +39,68 @@ export function initApp(): void {
   const backdrop = new AmbientBackdrop();
   backdrop.mount(document.body);
 
-  // 3. Mount Detached Floating Island Navigation
-  const islandNav = new IslandNav();
-  islandNav.mount(document.body);
+  // 3. Mount Sticky Top Navigation Bar
+  const topNav = new IslandNav();
+  topNav.mount(document.body);
 
-  // 4. Main Views Container
+  // 4. Main 3-Column Studio Layout Container
   const mainWrapper = document.createElement('main');
   mainWrapper.id = 'main-workspace-container';
-  mainWrapper.className = 'w-full min-h-screen pb-20 pt-2 flex flex-col gap-6';
+  mainWrapper.className =
+    'flex-1 flex flex-row overflow-hidden p-3 md:p-5 gap-3 md:gap-5 max-w-container-max mx-auto w-full h-[calc(100vh-4rem)]';
 
-  // 4a. Studio Canvas Workspace & Dock Simulator
+  // 4a. Center Studio Canvas Workspace (Instantiate first to share canvas getter)
   const workspace = new StudioWorkspace();
   const workspaceEl = workspace.render();
 
-  // 4b. Installed Applications Grid Explorer
-  const appGrid = new AppGrid(() => {
-    return document.querySelector('#squircle-canvas') as HTMLCanvasElement | null;
-  });
+  // 4b. Left Column: Installed Applications Selection & Batch Manager
+  const appGrid = new AppGrid(() => workspace.getCanvas());
   const appGridEl = appGrid.render();
 
-  // 4c. System Maintenance & SQLite Cleaner Hub
-  const maintenance = new MaintenanceHub();
-  const maintenanceEl = maintenance.render();
+  // 4c. Right Column: AGY AI Generator & Live macOS Dock Preview
+  const rightColumn = new RightColumn();
+  const rightColumnEl = rightColumn.render();
 
-  // 4d. macOSIcons Cloud Explorer
+  // 4d. macOSIcons 10,000+ Community Gallery (View for gallery tab)
   const gallery = new MacosiconsGallery();
   const galleryEl = gallery.render();
+  galleryEl.classList.add('hidden');
 
-  mainWrapper.appendChild(workspaceEl);
+  // Append 3 columns to Main Layout
   mainWrapper.appendChild(appGridEl);
-  mainWrapper.appendChild(maintenanceEl);
+  mainWrapper.appendChild(workspaceEl);
+  mainWrapper.appendChild(rightColumnEl);
   mainWrapper.appendChild(galleryEl);
 
   document.body.appendChild(mainWrapper);
 
-  // Reactivity: Switch tabs between Studio Workspace + Grid vs Cloud Gallery
+  // Reactivity: Switch tabs between 3-Column Studio Workbench vs Cloud Gallery
   $activeTab.subscribe((tab) => {
     if (tab === 'studio') {
-      workspaceEl.classList.remove('hidden');
       appGridEl.classList.remove('hidden');
-      maintenanceEl.classList.remove('hidden');
+      workspaceEl.classList.remove('hidden');
+      rightColumnEl.classList.remove('hidden');
       galleryEl.classList.add('hidden');
     } else {
-      workspaceEl.classList.add('hidden');
       appGridEl.classList.add('hidden');
-      maintenanceEl.classList.add('hidden');
+      workspaceEl.classList.add('hidden');
+      rightColumnEl.classList.add('hidden');
       galleryEl.classList.remove('hidden');
     }
   });
 
-  // 5. Mount AGY AI Generator Sliding Drawer Portal
-  const aiDrawer = new AgyGeneratorDrawer();
-  aiDrawer.mount(document.body);
-
-  // 6. Mount Developer REST API Playground Drawer Portal
+  // 5. Mount Developer REST API Playground Drawer Modal
   const playgroundDrawer = new ApiPlaygroundDrawer();
   playgroundDrawer.mount(document.body);
   window.addEventListener('open-api-playground', () => {
     playgroundDrawer.open();
+  });
+
+  // 6. Mount System Diagnostics & Maintenance Hub Modal
+  const maintenanceHub = new MaintenanceHub();
+  maintenanceHub.mount(document.body);
+  window.addEventListener('open-maintenance-hub', () => {
+    maintenanceHub.open();
   });
 
   // 7. Mount Reactive Toast Feedback Portal
@@ -107,16 +111,16 @@ export function initApp(): void {
   const appContainer = new AppContainer();
   appContainer.initGlobalShortcuts();
 
-  // 9. Initialize Lenis Momentum Smooth Scrolling Engine
+  // 9. Initialize Lenis Smooth Scrolling Engine
   motionEngine.init();
 
-  // 10. Initialize Magnetic Hover Physics on CTA buttons
-  initAllMagneticElements(document, '.btn-primary, #nav-theme-toggle, #nav-refresh-dock, #nav-ai-generate, #nav-api-playground');
+  // 10. Initialize Magnetic Hover Physics
+  initAllMagneticElements(document, '.btn-primary, #nav-theme-toggle, #nav-refresh-dock, #btn-generate-ai-cta');
 
-  // 11. Observe and animate staggered cards
+  // 11. Observe staggered card animations
   observeStaggeredCards(document);
 
-  // 12. Start background health telemetry for floating Island navbar
+  // 12. Start background health telemetry
   startHealthMonitoring(3000);
 
   // 13. Kick off application scanning

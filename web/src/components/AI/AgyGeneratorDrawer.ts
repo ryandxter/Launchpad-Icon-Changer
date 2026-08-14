@@ -1,6 +1,5 @@
 import {
   $aiState,
-  closeAIDrawer,
   setAIPrompt,
   setAIStyle,
   setAIGenerating,
@@ -10,103 +9,72 @@ import {
 import { generateAIIconApi } from '@/api/aiApi';
 import { updateCanvasState } from '@/stores/canvasStore';
 import { showToast } from '@/stores/toastStore';
-import { lucideSvg, Icons } from '@/utils/icons';
 
-interface StyleCardOption {
+interface StyleOption {
   id: AIStylePreset;
-  name: string;
-  iconNode: any;
-  desc: string;
+  label: string;
 }
 
-const STYLE_OPTIONS: StyleCardOption[] = [
-  { id: 'saas_glass', name: 'SaaS Glass', iconNode: Icons.Sparkles, desc: 'Liquid translucent frosted glass' },
-  { id: 'clay_3d', name: '3D Clay', iconNode: Icons.Box, desc: 'Tactile soft 3D claymation' },
-  { id: 'minimalist_vector', name: 'Minimalist', iconNode: Icons.Sliders, desc: 'Clean high-contrast vector lines' },
-  { id: 'cyberpunk', name: 'Cyberpunk', iconNode: Icons.Zap, desc: 'Neon lasers & obsidian dark mode' },
-  { id: 'retro_pixel', name: 'Retro Pixel', iconNode: Icons.Cpu, desc: '16-bit geometric arcade aesthetic' },
-  { id: 'neumorphic', name: 'Neumorphic', iconNode: Icons.Circle, desc: 'Soft tactile embossed shadows' },
+const STYLE_OPTIONS: StyleOption[] = [
+  { id: 'saas_glass', label: '3D Glass' },
+  { id: 'minimalist_vector', label: 'Minimal' },
+  { id: 'neumorphic', label: 'Neumorphic' },
+  { id: 'cyberpunk', label: 'Cyberpunk' },
+  { id: 'clay_3d', label: '3D Clay' },
+  { id: 'retro_pixel', label: 'Pixel Art' },
 ];
 
 const PROMPT_SUGGESTIONS = [
-  'cybernetic crystal hourglass with neon glow',
-  'futuristic terminal shell with holographic matrix',
-  'sleek obsidian music player with rainbow laser beam',
-  'minimalist paper plane gliding over purple gradient',
-  'quantum processor with floating geometric cubes',
+  '3D glass terminal icon with neon green accents',
+  'minimalist music player with soft shadows',
+  'futuristic cyber security shield in emerald green',
+  'organic leaf shaped camera lens in matcha glass',
 ];
 
 /**
- * AgyGeneratorDrawer Component
- * Sliding liquid glass drawer for Google Antigravity AI icon synthesis.
+ * AgyGeneratorDrawer / AgyGeneratorCard Component
+ * Renders the AGY AI Generator panel in the Right Column with prompt suggestions, style presets, and live synthesis.
  */
 export class AgyGeneratorDrawer {
   private container: HTMLElement | null = null;
   private unsub: (() => void) | null = null;
 
   public render(): HTMLElement {
-    const backdrop = document.createElement('div');
-    backdrop.id = 'ai-generator-backdrop';
-    backdrop.className =
-      'fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex justify-end transition-opacity duration-300 opacity-0 pointer-events-none';
-
-    const drawer = document.createElement('aside');
-    drawer.id = 'ai-generator-drawer';
-    drawer.className =
-      'w-full max-w-lg h-full bg-[var(--bg-card)] backdrop-blur-2xl border-l border-[var(--border-glass)] shadow-2xl p-6 flex flex-col justify-between gap-6 overflow-y-auto transform translate-x-full transition-transform duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] select-none';
+    const card = document.createElement('div');
+    card.id = 'agy-ai-generator-panel';
+    card.className =
+      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 select-none';
 
     // Header
     const header = document.createElement('div');
-    header.className = 'flex items-center justify-between border-b border-[var(--border-hairline)] pb-4';
+    header.className = 'flex items-center justify-between gap-2 mb-3';
     header.innerHTML = `
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-purple-500/15 border border-purple-500/20 flex items-center justify-center text-purple-400">
-          ${lucideSvg(Icons.Sparkles, { size: 16 })}
-        </div>
-        <div>
-          <h2 class="text-xs font-bold text-[var(--text-primary)]">Google Antigravity AI Generator</h2>
-          <p class="text-[11px] text-[var(--text-secondary)]">Synthesize custom macOS squircle icons with AI</p>
-        </div>
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[20px]">auto_awesome</span>
+        <h3 class="font-display text-[16px] md:text-[18px] font-semibold text-on-surface">AGY AI Generator</h3>
       </div>
+      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary-container text-on-primary-container">v2.5 Pro</span>
     `;
 
-    const closeBtn = document.createElement('button');
-    closeBtn.className =
-      'w-8 h-8 rounded-full flex items-center justify-center bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] transition-spring cursor-pointer';
-    closeBtn.innerHTML = lucideSvg(Icons.X, { size: 14 });
-    closeBtn.addEventListener('click', () => closeAIDrawer());
-    header.appendChild(closeBtn);
-
-    // Body
-    const body = document.createElement('div');
-    body.className = 'flex flex-col gap-5 flex-1';
-
-    // 1. Prompt Input
-    const promptSection = document.createElement('div');
-    promptSection.className = 'flex flex-col gap-2';
-
-    const promptLabel = document.createElement('label');
-    promptLabel.className = 'text-xs font-semibold text-[var(--text-primary)]';
-    promptLabel.textContent = 'Describe Your Icon:';
-
+    // Prompt Textarea
     const textarea = document.createElement('textarea');
     textarea.id = 'ai-prompt-textarea';
     textarea.rows = 3;
     textarea.className =
-      'w-full p-3 rounded-2xl text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:border-purple-500 focus:outline-none text-[var(--text-primary)] transition-spring resize-none shadow-inner';
-    textarea.placeholder = 'e.g. glowing purple quantum processor with floating cubes...';
+      'w-full h-20 bg-surface-container-lowest border border-glass-border rounded-lg p-3 text-xs text-on-surface focus:outline-none focus:border-primary/50 resize-none mb-2 placeholder:text-on-surface-variant/70 shadow-sm';
+    textarea.placeholder = "Describe your icon (e.g. '3D glass terminal icon with neon green accents')";
     textarea.addEventListener('input', (e) => {
       setAIPrompt((e.target as HTMLTextAreaElement).value);
     });
 
-    // Prompt Suggestions
+    // Quick Prompt Suggestion Chips
     const suggestionsWrap = document.createElement('div');
-    suggestionsWrap.className = 'flex flex-wrap gap-1.5 pt-1';
+    suggestionsWrap.className = 'flex items-center gap-1.5 overflow-x-auto pb-1 mb-3 no-scrollbar';
 
     for (const sug of PROMPT_SUGGESTIONS) {
       const chip = document.createElement('button');
       chip.className =
-        'px-2.5 py-1 rounded-xl text-[11px] bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-secondary)] hover:text-purple-400 border border-[var(--border-hairline)] transition-spring cursor-pointer text-left truncate max-w-full';
+        'px-2.5 py-1 rounded-full text-[10px] bg-surface-container-lowest hover:bg-surface-container text-on-surface-variant border border-glass-border whitespace-nowrap transition-colors cursor-pointer';
       chip.textContent = sug;
       chip.addEventListener('click', () => {
         textarea.value = sug;
@@ -115,114 +83,62 @@ export class AgyGeneratorDrawer {
       suggestionsWrap.appendChild(chip);
     }
 
-    promptSection.appendChild(promptLabel);
-    promptSection.appendChild(textarea);
-    promptSection.appendChild(suggestionsWrap);
-
-    // 2. 6 Curated Design Presets
+    // Style Presets
     const styleSection = document.createElement('div');
-    styleSection.className = 'flex flex-col gap-2';
-
-    const styleLabel = document.createElement('label');
-    styleLabel.className = 'text-xs font-semibold text-[var(--text-primary)]';
-    styleLabel.textContent = 'Design Aesthetic Preset:';
-
-    const styleGrid = document.createElement('div');
-    styleGrid.className = 'grid grid-cols-2 gap-2.5';
+    styleSection.className = 'flex flex-wrap gap-1.5 mb-3';
 
     for (const opt of STYLE_OPTIONS) {
-      const card = document.createElement('button');
-      card.setAttribute('data-style-id', opt.id);
-      card.className =
-        'p-2.5 rounded-2xl border text-left flex flex-col gap-1 transition-spring cursor-pointer bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-purple-500/40';
-      card.innerHTML = `
-        <div class="flex items-center gap-1.5">
-          <span class="text-purple-400">${lucideSvg(opt.iconNode, { size: 14 })}</span>
-          <span class="text-xs font-bold text-[var(--text-primary)]">${opt.name}</span>
-        </div>
-        <span class="text-[10px] text-[var(--text-muted)] line-clamp-1">${opt.desc}</span>
-      `;
-      card.addEventListener('click', () => {
+      const btn = document.createElement('button');
+      btn.setAttribute('data-style-id', opt.id);
+      btn.className =
+        'px-2.5 py-1 rounded-full bg-surface-container-lowest border border-glass-border text-on-surface-variant hover:bg-surface-container text-[11px] font-semibold transition-colors shadow-sm cursor-pointer';
+      btn.textContent = opt.label;
+      btn.addEventListener('click', () => {
         setAIStyle(opt.id);
       });
-      styleGrid.appendChild(card);
+      styleSection.appendChild(btn);
     }
 
-    styleSection.appendChild(styleLabel);
-    styleSection.appendChild(styleGrid);
-
-    // 3. Result Preview Area
-    const resultSection = document.createElement('div');
-    resultSection.id = 'ai-result-preview-section';
-    resultSection.className =
-      'p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex flex-col items-center justify-center gap-3 min-h-[160px] text-center';
-    resultSection.innerHTML = `
-      <span class="text-purple-400 opacity-60">${lucideSvg(Icons.Wand2, { size: 28 })}</span>
-      <span class="text-xs text-[var(--text-muted)]">Generated artwork preview will appear here</span>
-    `;
-
-    body.appendChild(promptSection);
-    body.appendChild(styleSection);
-    body.appendChild(resultSection);
-
-    // Footer & Actions
-    const footer = document.createElement('div');
-    footer.className = 'flex flex-col gap-3 pt-4 border-t border-[var(--border-hairline)]';
-
+    // Generate CTA Button
     const generateBtn = document.createElement('button');
     generateBtn.id = 'btn-generate-ai-cta';
     generateBtn.className =
-      'btn-primary w-full py-3 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 shadow-md transition-spring cursor-pointer flex items-center justify-center gap-2';
+      'w-full py-2.5 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-90 transition-opacity flex justify-center items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50';
     generateBtn.innerHTML = `
-      ${lucideSvg(Icons.Sparkles, { size: 14 })}
-      <span>Synthesize with AGY Engine</span>
+      <span class="material-symbols-outlined text-[16px]">bolt</span>
+      <span>Generate Icon</span>
     `;
     generateBtn.addEventListener('click', () => this.handleGenerate());
 
-    footer.appendChild(generateBtn);
+    // Result Preview Section
+    const resultSection = document.createElement('div');
+    resultSection.id = 'ai-result-preview-section';
+    resultSection.className = 'hidden flex-col items-center gap-2 mt-3 pt-3 border-t border-glass-border';
 
-    drawer.appendChild(header);
-    drawer.appendChild(body);
-    drawer.appendChild(footer);
+    card.appendChild(header);
+    card.appendChild(textarea);
+    card.appendChild(suggestionsWrap);
+    card.appendChild(styleSection);
+    card.appendChild(generateBtn);
+    card.appendChild(resultSection);
 
-    backdrop.appendChild(drawer);
-
-    // Click outside to close
-    backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) {
-        closeAIDrawer();
-      }
-    });
-
-    this.container = backdrop;
+    this.container = card;
 
     // Reactivity Subscription
     this.unsub = $aiState.subscribe((state) => {
-      if (state.isOpen) {
-        backdrop.classList.remove('opacity-0', 'pointer-events-none');
-        backdrop.classList.add('opacity-100', 'pointer-events-auto');
-        drawer.classList.remove('translate-x-full');
-        drawer.classList.add('translate-x-0');
-      } else {
-        backdrop.classList.add('opacity-0', 'pointer-events-none');
-        backdrop.classList.remove('opacity-100', 'pointer-events-auto');
-        drawer.classList.add('translate-x-full');
-        drawer.classList.remove('translate-x-0');
-      }
-
       if (textarea.value !== state.prompt) {
         textarea.value = state.prompt;
       }
 
       // Highlight active style
-      styleGrid.querySelectorAll<HTMLElement>('[data-style-id]').forEach((btn) => {
+      styleSection.querySelectorAll<HTMLButtonElement>('[data-style-id]').forEach((btn) => {
         const id = btn.getAttribute('data-style-id');
         if (id === state.style) {
           btn.className =
-            'p-2.5 rounded-2xl border text-left flex flex-col gap-1 transition-spring cursor-pointer bg-purple-500/15 border-purple-500/50 shadow-sm';
+            'px-2.5 py-1 rounded-full bg-primary-container border border-primary/30 text-on-primary-container text-[11px] font-semibold transition-colors shadow-sm cursor-pointer';
         } else {
           btn.className =
-            'p-2.5 rounded-2xl border text-left flex flex-col gap-1 transition-spring cursor-pointer bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-purple-500/40';
+            'px-2.5 py-1 rounded-full bg-surface-container-lowest border border-glass-border text-on-surface-variant hover:bg-surface-container text-[11px] font-semibold transition-colors shadow-sm cursor-pointer';
         }
       });
 
@@ -230,31 +146,33 @@ export class AgyGeneratorDrawer {
       if (state.isGenerating) {
         generateBtn.disabled = true;
         generateBtn.innerHTML = `
-          <div class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"></div>
-          <span>Synthesizing Artwork...</span>
+          <div class="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></div>
+          <span>Synthesizing Icon...</span>
         `;
       } else {
         generateBtn.disabled = false;
         generateBtn.innerHTML = `
-          ${lucideSvg(Icons.Sparkles, { size: 14 })}
-          <span>Synthesize with AGY Engine</span>
+          <span class="material-symbols-outlined text-[16px]">bolt</span>
+          <span>Generate Icon</span>
         `;
       }
 
       // Render Result Preview
       if (state.resultImageUrl || state.resultImageB64) {
+        resultSection.classList.remove('hidden');
+        resultSection.classList.add('flex');
         const imgSource = state.resultImageB64 || state.resultImageUrl || '';
         resultSection.innerHTML = `
-          <div class="w-24 h-24 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-hairline)] overflow-hidden shadow-md flex items-center justify-center p-1">
-            <img src="${imgSource}" alt="AI Result" class="w-full h-full object-contain rounded-xl" />
+          <div class="w-16 h-16 rounded-xl bg-surface-container-lowest border border-glass-border overflow-hidden shadow-md flex items-center justify-center p-1">
+            <img src="${imgSource}" alt="AI Result" class="w-full h-full object-contain rounded-lg" />
           </div>
           <div class="flex items-center gap-2">
-            <button id="btn-load-to-canvas" class="btn-primary flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:from-purple-500 hover:to-indigo-500 transition-spring cursor-pointer shadow-sm">
-              ${lucideSvg(Icons.Paintbrush, { size: 12 })}
-              <span>Load into Studio</span>
+            <button id="btn-load-to-canvas" class="px-2.5 py-1 rounded-md bg-primary text-on-primary text-[10px] font-semibold hover:opacity-90 transition-opacity shadow-sm cursor-pointer flex items-center gap-1">
+              <span class="material-symbols-outlined text-[12px]">palette</span>
+              <span>Load into Canvas</span>
             </button>
-            <a href="${imgSource}" download="agy_icon.png" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-primary)] border border-[var(--border-hairline)] transition-spring cursor-pointer">
-              ${lucideSvg(Icons.Download, { size: 12 })}
+            <a href="${imgSource}" download="agy_icon.png" class="px-2.5 py-1 rounded-md bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container text-[10px] font-medium border border-glass-border transition-colors cursor-pointer flex items-center gap-1">
+              <span class="material-symbols-outlined text-[12px]">download</span>
               <span>Save</span>
             </a>
           </div>
@@ -264,21 +182,23 @@ export class AgyGeneratorDrawer {
         if (loadBtn) {
           loadBtn.addEventListener('click', () => {
             updateCanvasState({
-              solidColor: '#12131C',
+              solidColor: '#19261c',
               bgType: 'solid',
             });
             showToast({
               title: 'Artwork Loaded',
-              message: 'Custom synthesized icon loaded into studio canvas.',
+              message: 'Synthesized icon loaded into studio canvas.',
               type: 'success',
             });
-            closeAIDrawer();
           });
         }
+      } else {
+        resultSection.classList.add('hidden');
+        resultSection.classList.remove('flex');
       }
     });
 
-    return backdrop;
+    return card;
   }
 
   private async handleGenerate(): Promise<void> {
@@ -305,7 +225,7 @@ export class AgyGeneratorDrawer {
 
         showToast({
           title: 'Synthesis Complete',
-          message: 'AI Icon synthesized successfully!',
+          message: 'AI Icon generated successfully!',
           type: 'success',
         });
       } else {
@@ -324,6 +244,16 @@ export class AgyGeneratorDrawer {
       });
     } finally {
       setAIGenerating(false);
+    }
+  }
+
+  public open(): void {
+    // Scroll right column into view if needed
+    const el = document.getElementById('agy-ai-generator-panel');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+      el.classList.add('ring-2', 'ring-primary');
+      setTimeout(() => el.classList.remove('ring-2', 'ring-primary'), 1200);
     }
   }
 

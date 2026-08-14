@@ -2,7 +2,6 @@ import { request } from '@/api/client';
 import { injectIconApi } from '@/api/injectApi';
 import { showToast } from '@/stores/toastStore';
 import { $apps } from '@/stores/appStore';
-import { lucideSvg, Icons } from '@/utils/icons';
 
 export interface CloudIconResult {
   appName?: string;
@@ -31,41 +30,40 @@ export class MacosiconsGallery {
   public render(): HTMLElement {
     const section = document.createElement('section');
     section.id = 'macosicons-gallery-section';
-    section.className = 'w-full max-w-5xl mx-auto px-4 py-4 flex flex-col gap-6 select-none animate-enter-fade-up';
+    section.className = 'w-full h-full flex flex-col gap-4 overflow-y-auto no-scrollbar select-none';
 
-    // 1. Search Header & Suggestions
-    const header = document.createElement('div');
-    header.className =
-      'p-6 rounded-3xl bg-[var(--bg-card)] backdrop-blur-2xl border border-[var(--border-glass)] shadow-[var(--shadow-glass)] flex flex-col gap-4';
+    // 1. Search Header & Suggestions Card
+    const headerCard = document.createElement('div');
+    headerCard.className =
+      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex flex-col gap-4';
 
     const titleRow = document.createElement('div');
-    titleRow.className = 'flex items-center justify-between border-b border-[var(--border-hairline)] pb-3';
+    titleRow.className = 'flex items-center justify-between border-b border-glass-border pb-3';
     titleRow.innerHTML = `
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-          ${lucideSvg(Icons.Globe, { size: 16 })}
-        </div>
+        <span class="material-symbols-outlined text-primary text-[24px]">language</span>
         <div>
-          <h2 class="text-xs font-bold text-[var(--text-primary)]">macosicons.com Cloud Explorer</h2>
-          <p class="text-[11px] text-[var(--text-secondary)]">Search community-crafted Retina squircle icons and inject directly</p>
+          <h2 class="font-display text-lg font-bold text-on-surface">macosicons.com Cloud Gallery</h2>
+          <p class="text-caption text-on-surface-variant">Browse 10,000+ community crafted macOS squircle icons</p>
         </div>
       </div>
-      <span class="px-3 py-1 rounded-full text-[10px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 hidden sm:inline-block">10,000+ Icons</span>
+      <span class="px-3 py-1 rounded-full text-caption font-semibold bg-primary-container text-on-primary-container border border-primary/20 hidden sm:inline-block">10,000+ Icons</span>
     `;
 
-    // Search Input
+    // Search Box
     const searchWrapper = document.createElement('div');
-    searchWrapper.className = 'relative flex items-center w-full';
+    searchWrapper.className = 'relative w-full';
 
     const searchIcon = document.createElement('span');
-    searchIcon.className = 'absolute left-3.5 text-xs text-[var(--text-muted)] flex items-center';
-    searchIcon.innerHTML = lucideSvg(Icons.Search, { size: 14 });
+    searchIcon.className =
+      'material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline-variant text-[20px] pointer-events-none';
+    searchIcon.textContent = 'search';
 
     const input = document.createElement('input');
     input.type = 'text';
-    input.placeholder = 'Search cloud icons (e.g. VS Code, Figma, Slack, Spotify, Safari)...';
+    input.placeholder = 'Search community icons (e.g. VS Code, Figma, Slack, Spotify, Safari)...';
     input.className =
-      'w-full pl-9 pr-4 py-2.5 rounded-2xl text-xs bg-[var(--bg-surface)] border border-[var(--border-hairline)] focus:border-cyan-500 focus:outline-none text-[var(--text-primary)] transition-spring shadow-inner';
+      'w-full bg-surface-container-lowest border border-glass-border rounded-full py-2.5 pl-11 pr-4 text-xs text-on-surface focus:outline-none focus:border-primary/50 transition-colors placeholder:text-on-surface-variant/70 shadow-sm';
 
     input.addEventListener('input', () => {
       if (this.searchDebounceTimer) clearTimeout(this.searchDebounceTimer);
@@ -86,7 +84,7 @@ export class MacosiconsGallery {
     for (const tag of popularTags) {
       const chip = document.createElement('button');
       chip.className =
-        'px-3 py-1.5 rounded-xl text-xs font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-cyan-400 whitespace-nowrap transition-spring cursor-pointer shadow-sm';
+        'px-3 py-1 rounded-full text-caption font-medium bg-surface-container-lowest hover:bg-surface-container border border-glass-border text-on-surface-variant hover:text-primary whitespace-nowrap transition-colors cursor-pointer shadow-sm';
       chip.textContent = tag;
       chip.addEventListener('click', () => {
         if (this.searchInput) {
@@ -97,18 +95,24 @@ export class MacosiconsGallery {
       suggestionsRow.appendChild(chip);
     }
 
-    header.appendChild(titleRow);
-    header.appendChild(searchWrapper);
-    header.appendChild(suggestionsRow);
+    headerCard.appendChild(titleRow);
+    headerCard.appendChild(searchWrapper);
+    headerCard.appendChild(suggestionsRow);
 
-    // 2. Results Grid Container
+    // 2. Results Grid Container Card
+    const gridCard = document.createElement('div');
+    gridCard.className =
+      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex-1 flex flex-col';
+
     const grid = document.createElement('div');
     grid.id = 'gallery-results-grid';
-    grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5';
+    grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5';
     this.resultsGrid = grid;
 
-    section.appendChild(header);
-    section.appendChild(grid);
+    gridCard.appendChild(grid);
+
+    section.appendChild(headerCard);
+    section.appendChild(gridCard);
 
     this.container = section;
 
@@ -125,9 +129,9 @@ export class MacosiconsGallery {
 
     if (this.resultsGrid) {
       this.resultsGrid.innerHTML = `
-        <div class="col-span-full py-16 flex flex-col items-center justify-center gap-3 text-center">
-          <div class="w-8 h-8 rounded-full border-2 border-cyan-500 border-t-transparent animate-spin"></div>
-          <span class="text-xs text-[var(--text-secondary)]">Searching macosicons.com registry...</span>
+        <div class="col-span-full py-16 flex flex-col items-center justify-center gap-3 text-center text-on-surface-variant">
+          <div class="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
+          <span class="text-xs">Searching macosicons.com registry...</span>
         </div>
       `;
     }
@@ -150,10 +154,10 @@ export class MacosiconsGallery {
 
     if (items.length === 0) {
       this.resultsGrid.innerHTML = `
-        <div class="col-span-full py-12 flex flex-col items-center justify-center gap-2 text-center p-8 rounded-3xl bg-[var(--bg-card)] border border-[var(--border-hairline)]">
-          <span class="text-cyan-400">${lucideSvg(Icons.Globe, { size: 32 })}</span>
-          <span class="text-sm font-semibold text-[var(--text-primary)]">No cloud icons found</span>
-          <span class="text-xs text-[var(--text-muted)]">Try searching for a different app name</span>
+        <div class="col-span-full py-12 flex flex-col items-center justify-center gap-2 text-center p-8 rounded-xl bg-surface-container/50 border border-glass-border">
+          <span class="material-symbols-outlined text-outline-variant text-[32px]">travel_explore</span>
+          <span class="text-sm font-semibold text-on-surface">No cloud icons found</span>
+          <span class="text-caption text-on-surface-variant">Try searching for a different app name</span>
         </div>
       `;
       return;
@@ -167,13 +171,13 @@ export class MacosiconsGallery {
 
       const card = document.createElement('div');
       card.className =
-        'gallery-card relative p-3 rounded-2xl bg-[var(--bg-card)] backdrop-blur-xl border border-[var(--border-glass)] hover:border-cyan-500/40 shadow-sm hover:shadow-md transition-spring flex flex-col justify-between gap-2.5 select-none group';
+        'relative p-3 rounded-xl bg-surface-container-lowest/80 backdrop-blur-xl border border-glass-border hover:border-primary/40 shadow-sm transition-all duration-200 flex flex-col justify-between gap-2.5 select-none group';
       card.style.contain = 'paint';
 
       // Icon preview
       const imgBox = document.createElement('div');
       imgBox.className =
-        'w-full aspect-square rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex items-center justify-center p-2 overflow-hidden shadow-inner group-hover:scale-[1.02] transition-transform';
+        'w-full aspect-square rounded-lg bg-surface-container flex items-center justify-center p-2 overflow-hidden shadow-inner group-hover:scale-[1.03] transition-transform';
 
       const img = document.createElement('img');
       img.src = iconUrl;
@@ -182,7 +186,7 @@ export class MacosiconsGallery {
       img.loading = 'lazy';
       img.onerror = () => {
         img.style.display = 'none';
-        imgBox.innerHTML = `<span class="text-[var(--text-muted)]">${lucideSvg(Icons.Box, { size: 24 })}</span>`;
+        imgBox.innerHTML = `<span class="material-symbols-outlined text-secondary text-[24px]">folder</span>`;
       };
 
       imgBox.appendChild(img);
@@ -192,34 +196,34 @@ export class MacosiconsGallery {
       meta.className = 'flex flex-col gap-0.5';
 
       const nameLabel = document.createElement('span');
-      nameLabel.className = 'text-xs font-bold text-[var(--text-primary)] truncate';
+      nameLabel.className = 'text-xs font-bold text-on-surface truncate';
       nameLabel.textContent = name;
 
       const authorLabel = document.createElement('span');
-      authorLabel.className = 'text-[10px] text-[var(--text-muted)] truncate';
-      authorLabel.textContent = `by ${author} • ${downloads} downloads`;
+      authorLabel.className = 'text-[10px] text-on-surface-variant truncate';
+      authorLabel.textContent = `by ${author} • ${downloads} dl`;
 
       meta.appendChild(nameLabel);
       meta.appendChild(authorLabel);
 
       // Actions row
       const actionRow = document.createElement('div');
-      actionRow.className = 'flex items-center gap-1.5 pt-1.5 border-t border-[var(--border-hairline)]';
+      actionRow.className = 'flex items-center gap-1.5 pt-1.5 border-t border-glass-border';
 
       const injectBtn = document.createElement('button');
       injectBtn.className =
-        'btn-primary flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-sm transition-spring cursor-pointer flex items-center justify-center gap-1';
+        'flex-1 py-1.5 px-2 rounded-lg text-caption font-semibold bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer flex items-center justify-center gap-1 shadow-sm';
       injectBtn.innerHTML = `
-        ${lucideSvg(Icons.Zap, { size: 12 })}
+        <span class="material-symbols-outlined text-[14px]">bolt</span>
         <span>Inject</span>
       `;
       injectBtn.addEventListener('click', () => this.showAppPickerModal(name, iconUrl));
 
       const dlBtn = document.createElement('a');
       dlBtn.className =
-        'p-1.5 px-2.5 rounded-xl text-xs font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-card-hover)] text-[var(--text-secondary)] hover:text-cyan-400 border border-[var(--border-hairline)] transition-spring flex items-center justify-center cursor-pointer';
+        'p-1.5 px-2 rounded-lg text-caption font-medium bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-primary border border-glass-border transition-colors flex items-center justify-center cursor-pointer';
       dlBtn.title = 'Download ICNS';
-      dlBtn.innerHTML = lucideSvg(Icons.Download, { size: 12 });
+      dlBtn.innerHTML = `<span class="material-symbols-outlined text-[14px]">download</span>`;
       dlBtn.href = iconUrl;
       dlBtn.target = '_blank';
       dlBtn.rel = 'noopener noreferrer';
@@ -240,20 +244,20 @@ export class MacosiconsGallery {
 
     const overlay = document.createElement('div');
     overlay.className =
-      'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-enter-fade';
+      'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md';
 
     const modal = document.createElement('div');
     modal.className =
-      'max-w-md w-full p-5 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-glass)] shadow-[var(--shadow-glass)] flex flex-col gap-4 animate-enter-scale';
+      'max-w-md w-full p-5 rounded-2xl bg-surface-container-lowest border border-glass-border shadow-2xl flex flex-col gap-4';
 
     modal.innerHTML = `
-      <div class="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+      <div class="flex items-center justify-between border-b border-glass-border pb-3">
         <div>
-          <h3 class="text-sm font-bold text-[var(--text-primary)]">Select Target Application</h3>
-          <p class="text-xs text-[var(--text-secondary)]">Inject "${iconName}" cloud icon to an installed app</p>
+          <h3 class="text-sm font-bold text-on-surface">Select Target Application</h3>
+          <p class="text-caption text-on-surface-variant">Inject "${iconName}" cloud icon to an installed app</p>
         </div>
-        <button class="picker-close-btn w-7 h-7 rounded-full flex items-center justify-center text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-hairline)] cursor-pointer">
-          ${lucideSvg(Icons.X, { size: 12 })}
+        <button class="picker-close-btn w-7 h-7 rounded-full flex items-center justify-center text-xs text-on-surface-variant hover:text-on-surface bg-surface-container border border-glass-border cursor-pointer">
+          ✕
         </button>
       </div>
       <div class="max-h-60 overflow-y-auto flex flex-col gap-1.5 pr-1 no-scrollbar app-list-container">
@@ -270,10 +274,12 @@ export class MacosiconsGallery {
     for (const app of installedApps) {
       const item = document.createElement('button');
       item.className =
-        'w-full p-2 rounded-xl flex items-center justify-between text-left bg-[var(--bg-card)] hover:bg-[var(--bg-card-hover)] border border-[var(--border-hairline)] transition-spring cursor-pointer group';
+        'w-full p-2 rounded-lg flex items-center justify-between text-left bg-surface-container/50 hover:bg-surface-container border border-glass-border transition-colors cursor-pointer group';
       item.innerHTML = `
-        <span class="text-xs font-semibold text-[var(--text-primary)] group-hover:text-cyan-400 truncate">${app.name}</span>
-        <span class="text-[10px] text-cyan-400 font-mono flex items-center gap-1">${lucideSvg(Icons.Zap, { size: 10 })} Inject</span>
+        <span class="text-xs font-semibold text-on-surface group-hover:text-primary truncate">${app.name}</span>
+        <span class="text-[10px] text-primary font-semibold flex items-center gap-1">
+          <span class="material-symbols-outlined text-[12px]">bolt</span> Inject
+        </span>
       `;
 
       item.addEventListener('click', async () => {

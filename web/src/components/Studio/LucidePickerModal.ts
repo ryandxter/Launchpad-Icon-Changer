@@ -1,7 +1,6 @@
 import { $activeModal, closeModal } from '@/stores/uiStore';
 import { setIcon } from '@/stores/canvasStore';
 import { showToast } from '@/stores/toastStore';
-import { lucideSvg, Icons } from '@/utils/icons';
 
 interface LucideIconItem {
   name: string;
@@ -27,12 +26,11 @@ export class LucidePickerModal {
     const overlay = document.createElement('div');
     overlay.id = 'lucide-picker-portal';
     overlay.className =
-      'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xl transition-all duration-300 opacity-0 pointer-events-none';
+      'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md transition-all duration-300 opacity-0 pointer-events-none select-none';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', 'Lucide Vector Icon Palette');
 
-    // Close when clicking overlay backdrop
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
         closeModal();
@@ -41,23 +39,23 @@ export class LucidePickerModal {
 
     const card = document.createElement('div');
     card.className =
-      'max-w-2xl w-full max-h-[85vh] flex flex-col rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-glass)] shadow-[var(--shadow-glass)] overflow-hidden animate-enter-fade-up';
+      'max-w-2xl w-full max-h-[85vh] flex flex-col rounded-2xl bg-surface-container-lowest border border-glass-border shadow-2xl overflow-hidden animate-enter-scale';
 
     // Header
     const header = document.createElement('div');
-    header.className = 'p-5 pb-3 border-b border-[var(--border-hairline)] flex items-center justify-between';
+    header.className = 'p-5 pb-3 border-b border-glass-border flex items-center justify-between';
     header.innerHTML = `
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center text-white text-base font-bold shadow-md">
-          ${lucideSvg(Icons.Paintbrush, { size: 16 })}
+        <div class="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center text-on-primary-container text-base font-bold shadow-sm">
+          <span class="material-symbols-outlined text-[20px]">palette</span>
         </div>
         <div>
-          <h2 class="text-base font-bold text-[var(--text-primary)]">1,500+ Lucide Vector Icons</h2>
-          <p class="text-xs text-[var(--text-secondary)]">Search and select high-precision glyphs for Retina canvas</p>
+          <h2 class="text-sm md:text-base font-bold text-on-surface">1,500+ Lucide Vector Icons</h2>
+          <p class="text-caption text-on-surface-variant">Search and select high-precision glyphs for Retina canvas</p>
         </div>
       </div>
-      <button class="modal-close-btn w-8 h-8 rounded-full flex items-center justify-center text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-[var(--bg-card)] border border-[var(--border-hairline)] transition-spring cursor-pointer" aria-label="Close modal">
-        ${lucideSvg(Icons.X, { size: 14 })}
+      <button class="modal-close-btn w-7 h-7 rounded-full flex items-center justify-center text-xs text-on-surface-variant hover:text-on-surface bg-surface-container border border-glass-border cursor-pointer" aria-label="Close modal">
+        ✕
       </button>
     `;
 
@@ -73,14 +71,15 @@ export class LucidePickerModal {
     searchWrapper.className = 'relative flex items-center';
 
     const searchIcon = document.createElement('span');
-    searchIcon.className = 'absolute left-3.5 text-xs text-[var(--text-muted)] flex items-center';
-    searchIcon.innerHTML = lucideSvg(Icons.Search, { size: 14 });
+    searchIcon.className =
+      'material-symbols-outlined absolute left-3.5 text-[18px] text-outline-variant pointer-events-none flex items-center';
+    searchIcon.textContent = 'search';
 
     const input = document.createElement('input');
     input.type = 'text';
     input.placeholder = 'Search 1,500+ vector icons (e.g. spark, code, shield, apple)...';
     input.className =
-      'w-full pl-9 pr-4 py-2.5 rounded-2xl text-xs bg-[var(--bg-card)] border border-[var(--border-hairline)] focus:border-purple-500 focus:outline-none text-[var(--text-primary)] transition-spring shadow-inner';
+      'w-full pl-10 pr-4 py-2 rounded-full text-xs bg-surface-container border border-glass-border focus:border-primary focus:outline-none text-on-surface transition-colors shadow-inner';
     input.addEventListener('input', () => this.filterAndRender());
 
     this.searchInput = input;
@@ -94,10 +93,10 @@ export class LucidePickerModal {
     const categories = ['all', 'development', 'security', 'media', 'system', 'devices', 'objects', 'shapes'];
     for (const cat of categories) {
       const catBtn = document.createElement('button');
-      catBtn.className = `px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition-spring cursor-pointer ${
+      catBtn.className = `px-3 py-1 rounded-full text-caption font-semibold whitespace-nowrap transition-colors cursor-pointer shadow-sm ${
         cat === 'all'
-          ? 'bg-purple-600 text-white shadow-sm'
-          : 'bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)]'
+          ? 'bg-primary text-on-primary'
+          : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high border border-glass-border'
       }`;
       catBtn.textContent = cat.charAt(0).toUpperCase() + cat.slice(1);
       catBtn.setAttribute('data-category', cat);
@@ -106,10 +105,10 @@ export class LucidePickerModal {
         categoriesSection.querySelectorAll('button').forEach((b) => {
           if (b.getAttribute('data-category') === cat) {
             b.className =
-              'px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition-spring cursor-pointer bg-purple-600 text-white shadow-sm';
+              'px-3 py-1 rounded-full text-caption font-semibold whitespace-nowrap transition-colors cursor-pointer bg-primary text-on-primary shadow-sm';
           } else {
             b.className =
-              'px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition-spring cursor-pointer bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)]';
+              'px-3 py-1 rounded-full text-caption font-semibold whitespace-nowrap transition-colors cursor-pointer bg-surface-container text-on-surface-variant hover:bg-surface-container-high border border-glass-border';
           }
         });
         this.filterAndRender();
@@ -237,14 +236,14 @@ export class LucidePickerModal {
       const icon = filtered[i]!;
       const btn = document.createElement('button');
       btn.className =
-        'flex flex-col items-center justify-center p-2.5 rounded-2xl bg-[var(--bg-card)] hover:bg-purple-600/20 border border-[var(--border-hairline)] hover:border-purple-500/50 transition-spring cursor-pointer group';
+        'flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container hover:bg-primary-container border border-glass-border hover:border-primary/50 transition-colors cursor-pointer group';
       btn.title = icon.name;
 
       btn.innerHTML = `
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[var(--text-secondary)] group-hover:text-purple-400 group-hover:scale-110 transition-transform">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-on-surface-variant group-hover:text-on-primary-container group-hover:scale-110 transition-transform">
           <path d="${icon.svgPath}"></path>
         </svg>
-        <span class="text-[10px] text-[var(--text-muted)] group-hover:text-[var(--text-primary)] truncate max-w-[50px] mt-1.5">${icon.name}</span>
+        <span class="text-[10px] text-on-surface-variant group-hover:text-on-primary-container truncate max-w-[50px] mt-1 font-medium">${icon.name}</span>
       `;
 
       btn.addEventListener('click', () => {
