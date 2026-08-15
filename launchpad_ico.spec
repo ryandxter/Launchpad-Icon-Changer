@@ -6,7 +6,10 @@ from PyInstaller.utils.hooks import collect_data_files
 
 block_cipher = None
 
-BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+try:
+    BASE_DIR = os.path.abspath(SPECPATH)
+except NameError:
+    BASE_DIR = os.path.abspath(os.getcwd())
 
 # Collect certifi CA certificates if available
 datas = []
@@ -93,5 +96,5 @@ coll = COLLECT(
     strip=True,
     upx=False,
     upx_exclude=[],
-    name='dist/python/darwin/mac_icon_studio',
+    name='mac_icon_studio',
 )

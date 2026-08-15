@@ -20,12 +20,14 @@ echo "🔐 Performing inside-out ad-hoc codesigning on: $APP_PATH"
 echo "1. Stripping quarantine and extended attributes..."
 xattr -cr "$APP_PATH"
 
-echo "2. Signing bundled helper binaries and sidecar executables..."
+echo "2. Ensuring execute permissions and signing bundled binaries..."
 if [ -f "$APP_PATH/Contents/Resources/bin/launchpad_helper" ]; then
+    chmod +x "$APP_PATH/Contents/Resources/bin/launchpad_helper"
     codesign --force --options runtime --sign - "$APP_PATH/Contents/Resources/bin/launchpad_helper"
 fi
 
 if [ -f "$APP_PATH/Contents/Resources/python/darwin/mac_icon_studio/mac_icon_studio" ]; then
+    chmod +x "$APP_PATH/Contents/Resources/python/darwin/mac_icon_studio/mac_icon_studio"
     codesign --force --options runtime --entitlements "$ENTITLEMENTS" --sign - "$APP_PATH/Contents/Resources/python/darwin/mac_icon_studio/mac_icon_studio"
 fi
 
