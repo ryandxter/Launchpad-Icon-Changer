@@ -53,15 +53,24 @@ def get_web_directory() -> str:
     """
     Dynamically resolves the frontend web directory.
     1. Frozen PyInstaller mode: returns _MEIPASS/web.
-    2. Compiled mode: returns web/dist if web/dist/index.html exists and is non-empty.
-    3. Fallback mode: returns web/.
+    2. Electron-Vite compiled mode: returns out/renderer if out/renderer/index.html exists.
+    3. Legacy compiled mode: returns web/dist if web/dist/index.html exists.
+    4. Fallback mode: returns src/renderer or web/.
     """
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
         return get_resource_path("web")
 
+    out_renderer_index = os.path.join(BASE_DIR, "out", "renderer", "index.html")
+    if os.path.exists(out_renderer_index) and os.path.getsize(out_renderer_index) > 0:
+        return get_resource_path("out/renderer")
+
     dist_index = os.path.join(BASE_DIR, "web", "dist", "index.html")
     if os.path.exists(dist_index) and os.path.getsize(dist_index) > 0:
         return get_resource_path("web/dist")
+
+    src_renderer_index = os.path.join(BASE_DIR, "src", "renderer", "index.html")
+    if os.path.exists(src_renderer_index) and os.path.getsize(src_renderer_index) > 0:
+        return get_resource_path("src/renderer")
 
     return get_resource_path("web")
 

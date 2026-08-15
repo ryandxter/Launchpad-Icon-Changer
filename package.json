@@ -1,12 +1,16 @@
 {
   "name": "launchpad-icon-studio",
-  "version": "2.0.0",
+  "displayName": "Launchpad Icon Studio",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
+  "main": "./out/main/index.js",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
+    "start": "electron-vite preview",
+    "predev": "run-s clean:dev",
+    "dev": "cross-env NODE_ENV=development electron-vite dev --watch",
+    "compile:app": "electron-vite build",
+    "clean:dev": "rimraf ./node_modules/.dev out",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -18,6 +22,7 @@
     "@nanostores/persistent": "^0.10.2",
     "@phosphor-icons/core": "^2.1.1",
     "canvas-confetti": "^1.9.4",
+    "electron-window-state": "^5.0.3",
     "fuse.js": "^7.1.0",
     "lenis": "^1.1.20",
     "lucide": "^0.475.0",
@@ -27,10 +32,17 @@
     "@tailwindcss/vite": "^4.0.6",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^22.13.4",
+    "cross-env": "^10.1.0",
+    "electron": "^39.2.6",
+    "electron-vite": "^4.0.1",
     "happy-dom": "^17.1.0",
+    "npm-run-all": "^4.1.5",
+    "rimraf": "^6.1.2",
     "tailwindcss": "^4.0.6",
+    "tsx": "^4.21.0",
     "typescript": "^5.7.3",
     "vite": "^6.1.0",
+    "vite-tsconfig-paths": "^5.1.4",
     "vitest": "^3.0.5"
   }
 }

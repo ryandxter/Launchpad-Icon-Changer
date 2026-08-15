@@ -1,0 +1,48 @@
+/* Kinetic Micro-interactions and GPU-Safe Animations */
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes enter-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 8s ease-in-out infinite;
+}
+
+.animate-enter-fade-up {
+  animation: enter-fade-up 0.5s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+.transition-spring {
+  transition: all 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.transition-spring-fast {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
