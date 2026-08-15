@@ -8,6 +8,7 @@ import {
 } from '@/stores/aiStore';
 import { generateAIIconApi } from '@/api/aiApi';
 import { injectIconApi } from '@/api/injectApi';
+import { resolveApiUrl } from '@/api/client';
 import { updateCanvasState } from '@/stores/canvasStore';
 import { showToast } from '@/stores/toastStore';
 import { $apps, $selectedAppPaths, setApps } from '@/stores/appStore';
@@ -164,7 +165,8 @@ export class AgyGeneratorDrawer {
       if (state.resultImageUrl || state.resultImageB64) {
         resultSection.classList.remove('hidden');
         resultSection.classList.add('flex');
-        const imgSource = state.resultImageB64 || state.resultImageUrl || '';
+        const imgSource =
+          state.resultImageB64 || (state.resultImageUrl ? resolveApiUrl(state.resultImageUrl) : '');
 
         const selectedPaths = Array.from($selectedAppPaths.get());
         const installedApps = $apps.get();

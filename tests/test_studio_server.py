@@ -378,3 +378,75 @@ class TestMacosiconsRoute:
         data = json.loads(content.decode("utf-8"))
         assert data["success"] is True
 
+
+class TestBrokenPipeHandling:
+    def test_handle_get_icon_broken_pipe_suppressed(self, tmp_path, monkeypatch):
+        """Verifies that BrokenPipeError raised during icon streaming is suppressed cleanly."""
+        from mac_icon_studio import StudioHandler
+
+        dummy_png = tmp_path / "app_icon.png"
+        dummy_png.write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR...")
+        monkeypatch.setattr("mac_icon_studio.get_app_icon_png_path", lambda p: str(dummy_png))
+
+        class BrokenPipeStream:
+            def write(self, b):
+                raise BrokenPipeError(32, "Broken pipe")
+            def flush(self):
+                pass
+
+        class MockRequest:
+            def makefile(self, *args, **kwargs):
+                return BrokenPipeStream()
+
+        handler = StudioHandler.__new__(StudioHandler)
+        handler.wfile = BrokenPipeStream()
+        handler.headers = {}
+        handler.send_response = lambda *args: None
+        handler.send_header = lambda *args: None
+        handler.end_headers = lambda *args: None
+
+        # Should return without raising BrokenPipeError
+        handler._handle_get_icon({"path": [str(tmp_path / "App.app")]})
+        assert handler.close_connection is True
+
+    def test_send_json_broken_pipe_suppressed(self):
+        """Verifies that BrokenPipeError in _send_json sets close_connection without raising."""
+        from mac_icon_studio import StudioHandler
+
+        class BrokenPipeStream:
+            def write(self, b):
+                raise BrokenPipeError(32, "Broken pipe")
+
+        handler = StudioHandler.__new__(StudioHandler)
+        handler.wfile = BrokenPipeStream()
+        handler.send_response = lambda *args: None
+        handler.send_header = lambda *args: None
+        handler.end_headers = lambda *args: None
+
+        # Should not raise exception
+        handler._send_json({"test": "data"}, status=200)
+        assert handler.close_connection is True
+
+    def test_serve_static_file_broken_pipe_suppressed(self, tmp_path, monkeypatch):
+        """Verifies that BrokenPipeError during static file streaming is suppressed."""
+        from mac_icon_studio import StudioHandler
+
+        test_file = tmp_path / "test.html"
+        test_file.write_text("<html>hello</html>")
+        monkeypatch.setattr("mac_icon_studio.get_web_directory", lambda: str(tmp_path))
+        monkeypatch.setattr("mac_icon_studio.get_resource_path", lambda rel: str(tmp_path))
+
+        class BrokenPipeStream:
+            def write(self, b):
+                raise BrokenPipeError(32, "Broken pipe")
+
+        handler = StudioHandler.__new__(StudioHandler)
+        handler.wfile = BrokenPipeStream()
+        handler.send_response = lambda *args: None
+        handler.send_header = lambda *args: None
+        handler.end_headers = lambda *args: None
+
+        handler._serve_static_file("/test.html")
+        assert handler.close_connection is True
+
+

@@ -27,6 +27,13 @@ export interface SidecarConnection {
 let cachedConnection: SidecarConnection | null = null;
 
 /**
+ * Resets cached sidecar connection state (used for testing).
+ */
+export function _resetCachedConnectionForTest(): void {
+  cachedConnection = null;
+}
+
+/**
  * Resolves active backend connection and bearer token.
  */
 export async function getSidecarConnection(): Promise<SidecarConnection> {

@@ -47,4 +47,22 @@ describe('Snippet Generators', () => {
     expect(swiftPost).toContain('request.httpMethod = "POST"');
     expect(swiftPost).toContain('request.httpBody');
   });
+
+  it('should support dynamic base URL and auth token in snippets', () => {
+    const curl = generateCurlSnippet('GET', '/api/apps', undefined, 'http://127.0.0.1:54321', 'test-token-123');
+    expect(curl).toContain('curl -X GET "http://127.0.0.1:54321/api/apps"');
+    expect(curl).toContain('-H "X-Studio-Token: test-token-123"');
+
+    const js = generateJsSnippet('GET', '/api/apps', undefined, 'http://127.0.0.1:54321', 'test-token-123');
+    expect(js).toContain('http://127.0.0.1:54321/api/apps');
+    expect(js).toContain('"X-Studio-Token": "test-token-123"');
+
+    const py = generatePythonSnippet('GET', '/api/apps', undefined, 'http://127.0.0.1:54321', 'test-token-123');
+    expect(py).toContain('http://127.0.0.1:54321/api/apps');
+    expect(py).toContain('"X-Studio-Token": "test-token-123"');
+
+    const swift = generateSwiftSnippet('GET', '/api/apps', undefined, 'http://127.0.0.1:54321', 'test-token-123');
+    expect(swift).toContain('http://127.0.0.1:54321/api/apps');
+    expect(swift).toContain('request.setValue("test-token-123", forHTTPHeaderField: "X-Studio-Token")');
+  });
 });

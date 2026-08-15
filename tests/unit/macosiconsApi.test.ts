@@ -1,7 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { searchMacosiconsApi } from '@/api/macosiconsApi';
 
 describe('macOSIcons API & Fallback Catalog', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Offline mode'));
+  });
+
   it('should return catalog hits when searching with empty query or fallback', async () => {
     const hits = await searchMacosiconsApi('');
     expect(hits.length).toBeGreaterThan(0);

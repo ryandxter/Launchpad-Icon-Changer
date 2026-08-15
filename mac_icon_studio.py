@@ -23,7 +23,8 @@ import ssl
 import webbrowser
 import argparse
 import threading
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+import socketserver
+from http.server import HTTPServer, ThreadingHTTPServer, SimpleHTTPRequestHandler
 from typing import Any, Dict, Optional
 
 from core.watchdog import start_watchdogs
@@ -104,6 +105,15 @@ def shutdown_application(server=None):
     os._exit(0)
 
 
+class ThreadedHTTPServer(ThreadingHTTPServer):
+    """
+    Multithreaded HTTP Server with daemon threads to prevent slow requests
+    (like AI generation or external API downloads) from blocking asset delivery.
+    """
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 class StudioHandler(SimpleHTTPRequestHandler):
     """
     REST API and static asset web server handler for macOS Launchpad Icon Studio.
@@ -115,6 +125,42 @@ class StudioHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         """Suppress default HTTP logging for cleaner console output."""
         pass
+
+    def handle_one_request(self):
+        """Processes a single HTTP request with graceful broken pipe suppression."""
+        try:
+            super().handle_one_request()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
+        except OSError as e:
+            if e.errno in (32, 54, 104):  # EPIPE, ECONNRESET, ECONNABORTED
+                self.close_connection = True
+            else:
+                raise
+
+    def handle(self):
+        """Wraps handle lifecycle to suppress client disconnect tracebacks."""
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+        except OSError as e:
+            if e.errno in (32, 54, 104):
+                pass
+            else:
+                raise
+
+    def finish(self):
+        """Wraps finish lifecycle to suppress socket flush errors upon client abort."""
+        try:
+            super().finish()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+        except OSError as e:
+            if e.errno in (32, 54, 104):
+                pass
+            else:
+                raise
 
     def _is_authenticated(self, params: Optional[Dict[str, Any]] = None) -> bool:
         """
@@ -156,10 +202,18 @@ class StudioHandler(SimpleHTTPRequestHandler):
         """
         Handles CORS preflight requests from Electron renderer and browser fetch clients.
         """
-        self.send_response(200)
-        self._set_cors_headers()
-        self.send_header("Content-Length", "0")
-        self.end_headers()
+        try:
+            self.send_response(200)
+            self._set_cors_headers()
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
+        except OSError as e:
+            if e.errno in (32, 54, 104):
+                self.close_connection = True
+            else:
+                raise
 
     def _validate_host_header(self) -> bool:
         """
@@ -170,6 +224,17 @@ class StudioHandler(SimpleHTTPRequestHandler):
         return host in ["localhost", "127.0.0.1", "::1", ""]
 
     def do_GET(self):
+        try:
+            self._execute_get()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
+        except OSError as e:
+            if e.errno in (32, 54, 104):
+                self.close_connection = True
+            else:
+                raise
+
+    def _execute_get(self):
         if not self._validate_host_header():
             self._send_json({"error": "Forbidden", "message": "Invalid Host header"}, status=403)
             return
@@ -222,6 +287,17 @@ class StudioHandler(SimpleHTTPRequestHandler):
         self._serve_static_file(parsed_path)
 
     def do_POST(self):
+        try:
+            self._execute_post()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
+        except OSError as e:
+            if e.errno in (32, 54, 104):
+                self.close_connection = True
+            else:
+                raise
+
+    def _execute_post(self):
         if not self._validate_host_header():
             self._send_json({"error": "Forbidden", "message": "Invalid Host header"}, status=403)
             return
@@ -319,14 +395,24 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(content)))
                 self.end_headers()
                 self.wfile.write(content)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                self.close_connection = True
+                return
+            except OSError as e:
+                if e.errno in (32, 54, 104):
+                    self.close_connection = True
+                    return
+                try:
+                    self._send_json({"error": f"Failed to read file: {e}"}, status=500)
+                except Exception:
+                    pass
             except Exception as e:
-                self._send_json({"error": f"Failed to read file: {e}"}, status=500)
+                try:
+                    self._send_json({"error": f"Failed to read file: {e}"}, status=500)
+                except Exception:
+                    pass
         else:
-            self.send_response(404)
-            self.send_header("Content-Type", "application/json")
-            self._set_cors_headers()
-            self.end_headers()
-            self.wfile.write(json.dumps({"error": "File Not Found"}).encode("utf-8"))
+            self._send_json({"error": "File Not Found"}, status=404)
 
     def _handle_get_apps(self):
         apps = scan_all_apps()
@@ -350,18 +436,35 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(content)))
                 self.end_headers()
                 self.wfile.write(content)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                self.close_connection = True
+                return
+            except OSError as e:
+                if e.errno in (32, 54, 104):
+                    self.close_connection = True
+                    return
+                try:
+                    self._send_json({"error": f"Failed to read PNG icon: {e}"}, status=500)
+                except Exception:
+                    pass
             except Exception as e:
-                self._send_json({"error": f"Failed to read PNG icon: {e}"}, status=500)
+                try:
+                    self._send_json({"error": f"Failed to read PNG icon: {e}"}, status=500)
+                except Exception:
+                    pass
         else:
             self._send_json({"error": "Icon not found"}, status=404)
 
     def _handle_get_macosicons_search(self, params: Dict[str, Any]):
         query_list = params.get("query") or params.get("q") or [""]
         query = query_list[0] if isinstance(query_list, list) and query_list else ""
-        if not query:
-            self._send_json([])
-            return
-        results = search_macosicons(query)
+        try:
+            results = search_macosicons(query)
+            if not isinstance(results, list):
+                results = []
+        except Exception as e:
+            print(f"⚠️ Search error for query '{query}': {e}")
+            results = []
         self._send_json(results)
 
     def _handle_post_inject(self, payload):
@@ -522,7 +625,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
     def _handle_post_generate_ai(self, payload):
         prompt = payload.get("prompt", "")
-        preset = payload.get("preset") or payload.get("style", "3D Glassmorphism")
+        raw_preset = payload.get("preset") or payload.get("style", "3D Glassmorphism")
+        preset = AGYIconEngine.normalize_style_preset(raw_preset)
         app_name = payload.get("app_name") or payload.get("appName", "App")
         lucide_icon_name = (
             payload.get("lucide_icon_name")
@@ -709,13 +813,21 @@ class StudioHandler(SimpleHTTPRequestHandler):
         ).start()
 
     def _send_json(self, data: Any, status: int = 200):
-        body = json.dumps(data).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self._set_cors_headers()
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            body = json.dumps(data).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self._set_cors_headers()
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.close_connection = True
+        except OSError as e:
+            if e.errno in (32, 54, 104):
+                self.close_connection = True
+            else:
+                raise
 
     def _get_mime_type(self, path: str) -> str:
         ext = os.path.splitext(path)[1].lower()
@@ -784,7 +896,7 @@ def main():
         start_watchdogs(parent_pid=args.parent_pid)
 
     bind_port = args.port
-    httpd = HTTPServer(("127.0.0.1", bind_port), StudioHandler)
+    httpd = ThreadedHTTPServer(("127.0.0.1", bind_port), StudioHandler)
     actual_port = httpd.server_address[1]
 
     # Emit machine-readable handshake to stdout for Electron supervisor

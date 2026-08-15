@@ -5,6 +5,7 @@ import {
   generateSwiftSnippet,
 } from '@/utils/snippetGenerators';
 import { showToast } from '@/stores/toastStore';
+import { getSidecarConnection } from '@/api/client';
 
 export interface EndpointSpec {
   id: string;
@@ -344,17 +345,25 @@ export class ApiPlaygroundDrawer {
       const startTime = performance.now();
 
       try {
-        const url = pathInput.value;
+        const connection = await getSidecarConnection();
+        const rawPath = pathInput.value;
+        const targetUrl = rawPath.startsWith('http://') || rawPath.startsWith('https://')
+          ? rawPath
+          : `${connection.url}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`;
+
+        const headers: Record<string, string> = {
+          Accept: 'application/json',
+          ...(connection.token ? { 'X-Studio-Token': connection.token } : {}),
+          ...(this.selectedEndpoint.method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
+        };
+
         const options: RequestInit = {
           method: this.selectedEndpoint.method,
-          headers: {
-            Accept: 'application/json',
-            ...(this.selectedEndpoint.method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
-          },
+          headers,
           ...(this.selectedEndpoint.method === 'POST' ? { body: bodyTextarea.value } : {}),
         };
 
-        const res = await fetch(url, options);
+        const res = await fetch(targetUrl, options);
         const duration = Math.round(performance.now() - startTime);
         const statusPill = resSection.querySelector('#playground-status-pill');
 
@@ -407,15 +416,30 @@ export class ApiPlaygroundDrawer {
     const path = this.container?.querySelector<HTMLInputElement>('#playground-path-input')?.value || this.selectedEndpoint.path;
     const body = this.container?.querySelector<HTMLTextAreaElement>('#playground-body-textarea')?.value || '';
 
-    if (this.selectedLang === 'curl') {
-      codeEl.textContent = generateCurlSnippet(method, path, body);
-    } else if (this.selectedLang === 'js') {
-      codeEl.textContent = generateJsSnippet(method, path, body);
-    } else if (this.selectedLang === 'python') {
-      codeEl.textContent = generatePythonSnippet(method, path, body);
-    } else if (this.selectedLang === 'swift') {
-      codeEl.textContent = generateSwiftSnippet(method, path, body);
-    }
+    getSidecarConnection().then((conn) => {
+      const baseUrl = conn.url || 'http://localhost:8999';
+      const token = conn.token || undefined;
+
+      if (this.selectedLang === 'curl') {
+        codeEl.textContent = generateCurlSnippet(method, path, body, baseUrl, token);
+      } else if (this.selectedLang === 'js') {
+        codeEl.textContent = generateJsSnippet(method, path, body, baseUrl, token);
+      } else if (this.selectedLang === 'python') {
+        codeEl.textContent = generatePythonSnippet(method, path, body, baseUrl, token);
+      } else if (this.selectedLang === 'swift') {
+        codeEl.textContent = generateSwiftSnippet(method, path, body, baseUrl, token);
+      }
+    }).catch(() => {
+      if (this.selectedLang === 'curl') {
+        codeEl.textContent = generateCurlSnippet(method, path, body);
+      } else if (this.selectedLang === 'js') {
+        codeEl.textContent = generateJsSnippet(method, path, body);
+      } else if (this.selectedLang === 'python') {
+        codeEl.textContent = generatePythonSnippet(method, path, body);
+      } else if (this.selectedLang === 'swift') {
+        codeEl.textContent = generateSwiftSnippet(method, path, body);
+      }
+    });
   }
 
   public open(): void {

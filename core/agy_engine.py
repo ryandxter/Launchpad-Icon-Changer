@@ -48,6 +48,48 @@ class AGYIconEngine:
         ),
     }
 
+    STYLE_ALIASES: Dict[str, str] = {
+        "saas_glass": "3D Glassmorphism",
+        "3d glass": "3D Glassmorphism",
+        "3d_glass": "3D Glassmorphism",
+        "3d glassmorphism": "3D Glassmorphism",
+        "cyberpunk": "Cyberpunk Neon",
+        "cyberpunk_neon": "Cyberpunk Neon",
+        "cyberpunk neon": "Cyberpunk Neon",
+        "neumorphic": "Neumorphism",
+        "neumorphism": "Neumorphism",
+        "golden_luxury": "Golden Luxury",
+        "golden luxury": "Golden Luxury",
+        "minimalist_vector": "Minimalist Flat",
+        "minimalist_flat": "Minimalist Flat",
+        "minimalist flat": "Minimalist Flat",
+        "minimal": "Minimalist Flat",
+        "synthwave_sunset": "Synthwave Sunset",
+        "synthwave sunset": "Synthwave Sunset",
+        "clay_3d": "3D Glassmorphism",
+        "3d clay": "3D Glassmorphism",
+        "retro_pixel": "Synthwave Sunset",
+        "pixel art": "Synthwave Sunset",
+    }
+
+    @classmethod
+    def normalize_style_preset(
+        cls, style_or_preset: Optional[str], fallback: Optional[str] = "3D Glassmorphism"
+    ) -> Optional[str]:
+        """Normalizes any style preset ID, display name, or alias to canonical preset name."""
+        if not style_or_preset or not style_or_preset.strip():
+            return fallback
+        clean = style_or_preset.strip()
+        if clean in cls.PRESETS:
+            return clean
+        clean_lower = clean.lower().replace("-", "_")
+        if clean_lower in cls.STYLE_ALIASES:
+            return cls.STYLE_ALIASES[clean_lower]
+        for key in cls.PRESETS:
+            if key.lower() == clean.lower():
+                return key
+        return fallback
+
     _LUCIDE_CATALOG: Optional[Dict[str, Any]] = None
 
     @classmethod
@@ -141,7 +183,8 @@ class AGYIconEngine:
         Combines user prompt, optional Lucide icon focal description, and preset description with clean comma separation.
         """
         user_str = user_prompt.strip() if user_prompt else ""
-        preset_desc = cls.PRESETS.get(preset_name, "")
+        norm_preset = cls.normalize_style_preset(preset_name, fallback=None)
+        preset_desc = cls.PRESETS.get(norm_preset, "") if norm_preset else ""
 
         resolved_lucide = lucide_icon_name or cls.match_lucide_icon(user_prompt)
         icon_focal_desc = ""
@@ -164,7 +207,8 @@ class AGYIconEngine:
         """
         try:
             os.makedirs(CACHE_DIR, exist_ok=True)
-            formatted_prompt = cls.format_prompt(prompt, preset_name, lucide_icon_name)
+            norm_preset = cls.normalize_style_preset(preset_name, fallback="3D Glassmorphism") or "3D Glassmorphism"
+            formatted_prompt = cls.format_prompt(prompt, norm_preset, lucide_icon_name)
             prompt_hash = hashlib.md5(formatted_prompt.encode("utf-8")).hexdigest()[:12]
             output_path = os.path.join(CACHE_DIR, f"generated_ai_{prompt_hash}.png")
 
@@ -179,7 +223,7 @@ class AGYIconEngine:
             size = (512, 512)
             img = Image.new("RGBA", size, (0, 0, 0, 0))
 
-            palette = cls._get_preset_palette(preset_name)
+            palette = cls._get_preset_palette(norm_preset)
             rect_coords = [32, 32, 480, 480]
             corner_radius = 96
 
@@ -223,7 +267,7 @@ class AGYIconEngine:
             )
 
             # Draw center glyph / symbol
-            symbol = cls._extract_symbol(prompt, preset_name)
+            symbol = cls._extract_symbol(prompt, norm_preset)
             font_size = 180
             font = None
             is_ascii = symbol.isascii()
@@ -279,7 +323,7 @@ class AGYIconEngine:
         Generates design spec dictionary for Canvas 2D / studio rendering.
         Automatically resolves semantic Lucide icon from natural language prompt if not specified.
         """
-        style = style_preset or preset_name
+        style = cls.normalize_style_preset(style_preset or preset_name)
         palette = cls._get_preset_palette(style)
         resolved_lucide = lucide_icon_name or cls.match_lucide_icon(prompt)
         symbol = cls._extract_symbol(prompt, style)
@@ -307,6 +351,7 @@ class AGYIconEngine:
 
     @classmethod
     def _get_preset_palette(cls, preset_name: str) -> Dict[str, Any]:
+        norm_name = cls.normalize_style_preset(preset_name)
         palettes = {
             "3D Glassmorphism": {
                 "bg1": (30, 27, 75, 230),
@@ -351,7 +396,7 @@ class AGYIconEngine:
                 "shadow": (190, 24, 93, 80),
             },
         }
-        return palettes.get(preset_name, palettes["3D Glassmorphism"])
+        return palettes.get(norm_name, palettes["3D Glassmorphism"])
 
     @classmethod
     def _extract_symbol(cls, prompt: str, preset_name: str) -> str:

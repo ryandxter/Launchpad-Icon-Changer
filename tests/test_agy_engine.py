@@ -137,3 +137,27 @@ class TestAGYIconEngineAssetGeneration:
         assert success2 is True
         assert path1 == path2
         assert os.path.getmtime(path2) == mtime1
+
+
+class TestAGYStyleNormalization:
+    @pytest.mark.parametrize(
+        "input_style,expected_canonical",
+        [
+            ("saas_glass", "3D Glassmorphism"),
+            ("3d glass", "3D Glassmorphism"),
+            ("clay_3d", "3D Glassmorphism"),
+            ("cyberpunk", "Cyberpunk Neon"),
+            ("minimalist_vector", "Minimalist Flat"),
+            ("minimal", "Minimalist Flat"),
+            ("retro_pixel", "Synthwave Sunset"),
+            ("neumorphic", "Neumorphism"),
+            ("golden_luxury", "Golden Luxury"),
+            ("3D Glassmorphism", "3D Glassmorphism"),
+            ("", "3D Glassmorphism"),
+            (None, "3D Glassmorphism"),
+        ],
+    )
+    def test_normalize_style_preset(self, input_style, expected_canonical):
+        """Verifies frontend style preset IDs and aliases normalize to canonical names."""
+        canonical = AGYIconEngine.normalize_style_preset(input_style)
+        assert canonical == expected_canonical

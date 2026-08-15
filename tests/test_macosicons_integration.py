@@ -29,6 +29,9 @@ def test_domain_whitelisting(tmp_path, monkeypatch):
         "https://cdn.macosicons.com/icons/app.icns",
         "https://icns.macosicons.com/icons/app.icns",
         "https://www.macosicons.com/icons/app.png",
+        "https://s3-new.macosicons.com/macosicons/parse/icon.icns",
+        "https://parsefiles.back4app.com/app/icon.icns",
+        "https://raw.githubusercontent.com/user/repo/icon.icns",
     ]
     out_file = str(tmp_path / "test_whitelisting.icns")
 

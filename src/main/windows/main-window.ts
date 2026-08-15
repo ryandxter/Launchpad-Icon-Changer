@@ -1,6 +1,23 @@
 import { app, BrowserWindow, shell } from 'electron';
 import { join } from 'node:path';
+import { existsSync } from 'node:fs';
 import windowStateKeeper from 'electron-window-state';
+
+export function resolvePreloadPath(): string {
+  const candidates = [
+    join(__dirname, '../preload/index.cjs'),
+    join(__dirname, '../preload/index.js'),
+    join(__dirname, '../preload/index.mjs')
+  ];
+
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  return join(__dirname, '../preload/index.cjs');
+}
 
 export class MainWindow {
   private window: BrowserWindow | null = null;
@@ -28,7 +45,7 @@ export class MainWindow {
       backgroundColor: '#00000000',
       transparent: true,
       webPreferences: {
-        preload: join(__dirname, '../preload/index.js'),
+        preload: resolvePreloadPath(),
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,

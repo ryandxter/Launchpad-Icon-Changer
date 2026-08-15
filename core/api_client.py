@@ -23,7 +23,35 @@ ALLOWED_ICON_DOMAINS = {
     "www.macosicons.com",
     "cdn.macosicons.com",
     "icns.macosicons.com",
+    "s3.macosicons.com",
+    "s3-new.macosicons.com",
+    "parsefiles.back4app.com",
+    "raw.githubusercontent.com",
 }
+
+
+def is_trusted_icon_domain(netloc: str) -> bool:
+    """
+    Validates whether domain is trusted for downloading icon assets.
+    Supports official macOSIcons domains, Parse / Back4App S3 asset stores,
+    AWS S3, Cloudflare R2, CloudFront CDN, and GitHub raw content.
+    """
+    if not netloc:
+        return False
+    host = netloc.split(":")[0].lower()
+    if host in ALLOWED_ICON_DOMAINS:
+        return True
+    if host.endswith(".macosicons.com"):
+        return True
+    if host.endswith(".back4app.com") or host.endswith(".back4app.io"):
+        return True
+    if host.endswith(".amazonaws.com") or host.endswith(".cloudfront.net"):
+        return True
+    if host.endswith(".r2.cloudflarestorage.com"):
+        return True
+    if host.endswith(".githubusercontent.com"):
+        return True
+    return False
 
 LOCAL_CACHE_DIR = ICON_CACHE_DIR
 
@@ -54,9 +82,9 @@ def download_icon(url: str, output_path: str) -> bool:
         return False
 
     parsed = urllib.parse.urlparse(url)
-    netloc = parsed.netloc.split(":")[0].lower()
+    netloc = parsed.netloc
 
-    if not (netloc in ALLOWED_ICON_DOMAINS or netloc.endswith(".macosicons.com")):
+    if not is_trusted_icon_domain(netloc):
         print(f"❌ Untrusted domain: {netloc}")
         return False
 
@@ -83,9 +111,10 @@ def download_icon(url: str, output_path: str) -> bool:
     )
 
     MAX_ICON_BYTES = 50 * 1024 * 1024
+    data = None
 
     try:
-        with urllib.request.urlopen(req, context=ctx, timeout=12) as resp:
+        with urllib.request.urlopen(req, context=ctx, timeout=15) as resp:
             if resp.status != 200:
                 print(f"❌ HTTP status {resp.status} downloading icon asset")
                 return False
@@ -97,11 +126,11 @@ def download_icon(url: str, output_path: str) -> bool:
                 print(f"❌ Icon download exceeded 50MB limit: {url}")
                 return False
     except (ssl.SSLError, urllib.error.URLError) as e:
-        if _is_ssl_verify_error(e) and (netloc in ALLOWED_ICON_DOMAINS or netloc.endswith(".macosicons.com")):
+        if _is_ssl_verify_error(e) and is_trusted_icon_domain(netloc):
             print(f"⚠️ SSL certificate verification failed for '{url}': {e}. Retrying with unverified SSL context for trusted domain.")
             try:
                 unverified_ctx = ssl._create_unverified_context()
-                with urllib.request.urlopen(req, context=unverified_ctx, timeout=12) as resp:
+                with urllib.request.urlopen(req, context=unverified_ctx, timeout=15) as resp:
                     if resp.status != 200:
                         print(f"❌ HTTP status {resp.status} downloading icon asset (unverified SSL)")
                         return False
@@ -122,6 +151,9 @@ def download_icon(url: str, output_path: str) -> bool:
         print(f"❌ Error downloading icon: {e}")
         return False
 
+    if not data:
+        return False
+
     # Magic bytes verification (\x89PNG for PNG, icns for ICNS)
     is_png = data.startswith(b"\x89PNG")
     is_icns = data.startswith(b"icns")
@@ -131,15 +163,21 @@ def download_icon(url: str, output_path: str) -> bool:
         return False
 
     # Save to local disk cache
-    with open(cached_file, "wb") as f:
-        f.write(data)
+    try:
+        with open(cached_file, "wb") as f:
+            f.write(data)
+    except Exception as e:
+        print(f"⚠️ Failed to write to local disk cache: {e}")
 
     # Save to output_path
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-    with open(output_path, "wb") as f:
-        f.write(data)
-
-    return True
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        with open(output_path, "wb") as f:
+            f.write(data)
+        return True
+    except Exception as e:
+        print(f"❌ Failed to write icon file: {e}")
+        return False
 
 
 def clean_app_query_name(app_name: str) -> str:
@@ -158,7 +196,8 @@ def search_macosicons(query_str: str) -> List[Dict[str, Any]]:
     Validates response status == 200 and returns list of hit dictionaries.
     Falls back to unverified SSL context if certificate verification fails.
     """
-    payload = json.dumps({"query": query_str}).encode("utf-8")
+    clean_query = query_str.strip() if query_str else ""
+    payload = json.dumps({"query": clean_query}).encode("utf-8")
     headers = {
         "Content-Type": "application/json",
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
@@ -175,7 +214,7 @@ def search_macosicons(query_str: str) -> List[Dict[str, Any]]:
 
     try:
         ctx = get_secure_ssl_context()
-        with urllib.request.urlopen(req, context=ctx, timeout=8) as resp:
+        with urllib.request.urlopen(req, context=ctx, timeout=10) as resp:
             if resp.status == 200:
                 data = json.loads(resp.read().decode("utf-8"))
                 if isinstance(data, dict):
@@ -185,12 +224,12 @@ def search_macosicons(query_str: str) -> List[Dict[str, Any]]:
             return []
     except (ssl.SSLError, urllib.error.URLError) as e:
         parsed_api = urllib.parse.urlparse(API_SEARCH_URL)
-        api_netloc = parsed_api.netloc.split(":")[0].lower()
-        if _is_ssl_verify_error(e) and (api_netloc in ALLOWED_ICON_DOMAINS or api_netloc.endswith(".macosicons.com")):
+        api_netloc = parsed_api.netloc
+        if _is_ssl_verify_error(e) and is_trusted_icon_domain(api_netloc):
             print(f"⚠️ SSL certificate verification failed for macOSIcons API ('{query_str}'): {e}. Retrying with unverified SSL context.")
             try:
                 unverified_ctx = ssl._create_unverified_context()
-                with urllib.request.urlopen(req, context=unverified_ctx, timeout=8) as resp:
+                with urllib.request.urlopen(req, context=unverified_ctx, timeout=10) as resp:
                     if resp.status == 200:
                         data = json.loads(resp.read().decode("utf-8"))
                         if isinstance(data, dict):
@@ -227,14 +266,23 @@ def fetch_best_icon_url(app_name: str) -> Tuple[Optional[str], Optional[str]]:
 
     if hits:
         for selected in hits:
-            url = (
-                selected.get("icnsUrl")
-                or selected.get("iOSUrl")
-                or selected.get("lowResPngUrl")
-            )
-            if url:
+            # Check for working URLs, preferring s3 / cdn over deprecated hostnames
+            urls = [
+                selected.get("icnsUrl"),
+                selected.get("iOSUrl"),
+                selected.get("lowResPngUrl"),
+            ]
+            valid_urls = [u for u in urls if u and isinstance(u, str)]
+            if valid_urls:
+                # If the primary ICNS URL is on back4app, check if iOSUrl is on s3-new
+                chosen_url = valid_urls[0]
+                if "back4app" in chosen_url:
+                    for alt in valid_urls[1:]:
+                        if "s3-new" in alt or "macosicons.com" in alt:
+                            chosen_url = alt
+                            break
                 matched_title = selected.get("appName") or selected.get("title") or clean_name
-                return url, matched_title
+                return chosen_url, matched_title
 
     return None, None
 
@@ -245,31 +293,54 @@ def download_and_inject_from_api(
     """
     Downloads binary icon asset securely using download_icon(),
     saves to /tmp/dl_icon_<hash><ext>, calls set_app_icon(),
-    and optionally calls refresh_mac_cache().
+    and optionally calls refresh_mac_cache(). Falls back across all available asset URLs.
     """
     if do_refresh is not None:
         refresh = do_refresh
-    icon_url, matched_title = fetch_best_icon_url(app_name)
-    if not icon_url:
+
+    clean_name = clean_app_query_name(app_name)
+    if not clean_name:
+        clean_name = app_name.strip()
+
+    hits = search_macosicons(clean_name)
+    if not hits and " " in clean_name:
+        first_word = clean_name.split()[0]
+        hits = search_macosicons(first_word)
+
+    if not hits:
         print(f"❌ No icon found for '{app_name}'.")
         return False
 
-    ext = ".icns" if ".icns" in icon_url.lower() else ".png"
     path_hash = hashlib.md5(app_path.encode("utf-8")).hexdigest()[:8]
-    temp_download_path = f"/tmp/dl_icon_{path_hash}{ext}"
 
-    if not download_icon(icon_url, temp_download_path):
-        print(f"❌ Failed to download icon for '{app_name}'.")
-        return False
+    for selected in hits:
+        candidate_urls = []
+        icns_u = selected.get("icnsUrl")
+        ios_u = selected.get("iOSUrl")
+        low_res_u = selected.get("lowResPngUrl")
 
-    ok = set_app_icon(app_path, temp_download_path)
-    if ok:
-        display_title = matched_title or app_name
-        print(f"  ✅ Icon '{display_title}' injected into {app_name}")
-        if refresh:
-            refresh_mac_cache()
-        return True
-    else:
-        print(f"  ❌ Failed to inject icon for {app_name}.")
-        return False
+        if icns_u:
+            candidate_urls.append(icns_u)
+        if ios_u and ios_u not in candidate_urls:
+            candidate_urls.append(ios_u)
+        if low_res_u and low_res_u not in candidate_urls:
+            candidate_urls.append(low_res_u)
+
+        matched_title = selected.get("appName") or selected.get("title") or clean_name
+
+        for url in candidate_urls:
+            ext = ".icns" if ".icns" in url.lower() else ".png"
+            temp_download_path = f"/tmp/dl_icon_{path_hash}{ext}"
+
+            if download_icon(url, temp_download_path):
+                ok = set_app_icon(app_path, temp_download_path)
+                if ok:
+                    display_title = matched_title or app_name
+                    print(f"  ✅ Icon '{display_title}' injected into {app_name}")
+                    if refresh:
+                        refresh_mac_cache()
+                    return True
+
+    print(f"  ❌ Failed to inject icon for {app_name}.")
+    return False
 

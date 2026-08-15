@@ -24,6 +24,10 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve('src/preload/index.ts')
+        },
+        output: {
+          format: 'cjs',
+          entryFileNames: '[name].cjs'
         }
       }
     }
@@ -35,8 +39,16 @@ export default defineConfig({
       port: 5173,
       proxy: {
         '/api': {
-          target: 'http://127.0.0.1:8999',
-          changeOrigin: true
+          target: process.env.VITE_API_BASE_URL || 'http://127.0.0.1:8999',
+          changeOrigin: true,
+          configure: (proxy) => {
+            proxy.on('error', (_err, _req, res) => {
+              if ('writeHead' in res && typeof res.writeHead === 'function' && !res.headersSent) {
+                res.writeHead(503, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: 'Backend sidecar unreachable or offline', code: 'ECONNREFUSED' }));
+              }
+            });
+          }
         }
       }
     },
