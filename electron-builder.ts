@@ -31,6 +31,7 @@ const config: Configuration = {
   ],
 
   mac: {
+    icon: 'build/icon.icns',
     category: 'public.app-category.developer-tools',
     target: [
       {
@@ -62,6 +63,7 @@ const config: Configuration = {
   },
 
   dmg: {
+    icon: 'build/icon.icns',
     title: 'Launchpad Icon Studio Installer',
     format: 'UDBZ',
     iconSize: 96,
