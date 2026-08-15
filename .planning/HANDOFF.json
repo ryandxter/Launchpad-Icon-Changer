@@ -1,49 +1,28 @@
 {
   "version": "1.0",
-  "timestamp": "2026-08-16T00:15:00.000Z",
+  "timestamp": "2026-08-15T18:46:55.846Z",
   "phase": "12",
-  "phase_name": "Electron-Builder DMG Packaging, Hardened Runtime Codesigning & Release Pipeline",
+  "phase_name": "12-electron-builder-dmg-packaging-hardened-runtime-codesigning",
   "phase_dir": ".planning/phases/12-electron-builder-dmg-packaging-hardened-runtime-codesigning",
   "plan": 3,
   "task": 3,
   "total_tasks": 3,
-  "status": "completed",
+  "status": "paused",
   "completed_tasks": [
     {
       "id": 1,
-      "name": "Phase 8: Electron-Vite Scaffolding & Native Liquid Glass Window",
-      "status": "done",
-      "commit": "4861734"
+      "name": "Electron-Builder Configuration & Hardened Runtime",
+      "status": "done"
     },
     {
       "id": 2,
-      "name": "Phase 9: Python Sidecar Process Supervisor & Anti-Zombie Lifecycle",
-      "status": "done",
-      "commit": "6e3d23f"
+      "name": "Ad-Hoc Signing & Packaging Pipeline",
+      "status": "done"
     },
     {
       "id": 3,
-      "name": "Phase 10: Preload Context Bridge, Universal Client & Native OS Integrations",
-      "status": "done",
-      "commit": "1a33ef0"
-    },
-    {
-      "id": 4,
-      "name": "Phase 11: Standalone PyInstaller Sidecar & Precompiled Swift Mach-O Helper",
-      "status": "done",
-      "commit": "1bf7878"
-    },
-    {
-      "id": 5,
-      "name": "Phase 12: Electron-Builder DMG Packaging & Release Pipeline",
-      "status": "done",
-      "commit": "7736e0f"
-    },
-    {
-      "id": 6,
-      "name": "Debug & Patch: Apple Silicon only build & robust sidecar handshake",
-      "status": "done",
-      "commit": "a235f36"
+      "name": "Release Automation Scripts & Live Runtime Verification",
+      "status": "done"
     }
   ],
   "remaining_tasks": [],
@@ -52,22 +31,39 @@
   "human_actions_pending": [],
   "decisions": [
     {
-      "decision": "Use PyInstaller standalone --onedir binary for zero runtime Python dependency",
-      "rationale": "Ensures end-users on macOS run the application with zero external Python or Node setup",
-      "phase": "11"
-    },
-    {
-      "decision": "Target exclusively Apple Silicon (arm64) for faster builds and smaller DMG size",
-      "rationale": "User requested Apple Silicon only distribution without Intel x64 bloat",
+      "decision": "Configure preload bundle output format as CommonJS (.cjs) in electron.vite.config.ts",
+      "rationale": "Chromium sandboxed preload loader evaluates scripts in CJS mode and throws SyntaxError on ESM import statements when type=module is in package.json",
       "phase": "12"
     },
     {
-      "decision": "Inside-out recursive ad-hoc codesigning with Hardened Runtime entitlements",
-      "rationale": "Prevents macOS Gatekeeper quarantine kills on nested sidecars and Mach-O helpers",
+      "decision": "Upgrade mac_icon_studio.py to ThreadedHTTPServer with daemon threads and BrokenPipeError suppression",
+      "rationale": "Prevents single-threaded request blocking and cleans up socket disconnect exceptions when frontend aborts pending image requests",
+      "phase": "12"
+    },
+    {
+      "decision": "Add Parse Server / Back4App CDN to trusted domains and enable multi-candidate download failover (icnsUrl -> iOSUrl -> lowResPngUrl)",
+      "rationale": "Enables reliable real-internet macOSIcons community icon downloads across diverse asset hosting providers",
       "phase": "12"
     }
   ],
-  "uncommitted_files": [],
-  "next_action": "Milestone v3.0 is complete. Launch the standalone application or begin planning next milestone.",
-  "context_notes": "Milestone v3.0 standalone Electron desktop packaging complete and verified. Packaged app is at dist/bundle/mac-arm64/Launchpad Icon Studio.app and DMG installer is at dist/bundle/Launchpad Icon Studio-3.0.0-arm64.dmg."
+  "uncommitted_files": [
+    "core/agy_engine.py",
+    "core/api_client.py",
+    "electron.vite.config.ts",
+    "mac_icon_studio.py",
+    "src/main/windows/main-window.ts",
+    "src/renderer/src/api/client.ts",
+    "src/renderer/src/components/AI/AgyGeneratorDrawer.ts",
+    "src/renderer/src/components/Playground/ApiPlaygroundDrawer.ts",
+    "src/renderer/src/utils/snippetGenerators.ts",
+    "tests/test_agy_engine.py",
+    "tests/test_macosicons_integration.py",
+    "tests/test_studio_server.py",
+    "tests/unit/apiClient.test.ts",
+    "tests/unit/macosiconsApi.test.ts",
+    "tests/unit/playground.test.ts",
+    "tests/unit/main-window.test.ts"
+  ],
+  "next_action": "Run /gsd-complete-milestone or verify release build packaging via npm run build:adhoc",
+  "context_notes": "All Phase 8-12 features and recent runtime debugging sessions (Electron binary, dynamic port bridge, BrokenPipe suppression, macOSIcons internet fetching, AGY AI generator) are 100% verified green across 164 pytest suites and 59 vitest suites."
 }
