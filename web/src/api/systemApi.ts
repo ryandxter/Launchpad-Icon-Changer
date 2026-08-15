@@ -20,3 +20,13 @@ export async function refreshSystemCacheApi(): Promise<ApiResponse> {
     body: JSON.stringify({}),
   });
 }
+
+/**
+ * Cleanly terminates the background macOS Icon Studio Python server and tray process.
+ */
+export async function shutdownServerApi(): Promise<ApiResponse> {
+  return request<ApiResponse>('/api/shutdown', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}

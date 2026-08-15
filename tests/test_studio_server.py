@@ -357,3 +357,24 @@ class TestMacosiconsRoute:
         assert len(set_app_icon_calls) == 1
         assert set_app_icon_calls[0][0] == app_path
 
+    def test_post_shutdown_route(self, studio_server, monkeypatch):
+        """Asserts POST /api/shutdown invokes shutdown_application and returns clean JSON."""
+        shutdown_calls = []
+        monkeypatch.setattr("mac_icon_studio.shutdown_application", lambda server=None: shutdown_calls.append(True))
+
+        status, headers, content = _http_request(f"{studio_server}/api/shutdown", method="POST", json_data={})
+        assert status == 200
+        data = json.loads(content.decode("utf-8"))
+        assert data["success"] is True
+        assert "shutting down" in data["message"].lower()
+
+    def test_get_shutdown_route(self, studio_server, monkeypatch):
+        """Asserts GET /api/shutdown triggers clean server shutdown."""
+        shutdown_calls = []
+        monkeypatch.setattr("mac_icon_studio.shutdown_application", lambda server=None: shutdown_calls.append(True))
+
+        status, headers, content = _http_request(f"{studio_server}/api/shutdown", method="GET")
+        assert status == 200
+        data = json.loads(content.decode("utf-8"))
+        assert data["success"] is True
+

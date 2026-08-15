@@ -13,6 +13,7 @@ Features:
 import os
 import sys
 import json
+import time
 import base64
 import hashlib
 import urllib.parse
@@ -71,6 +72,33 @@ def get_cached_icon_path(url: str) -> Optional[str]:
     return None
 
 
+def shutdown_application(server=None):
+    """
+    Gracefully terminates the HTTP server, AppKit Cocoa event loop, and shuts down the process.
+    """
+    try:
+        import AppKit
+        app = AppKit.NSApplication.sharedApplication()
+        if app:
+            app.terminate_(None)
+    except Exception:
+        pass
+
+    try:
+        import PyObjCTools.AppHelper
+        PyObjCTools.AppHelper.stopEventLoop()
+    except Exception:
+        pass
+
+    if server:
+        try:
+            server.shutdown()
+            server.server_close()
+        except Exception:
+            pass
+
+    os._exit(0)
+
 
 class StudioHandler(SimpleHTTPRequestHandler):
     """
@@ -102,6 +130,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
             return
         elif parsed_path in ["/api/macosicons/search", "/api/search", "/api/playground/search"]:
             self._handle_get_macosicons_search(params)
+            return
+        elif parsed_path in ["/api/shutdown", "/api/server/shutdown"]:
+            self._handle_post_shutdown()
             return
         elif parsed_path == "/lucide-icons.json":
             self._serve_static_file(parsed_path)
@@ -138,6 +169,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
             self._handle_post_playground(endpoint, payload)
         elif parsed_path == "/api/autofetch":
             self._handle_post_autofetch(payload)
+        elif parsed_path in ["/api/shutdown", "/api/server/shutdown"]:
+            self._handle_post_shutdown()
         else:
             self._send_json({"error": "Endpoint not found"}, status=404)
 
@@ -559,6 +592,19 @@ class StudioHandler(SimpleHTTPRequestHandler):
             self._send_json({"success": True, "message": f".ICNS downloaded and injected for {app_name}"})
         else:
             self._send_json({"success": False, "error": f"Failed to download .ICNS for {app_name}"}, status=500)
+
+    def _handle_post_shutdown(self):
+        """
+        Gracefully terminates the HTTP server and macOS backend process.
+        """
+        self._send_json({
+            "success": True,
+            "message": "macOS Icon Studio server is shutting down cleanly..."
+        })
+        threading.Thread(
+            target=lambda: (time.sleep(0.3), shutdown_application(self.server)),
+            daemon=True
+        ).start()
 
     def _send_json(self, data: Any, status: int = 200):
         body = json.dumps(data).encode("utf-8")

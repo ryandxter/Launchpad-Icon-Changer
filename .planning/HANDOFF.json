@@ -1,12 +1,12 @@
 {
   "version": "1.0",
-  "timestamp": "2026-08-15T01:57:30+07:00",
+  "timestamp": "2026-08-15T11:08:00+07:00",
   "phase": "06",
   "phase_name": "agy-ai-generator-drawer-system-maintenance-hub",
   "phase_dir": ".planning/phases/06-agy-ai-generator-drawer-system-maintenance-hub",
   "plan": 3,
-  "task": 3,
-  "total_tasks": 3,
+  "task": 4,
+  "total_tasks": 4,
   "status": "paused",
   "completed_tasks": [
     {
@@ -26,11 +26,17 @@
       "name": "Semantic NLP Lucide Vector Engine & Procedural 3D Shader Upgrade",
       "status": "done",
       "commit": "291d9dd"
+    },
+    {
+      "id": 4,
+      "name": "Dedicated Server Shutdown Button & /api/shutdown REST Endpoint",
+      "status": "done",
+      "commit": "HEAD"
     }
   ],
   "remaining_tasks": [
     {
-      "id": 4,
+      "id": 5,
       "name": "Cloud Multi-Modal AI Provider (Google GenAI Imagen 3 / Fal.ai) API Key Integration in Settings UI",
       "status": "not_started"
     }
@@ -40,17 +46,17 @@
   "human_actions_pending": [],
   "decisions": [
     {
-      "decision": "Use 1,550+ Lucide vector dataset with weighted keyword matching (tags, name, category) for semantic AI fallback",
-      "rationale": "Prevents single-letter monogram placeholders (e.g. 'F' for terminal) when running offline or without cloud API keys",
+      "decision": "Replace static avatar in TopNav with interactive Server Shutdown Button",
+      "rationale": "Allows 1-click clean termination of Python HTTP daemon and Cocoa AppKit loop without manual lsof -i :3000",
       "phase": "06"
     },
     {
-      "decision": "Enforce Apple continuous superellipse geometry (n=4.5) on 1024x1024 Retina backing store",
-      "rationale": "Guarantees full alignment with macOS Sequoia and Big Sur desktop HIG standards",
+      "decision": "Add /api/shutdown endpoint with delayed thread execution",
+      "rationale": "Ensures HTTP response finishes sending before os._exit(0) cleanly terminates the process",
       "phase": "06"
     }
   ],
   "uncommitted_files": [],
   "next_action": "Run /gsd-resume-work to review cloud AI provider key options or continue milestone validation",
-  "context_notes": "All tests (143 pytest, 44 vitest) are 100% green. App is packaged, signed, and deployed to /Applications/macOS Icon Studio.app."
+  "context_notes": "All tests (145 pytest, 44 vitest) are 100% green. App is packaged, signed, and deployed to /Applications/macOS Icon Studio.app."
 }

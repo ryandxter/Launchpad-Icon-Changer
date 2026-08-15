@@ -52,7 +52,7 @@ export function initMagneticElement(el: HTMLElement, options: MagneticOptions = 
 
 export function initAllMagneticElements(
   container: HTMLElement | Document = document,
-  selector: string = '.btn-primary, #nav-theme-toggle, #nav-refresh-dock'
+  selector: string = '.btn-primary, #nav-theme-toggle, #nav-refresh-dock, #nav-shutdown-btn'
 ): () => void {
   const elements = container.querySelectorAll<HTMLElement>(selector);
   const cleanups: Array<() => void> = [];

@@ -129,7 +129,10 @@ export function initApp(): void {
   motionEngine.init();
 
   // 10. Initialize Magnetic Hover Physics
-  initAllMagneticElements(document, '.btn-primary, #nav-theme-toggle, #nav-refresh-dock, #btn-batch-autofetch');
+  initAllMagneticElements(
+    document,
+    '.btn-primary, #nav-theme-toggle, #nav-refresh-dock, #nav-shutdown-btn, #btn-batch-autofetch'
+  );
 
   // 11. Observe staggered card animations
   observeStaggeredCards(document);

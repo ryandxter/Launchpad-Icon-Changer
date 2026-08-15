@@ -1,6 +1,7 @@
 import { $themeMode, setThemeMode } from '@/stores/themeStore';
 import { $isBackendOnline, $backendPort, $activeTab, setActiveTab, type StudioTab } from '@/stores/uiStore';
 import { refreshDockApi } from '@/api/injectApi';
+import { shutdownServerApi } from '@/api/systemApi';
 import { showToast } from '@/stores/toastStore';
 
 /**
@@ -70,7 +71,7 @@ export class IslandNav {
     leftSection.appendChild(brand);
     leftSection.appendChild(tabList);
 
-    // Right: Status Icon, Theme Toggle, Refresh Dock & Avatar
+    // Right: Status Icon, Theme Toggle, Refresh Dock & Shutdown Server
     const rightSection = document.createElement('div');
     rightSection.className = 'flex items-center gap-3 md:gap-4';
 
@@ -132,20 +133,69 @@ export class IslandNav {
       }
     });
 
-    // Avatar Image
-    const avatarImg = document.createElement('img');
-    avatarImg.className =
-      'w-8 h-8 rounded-full border border-glass-border object-cover ml-1 shadow-sm cursor-pointer hover:scale-105 transition-transform';
-    avatarImg.src =
-      'https://lh3.googleusercontent.com/aida-public/AB6AXuA9bEDgvWy7d--P7BiFm3D5VtMNM0yNidBe9_PCz6oANHjIdaBPe-c-HYvWE4nH9Dj8VSe3fo20PGxK5Dji36PnhwEWA5IB8R7Dvvewl5LC8TNiC3zh0W2uGjMfx8UJSsOZQLhhH1L60Jyw2wYfK8cqFca2_d79jwSECSS1sKntSVQuRS1fwyaTaZk6fo-U5kUSddO_StrujI4KmTJnGuo_M8nePWcPVa3PujvSKokuMILHxRkbVoZj';
-    avatarImg.alt = 'User Profile';
-    avatarImg.title = 'Icon Studio Pro';
+    // Shutdown Server Button (Power off / Kill process)
+    const shutdownBtn = document.createElement('button');
+    shutdownBtn.id = 'nav-shutdown-btn';
+    shutdownBtn.className =
+      'material-symbols-outlined text-error hover:text-white bg-error/10 hover:bg-error border border-error/30 transition-all duration-200 cursor-pointer text-[18px] w-8 h-8 rounded-full ml-1 flex items-center justify-center shadow-sm hover:scale-105 active:scale-95';
+    shutdownBtn.textContent = 'power_settings_new';
+    shutdownBtn.title = 'Shutdown Server (Exit Background Process)';
+    shutdownBtn.setAttribute('aria-label', 'Shutdown Server');
+    shutdownBtn.addEventListener('click', async () => {
+      const confirmed = window.confirm(
+        '⚠️ Are you sure you want to shut down the macOS Icon Studio backend server?\n\nThis will terminate the background Python process and release port 3000.'
+      );
+      if (!confirmed) return;
+
+      shutdownBtn.disabled = true;
+      shutdownBtn.classList.add('opacity-50', 'animate-pulse');
+
+      showToast({
+        title: 'Server Shutting Down',
+        message: 'The background server process is exiting cleanly.',
+        type: 'warning',
+      });
+
+      try {
+        await shutdownServerApi();
+      } catch (err) {
+        console.warn('Shutdown triggered (connection closed):', err);
+      }
+
+      $isBackendOnline.set(false);
+
+      // Display an in-page modal/overlay notifying the user
+      const overlay = document.createElement('div');
+      overlay.id = 'server-shutdown-overlay';
+      overlay.className =
+        'fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 select-none animate-fade-in';
+      overlay.innerHTML = `
+        <div class="bg-surface border border-glass-border rounded-2xl p-6 md:p-8 max-w-md w-full text-center shadow-2xl space-y-4">
+          <div class="w-14 h-14 rounded-full bg-error/15 border border-error/30 text-error mx-auto flex items-center justify-center text-3xl">
+            <span class="material-symbols-outlined text-[32px]">power_settings_new</span>
+          </div>
+          <h2 class="text-xl font-bold text-on-surface">Server Shutdown Complete</h2>
+          <p class="text-sm text-on-surface-variant leading-relaxed">
+            The macOS Icon Studio server has terminated cleanly and released port 3000. You no longer need to use <code class="px-1.5 py-0.5 rounded bg-surface-variant font-mono text-xs text-primary">lsof</code>.
+          </p>
+          <div class="pt-2 flex justify-center">
+            <button id="btn-close-window" class="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-semibold text-sm hover:opacity-90 transition-all cursor-pointer">
+              Close Window
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      overlay.querySelector('#btn-close-window')?.addEventListener('click', () => {
+        window.close();
+      });
+    });
 
     rightSection.appendChild(statusIcon);
     rightSection.appendChild(notifyIcon);
     rightSection.appendChild(themeBtn);
     rightSection.appendChild(refreshBtn);
-    rightSection.appendChild(avatarImg);
+    rightSection.appendChild(shutdownBtn);
 
     nav.appendChild(leftSection);
     nav.appendChild(rightSection);
