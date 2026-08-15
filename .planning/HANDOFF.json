@@ -1,62 +1,73 @@
 {
   "version": "1.0",
-  "timestamp": "2026-08-15T11:08:00+07:00",
-  "phase": "06",
-  "phase_name": "agy-ai-generator-drawer-system-maintenance-hub",
-  "phase_dir": ".planning/phases/06-agy-ai-generator-drawer-system-maintenance-hub",
+  "timestamp": "2026-08-16T00:15:00.000Z",
+  "phase": "12",
+  "phase_name": "Electron-Builder DMG Packaging, Hardened Runtime Codesigning & Release Pipeline",
+  "phase_dir": ".planning/phases/12-electron-builder-dmg-packaging-hardened-runtime-codesigning",
   "plan": 3,
-  "task": 4,
-  "total_tasks": 4,
-  "status": "paused",
+  "task": 3,
+  "total_tasks": 3,
+  "status": "completed",
   "completed_tasks": [
     {
       "id": 1,
-      "name": "Audit Fix & Grade A+ Code Review Hardening",
+      "name": "Phase 8: Electron-Vite Scaffolding & Native Liquid Glass Window",
       "status": "done",
-      "commit": "23e4b29"
+      "commit": "4861734"
     },
     {
       "id": 2,
-      "name": "AI Integration Phase & Contract (06-AI-SPEC.md)",
+      "name": "Phase 9: Python Sidecar Process Supervisor & Anti-Zombie Lifecycle",
       "status": "done",
-      "commit": "291d9dd"
+      "commit": "6e3d23f"
     },
     {
       "id": 3,
-      "name": "Semantic NLP Lucide Vector Engine & Procedural 3D Shader Upgrade",
+      "name": "Phase 10: Preload Context Bridge, Universal Client & Native OS Integrations",
       "status": "done",
-      "commit": "291d9dd"
+      "commit": "1a33ef0"
     },
     {
       "id": 4,
-      "name": "Dedicated Server Shutdown Button & /api/shutdown REST Endpoint",
+      "name": "Phase 11: Standalone PyInstaller Sidecar & Precompiled Swift Mach-O Helper",
       "status": "done",
-      "commit": "HEAD"
-    }
-  ],
-  "remaining_tasks": [
+      "commit": "1bf7878"
+    },
     {
       "id": 5,
-      "name": "Cloud Multi-Modal AI Provider (Google GenAI Imagen 3 / Fal.ai) API Key Integration in Settings UI",
-      "status": "not_started"
+      "name": "Phase 12: Electron-Builder DMG Packaging & Release Pipeline",
+      "status": "done",
+      "commit": "7736e0f"
+    },
+    {
+      "id": 6,
+      "name": "Debug & Patch: Apple Silicon only build & robust sidecar handshake",
+      "status": "done",
+      "commit": "a235f36"
     }
   ],
+  "remaining_tasks": [],
   "blockers": [],
   "async_jobs": [],
   "human_actions_pending": [],
   "decisions": [
     {
-      "decision": "Replace static avatar in TopNav with interactive Server Shutdown Button",
-      "rationale": "Allows 1-click clean termination of Python HTTP daemon and Cocoa AppKit loop without manual lsof -i :3000",
-      "phase": "06"
+      "decision": "Use PyInstaller standalone --onedir binary for zero runtime Python dependency",
+      "rationale": "Ensures end-users on macOS run the application with zero external Python or Node setup",
+      "phase": "11"
     },
     {
-      "decision": "Add /api/shutdown endpoint with delayed thread execution",
-      "rationale": "Ensures HTTP response finishes sending before os._exit(0) cleanly terminates the process",
-      "phase": "06"
+      "decision": "Target exclusively Apple Silicon (arm64) for faster builds and smaller DMG size",
+      "rationale": "User requested Apple Silicon only distribution without Intel x64 bloat",
+      "phase": "12"
+    },
+    {
+      "decision": "Inside-out recursive ad-hoc codesigning with Hardened Runtime entitlements",
+      "rationale": "Prevents macOS Gatekeeper quarantine kills on nested sidecars and Mach-O helpers",
+      "phase": "12"
     }
   ],
   "uncommitted_files": [],
-  "next_action": "Run /gsd-resume-work to review cloud AI provider key options or continue milestone validation",
-  "context_notes": "All tests (145 pytest, 44 vitest) are 100% green. App is packaged, signed, and deployed to /Applications/macOS Icon Studio.app."
+  "next_action": "Milestone v3.0 is complete. Launch the standalone application or begin planning next milestone.",
+  "context_notes": "Milestone v3.0 standalone Electron desktop packaging complete and verified. Packaged app is at dist/bundle/mac-arm64/Launchpad Icon Studio.app and DMG installer is at dist/bundle/Launchpad Icon Studio-3.0.0-arm64.dmg."
 }
