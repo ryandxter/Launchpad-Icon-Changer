@@ -2,6 +2,8 @@ import { app, BrowserWindow } from 'electron';
 import { MainWindow } from './windows/main-window';
 import { setupApplicationMenu } from './menu';
 import { SidecarService } from './services/sidecar-service';
+import { registerDialogHandlers } from './ipc/dialog-handlers';
+import { registerSystemHandlers } from './ipc/system-handlers';
 
 let mainWindowInstance: MainWindow | null = null;
 
@@ -18,6 +20,8 @@ if (!gotTheLock) {
 
   app.whenReady().then(async () => {
     setupApplicationMenu();
+    registerDialogHandlers();
+    registerSystemHandlers();
 
     // Start Python sidecar daemon supervisor
     const sidecar = SidecarService.getInstance();

@@ -2,9 +2,76 @@ import { showToast } from '@/stores/toastStore';
 
 /**
  * ExportService
- * Handles high-resolution PNG downloads and multi-resolution icon bundle packaging.
+ * Handles high-resolution PNG downloads, native clipboard synchronization,
+ * and multi-resolution icon bundle packaging.
  */
 export class ExportService {
+  /**
+   * Copies the current canvas image to the system clipboard (PNG).
+   */
+  public static async copyCanvasImageToClipboard(canvas: HTMLCanvasElement): Promise<boolean> {
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+
+      // Try native Electron bridge first
+      if (typeof window !== 'undefined' && window.electronAPI?.writeImageToClipboard) {
+        const ok = await window.electronAPI.writeImageToClipboard(dataUrl);
+        if (ok) {
+          showToast({
+            title: 'Copied to Clipboard',
+            message: 'Icon image copied (ready to paste in Figma, Keynote, or Notes)',
+            type: 'success',
+          });
+          return true;
+        }
+      }
+
+      // Browser Clipboard API fallback
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (blob && navigator.clipboard?.write) {
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': blob })
+        ]);
+        showToast({
+          title: 'Copied to Clipboard',
+          message: 'Icon image copied to clipboard',
+          type: 'success',
+        });
+        return true;
+      }
+
+      throw new Error('Clipboard API unavailable');
+    } catch (err) {
+      console.error('Copy to clipboard failed:', err);
+      showToast({
+        title: 'Clipboard Error',
+        message: 'Could not copy image to clipboard',
+        type: 'error',
+      });
+      return false;
+    }
+  }
+
+  /**
+   * Copies local file paths to the macOS clipboard for direct Finder / Xcode paste.
+   */
+  public static async copyFilesToClipboard(filePaths: string[]): Promise<boolean> {
+    if (!filePaths || filePaths.length === 0) return false;
+
+    if (typeof window !== 'undefined' && window.electronAPI?.writeFilesToClipboard) {
+      const ok = await window.electronAPI.writeFilesToClipboard(filePaths);
+      if (ok) {
+        showToast({
+          title: 'File Copied',
+          message: `Copied ${filePaths.length} file(s) to clipboard (Cmd+V in Finder)`,
+          type: 'success',
+        });
+        return true;
+      }
+    }
+    return false;
+  }
+
   /**
    * Downloads the current 1024×1024 Retina canvas buffer as a lossless PNG.
    */

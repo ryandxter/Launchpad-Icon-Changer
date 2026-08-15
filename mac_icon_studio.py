@@ -116,9 +116,10 @@ class StudioHandler(SimpleHTTPRequestHandler):
         """Suppress default HTTP logging for cleaner console output."""
         pass
 
-    def _is_authenticated(self) -> bool:
+    def _is_authenticated(self, params: Optional[Dict[str, Any]] = None) -> bool:
         """
         Validates request bearer token against global AUTH_TOKEN using constant-time comparison.
+        Checks X-Studio-Token header, Authorization: Bearer header, and ?token= query param.
         If AUTH_TOKEN is empty, authentication is open.
         """
         global AUTH_TOKEN
@@ -135,6 +136,12 @@ class StudioHandler(SimpleHTTPRequestHandler):
         if auth_header.startswith("Bearer "):
             bearer_token = auth_header[7:].strip()
             if bearer_token and secrets.compare_digest(bearer_token, AUTH_TOKEN):
+                return True
+
+        # Check query param for <img> src tags (e.g. /api/icon?path=...&token=...)
+        if params and "token" in params:
+            query_token = params["token"][0] if isinstance(params["token"], list) else params["token"]
+            if query_token and secrets.compare_digest(query_token, AUTH_TOKEN):
                 return True
 
         return False
@@ -172,7 +179,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
         # Enforce authentication on all other REST API routes
         if parsed_path.startswith("/api/"):
-            if not self._is_authenticated():
+            if not self._is_authenticated(params):
                 self._send_json({
                     "error": "Unauthorized / Forbidden",
                     "message": "Invalid or missing X-Studio-Token header"

@@ -1,4 +1,4 @@
-import { request } from './client';
+import { request, resolveApiUrl } from './client';
 import type { MacApp } from '@/types/app';
 
 /**
@@ -18,9 +18,10 @@ export async function fetchAppsApi(): Promise<MacApp[]> {
 }
 
 /**
- * Constructs the relative URL for fetching an application's native icon PNG.
+ * Constructs the URL for fetching an application's native icon PNG with auth token.
  */
 export function getAppIconUrl(appPath: string): string {
   if (!appPath) return '';
-  return `/api/icon?path=${encodeURIComponent(appPath)}`;
+  return resolveApiUrl(`/api/icon?path=${encodeURIComponent(appPath)}`);
 }
+

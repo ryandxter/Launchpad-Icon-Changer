@@ -380,7 +380,19 @@ export class CanvasToolbar {
       }
     });
 
+    const copyClipboardBtn = document.createElement('button');
+    copyClipboardBtn.className =
+      'py-2 px-3 rounded-lg bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container text-caption font-semibold transition-colors border border-glass-border shadow-sm cursor-pointer text-center';
+    copyClipboardBtn.textContent = 'Copy Image';
+    copyClipboardBtn.addEventListener('click', async () => {
+      const canvas = this.canvasGetter ? this.canvasGetter() : null;
+      if (canvas) {
+        await ExportService.copyCanvasImageToClipboard(canvas);
+      }
+    });
+
     actionsBar.appendChild(resetBtn);
+    actionsBar.appendChild(copyClipboardBtn);
     actionsBar.appendChild(exportPngBtn);
     actionsBar.appendChild(export512Btn);
     actionsBar.appendChild(injectAppBtn);

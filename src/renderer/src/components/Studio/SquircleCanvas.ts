@@ -34,6 +34,57 @@ export class SquircleCanvas {
     wrapper.appendChild(canvas);
     wrapper.appendChild(shineOverlay);
 
+    // Native Drag and Drop support
+    wrapper.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      wrapper.classList.add('ring-2', 'ring-primary', 'scale-[1.02]');
+    });
+
+    wrapper.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      wrapper.classList.remove('ring-2', 'ring-primary', 'scale-[1.02]');
+    });
+
+    wrapper.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      wrapper.classList.remove('ring-2', 'ring-primary', 'scale-[1.02]');
+
+      const file = e.dataTransfer?.files?.[0];
+      if (file) {
+        let filePath = '';
+        if (typeof window !== 'undefined' && window.electronAPI?.getPathForFile) {
+          filePath = window.electronAPI.getPathForFile(file);
+        }
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const result = event.target?.result;
+          if (typeof result === 'string') {
+            const img = new Image();
+            img.onload = () => {
+              // Redraw with dropped image
+              if (this.ctx && this.canvas) {
+                const cx = this.canvas.width / 2;
+                const cy = this.canvas.height / 2;
+                const r = 460;
+                this.ctx.save();
+                const clipPath = new Path2D();
+                drawSuperellipse(clipPath, cx, cy, r, 4.5);
+                this.ctx.clip(clipPath);
+                this.ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height);
+                this.ctx.restore();
+              }
+            };
+            img.src = result;
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
 
