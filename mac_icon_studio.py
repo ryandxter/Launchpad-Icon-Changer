@@ -16,6 +16,7 @@ import json
 import time
 import base64
 import hashlib
+import secrets
 import urllib.parse
 import urllib.request
 import ssl
@@ -24,6 +25,8 @@ import argparse
 import threading
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from typing import Any, Dict, Optional
+
+from core.watchdog import start_watchdogs
 
 from core.config import (
     PORT,
@@ -55,6 +58,7 @@ from core.menu_bar import run_menu_bar_app
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = get_resource_path("web")
+AUTH_TOKEN = os.getenv("STUDIO_AUTH_TOKEN", "")
 
 
 def get_cached_icon_path(url: str) -> Optional[str]:
@@ -112,7 +116,42 @@ class StudioHandler(SimpleHTTPRequestHandler):
         """Suppress default HTTP logging for cleaner console output."""
         pass
 
+    def _is_authenticated(self) -> bool:
+        """
+        Validates request bearer token against global AUTH_TOKEN using constant-time comparison.
+        If AUTH_TOKEN is empty, authentication is open.
+        """
+        global AUTH_TOKEN
+        if not AUTH_TOKEN:
+            return True
+
+        # Check X-Studio-Token header
+        token = self.headers.get("X-Studio-Token", "")
+        if token and secrets.compare_digest(token, AUTH_TOKEN):
+            return True
+
+        # Check Authorization header (Bearer <token>)
+        auth_header = self.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            bearer_token = auth_header[7:].strip()
+            if bearer_token and secrets.compare_digest(bearer_token, AUTH_TOKEN):
+                return True
+
+        return False
+
+    def _validate_host_header(self) -> bool:
+        """
+        Validates Host header to prevent DNS rebinding attacks.
+        Only allows 127.0.0.1, localhost, or ::1.
+        """
+        host = self.headers.get("Host", "").split(":")[0]
+        return host in ["localhost", "127.0.0.1", "::1", ""]
+
     def do_GET(self):
+        if not self._validate_host_header():
+            self._send_json({"error": "Forbidden", "message": "Invalid Host header"}, status=403)
+            return
+
         parsed = urllib.parse.urlparse(self.path)
         parsed_path = parsed.path
         params = urllib.parse.parse_qs(parsed.query)
@@ -120,6 +159,25 @@ class StudioHandler(SimpleHTTPRequestHandler):
         if parsed_path in ["/favicon.ico", "/favicon.png"]:
             self._serve_static_file(parsed_path)
             return
+
+        # Health endpoint (open for readiness probes)
+        if parsed_path in ["/api/health", "/health"]:
+            self._send_json({
+                "status": "ok",
+                "version": "3.0.0",
+                "service": "Launchpad Icon Studio",
+                "auth_required": bool(AUTH_TOKEN)
+            })
+            return
+
+        # Enforce authentication on all other REST API routes
+        if parsed_path.startswith("/api/"):
+            if not self._is_authenticated():
+                self._send_json({
+                    "error": "Unauthorized / Forbidden",
+                    "message": "Invalid or missing X-Studio-Token header"
+                }, status=403)
+                return
 
         # REST API Routes
         if parsed_path == "/api/apps":
@@ -142,8 +200,21 @@ class StudioHandler(SimpleHTTPRequestHandler):
         self._serve_static_file(parsed_path)
 
     def do_POST(self):
+        if not self._validate_host_header():
+            self._send_json({"error": "Forbidden", "message": "Invalid Host header"}, status=403)
+            return
+
         parsed = urllib.parse.urlparse(self.path)
         parsed_path = parsed.path
+
+        # Enforce authentication on all POST API routes
+        if parsed_path.startswith("/api/"):
+            if not self._is_authenticated():
+                self._send_json({
+                    "error": "Unauthorized / Forbidden",
+                    "message": "Invalid or missing X-Studio-Token header"
+                }, status=403)
+                return
 
         content_length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(content_length) if content_length > 0 else b""
@@ -637,7 +708,34 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
 
 def main():
+    global AUTH_TOKEN
+
     parser = argparse.ArgumentParser(description="macOS Launchpad Icon Studio & Editor")
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=PORT,
+        help=f"Port to bind HTTP server to (default: {PORT})",
+    )
+    parser.add_argument(
+        "--auth-token",
+        type=str,
+        default="",
+        help="Cryptographic bearer token required for all REST API requests",
+    )
+    parser.add_argument(
+        "--parent-pid",
+        type=int,
+        default=0,
+        help="Parent Electron process PID for anti-zombie monitoring",
+    )
+    parser.add_argument(
+        "--headless",
+        "--sidecar",
+        action="store_true",
+        dest="headless",
+        help="Run in headless sidecar mode (no browser auto-open, no menubar tray)",
+    )
     parser.add_argument(
         "--no-tray",
         action="store_true",
@@ -645,15 +743,42 @@ def main():
     )
     args = parser.parse_args()
 
-    print(f"🚀 Starting macOSIcons Studio & AGY Engine Server on http://127.0.0.1:{PORT}")
+    # Configure bearer authentication token
+    if args.auth_token:
+        AUTH_TOKEN = args.auth_token
+
+    # Start anti-zombie watchdogs if running as child process or headless sidecar
+    if args.parent_pid > 0 or args.headless:
+        start_watchdogs(parent_pid=args.parent_pid)
+
+    bind_port = args.port
+    httpd = HTTPServer(("127.0.0.1", bind_port), StudioHandler)
+    actual_port = httpd.server_address[1]
+
+    # Emit machine-readable handshake to stdout for Electron supervisor
+    handshake = {
+        "event": "ready",
+        "port": actual_port,
+        "pid": os.getpid(),
+        "auth_required": bool(AUTH_TOKEN),
+    }
+    print(json.dumps(handshake), flush=True)
+
+    print(f"🚀 Starting macOSIcons Studio & AGY Engine Server on http://127.0.0.1:{actual_port}")
     print(f"📁 Base Directory: {BASE_DIR}")
     print(f"🌐 Web Assets: {WEB_DIR}")
 
-    httpd = HTTPServer(("127.0.0.1", PORT), StudioHandler)
-
-    if args.no_tray:
+    if args.headless:
+        # Headless sidecar mode supervised by Electron Main
+        try:
+            httpd.serve_forever()
+        except (KeyboardInterrupt, SystemExit):
+            pass
+        finally:
+            httpd.server_close()
+    elif args.no_tray:
         print("ℹ️ Menu bar tray disabled (--no-tray). Running HTTP server directly on main thread.")
-        webbrowser.open(f"http://127.0.0.1:{PORT}")
+        webbrowser.open(f"http://127.0.0.1:{actual_port}")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
@@ -663,7 +788,7 @@ def main():
         print("🎨 Starting Menu Bar Status Item on main thread...")
         server_thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         server_thread.start()
-        webbrowser.open(f"http://127.0.0.1:{PORT}")
+        webbrowser.open(f"http://127.0.0.1:{actual_port}")
         try:
             run_menu_bar_app(standalone=False, server_instance=httpd)
         except KeyboardInterrupt:
@@ -674,3 +799,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
