@@ -1,202 +1,249 @@
-# Project Research Summary
+# Project Research Summary: Milestone v3.0 Standalone Electron Desktop App & Native macOS Architecture
 
-**Project:** Launchpad Icon Studio & Changer (Milestone v2.0 Liquid Glass UI Overhaul & Modern Vite Web Engine)  
-**Domain:** macOS Desktop System Utility, High-Performance Web GUI & Liquid Glass UI Engineering  
-**Researched:** 2026-08-14  
-**Confidence:** HIGH  
+**Domain:** macOS Native Desktop Architecture, Electron 39+, electron-vite, electron-builder, PyInstaller Cocoa Sidecar  
+**Reference Architecture:** `/Users/chiio/VSCode/moonvert`  
+**Target Codebase:** `/Users/chiio/VSCode/launchpad-ico`  
+**Synthesized:** 2026-08-15  
+**Confidence Score:** HIGH (Grounded in Apple HIG, macOS Sequoia/Sonoma kernel constraints, PyObjC Cocoa runtime, and verified production patterns from `moonvert`)
 
 ---
 
 ## Executive Summary
 
-Launchpad Icon Studio is a hybrid macOS system utility combining a robust Python Cocoa backend with an interactive web studio for customizing macOS application icons, purging system icon caches, repairing Launchpad SQLite database anomalies (ghost icons), and generating custom Big Sur/Sequoia squircle icons using the Google Antigravity (AGY) AI Engine. Milestone v2.0 elevates the product into an agency-grade (Awwwards-tier) interactive web experience featuring liquid dark glassmorphism, kinetic smooth scrolling, Doppelrand double-bezel concentric depth, and a high-performance modern Vite build pipeline.
+For **Milestone v3.0**, Launchpad Icon Studio completes its strategic evolution from a browser-bound local web server into a **fully self-contained, agency-grade macOS standalone desktop application**. 
 
-The recommended architectural approach transitions the frontend from an unbundled static HTML/JS structure to **Vite 6+** and **TypeScript 5.7+** using **Tailwind CSS v4 (Oxide engine)**, **Lenis kinetic smooth scrolling**, **Nanostores micro-reactive state management**, and an isolated **1024×1024 Retina 2D Canvas compositing engine**. This setup maintains zero-friction dual-mode operation: ultra-fast Hot Module Replacement (HMR) proxying `/api/*` requests to the Python server during development, and a minified static bundle (<85 KB gzipped) output directly to `web/` for zero-overhead serving by Python `SimpleHTTPRequestHandler` in production.
+By adopting the production-hardened desktop stack from `moonvert` (Electron 39+, `electron-vite` 4.x, `electron-builder` 26.x, and a PyInstaller-compiled Python sidecar daemon), the application eliminates all browser tab dependencies, provides true zero-dependency execution for end-users (no Python or Xcode Command Line Tools required), and unlocks deep macOS capabilities:
+- Native liquid glass frameless window with `hiddenInset` traffic light positioning.
+- Native OS drag-and-drop ingestion from Finder directly into the 512x512 Canvas Studio and App Grid.
+- Direct system clipboard synchronization via `NSFilenamesPboardType` for 1-click pasting into Finder, Xcode, and Figma.
+- Ephemeral port negotiation with cryptographic bearer token security.
+- Bulletproof multi-tiered process supervision with zero orphaned zombie daemons.
+- Inside-out ad-hoc codesigning with macOS Hardened Runtime entitlements for frictionless Gatekeeper pass-through.
 
-Key risks identified include GPU compositing layer explosion from overused `backdrop-filter: blur()`, asset 404s in PyInstaller frozen bundles, Canvas subpixel blurring on high-DPI Retina displays, and trackpad scrolling conflicts with Lenis. All pitfalls have concrete, validated architectural mitigations: restricting blur filters to fixed top-level surfaces, standardizing Vite output directories with intelligent runtime resolution, locking canvas backing stores to 1024×1024 with normalized superellipse Path2D geometry, and applying `data-lenis-prevent` with trackpad passthrough.
-
----
-
-## Key Findings
-
-### Recommended Stack
-
-The frontend stack is engineered for sub-millisecond responsiveness, zero framework runtime bloat, and strict alignment with macOS Sequoia and AAS `high-end-visual-design` standards. By pairing Vite 6+ with Vanilla TypeScript and Nanostores, we achieve reactive UI state without the 150 KB+ penalty and hydration overhead of heavy frameworks like React or Next.js.
-
-**Core technologies:**
-- **Vite (`^6.1.0`)**: Next-gen bundler & dev server — Provides sub-100ms HMR in dev and minified, tree-shaken static assets for direct serving by Python `mac_icon_studio.py`.
-- **TypeScript (`^5.7.3`)**: Strongly-typed application logic — Enforces strict contracts for macOS application payloads, AGY engine specs, and Apple HIG squircle geometry without runtime penalty.
-- **Tailwind CSS v4 (`^4.0.0`) & `@tailwindcss/vite`**: High-performance CSS-first styling — Oxide engine enables direct `@theme` exposure for OLED `#050505` backdrops, Doppelrand double-bezel cards, and spring cubic-beziers without PostCSS or `tailwind.config.js`.
-- **Nanostores (`^0.11.3`)**: Micro-reactive state store (<350 bytes) — Provides atomic pub-sub stores and computed selectors for app search, multi-selection, canvas properties, and modal drawers.
-- **Lenis (`^1.1.20`)**: Hardware-accelerated smooth scrolling — Delivers inertia-based 60/120 FPS kinetic scrolling for long application lists and icon grids with reduced-motion compliance.
-- **Lucide (`^0.475.0`) & Phosphor Core**: Precision vector iconography — 1,500+ vector glyphs with customizable 1.5px stroke weights rendered via Canvas `Path2D`.
-- **Fuse.js (`^7.0.0`)**: Client-side fuzzy search — Zero-latency fuzzy search across 1,500+ Lucide symbols and scanned macOS applications with typo tolerance.
-- **Canvas-Confetti (`^1.9.4`)**: Haptic micro-celebration particles — Dispatches GPU-safe particle bursts upon successful 1-click icon injection or Launchpad database repair.
-
-### Expected Features
-
-**Must have (table stakes):**
-- **Installed App Scanner & Grid View** — Instant discovery of apps in `/Applications`, `~/Applications`, and `/System/Applications` with execution badges.
-- **Instant Fuzzy App Search & Filtering** — Sub-5ms filtering by name, customization status (Custom vs Native), and execution state (Running).
-- **Lossless Native Icon Extraction** — High-resolution 1024×1024 PNG thumbnail rendering via Cocoa `NSWorkspace` bridge.
-- **1-Click Icon Injection & Factory Restore** — Reliable icon replacement via Swift helper and Cocoa `NSWorkspace.setIcon` with safe permission handling.
-- **Dock & Launchpad Cache Purge** — Automated cache invalidation (`com.apple.iconservices.store`, `killall Dock`) for instantaneous desktop updates without logging out.
-- **Multi-Resolution ICNS & PNG Export** — 512×512 and 1024×1024 PNG/ICNS export with standard Apple mipmap layers.
-
-**Should have (competitive differentiators):**
-- **Liquid Glass Doppelrand UI Architecture** — Deep OLED dark theme (`#050505`), double-bezel concentric cards (`rounded-[2rem]` outer, `rounded-[1.25rem]` inner), and dynamic ambient lighting.
-- **512×512 Squircle Studio with 1,500+ Lucide Icons** — Continuous superellipse ($n=4.5$) canvas editor with gradient angles, glass specular shine, and vector symbols.
-- **Interactive Live Dock Simulator** — 3D glass shelf simulator with spring physics, active running dots, and live canvas mirroring.
-- **AGY AI Icon Generator Drawer** — Google Antigravity AI synthesis with 6 aesthetic presets, prompt refinement, and vector reference anchoring.
-- **macOSIcons Cloud Browser with Batch Auto-Fetch** — 10,000+ icon search with multi-DPI `.icns` priority downloading and 1-click batch application.
-- **Launchpad Ghost Cleaner & SQLite Cache Repair** — Transactional SQLite 3 maintenance for fixing orphaned records and ghost icon placeholders.
-- **Interactive REST API Playground** — Built-in developer console with live execution and copy-paste code snippets in cURL, JS, and Python.
-
-**Defer (v2+ / Future Milestones):**
-- **Interactive Full-Screen 7×5 Launchpad Grid Simulator** (v2.1)
-- **Auto Color Palette Extraction from Uploaded Images** (v2.1)
-- **App Icon Version History & Snapshot Rollback** (v2.2)
-- **Standalone Native SwiftUI MenuBar Wrapper** (v3.0)
-
-### Architecture Approach
-
-The architecture follows a clean 4-tier hybrid model:
-1. **Presentation Layer (Vite SPA)**: Houses the root shell, ambient backdrop, island navigation, app grid panel, squircle canvas studio, and floating modal drawers.
-2. **State & Motion Layer**: Powered by Nanostores for micro-reactive pub-sub state and Lenis + custom spring beziers (`cubic-bezier(0.32, 0.72, 0, 1)`) for 120Hz kinetic interactions.
-3. **Communication Layer**: Relative REST API client (`studioApi.ts`) communicating over HTTP port `8765`/`8999` (proxied by Vite in dev, served statically in prod).
-4. **Python Core & macOS Engine Layer**: `mac_icon_studio.py` and `core/` modules handling Cocoa `NSWorkspace` bridging, safe Swift subprocess execution, SQLite 3 Launchpad DB maintenance, AGY AI synthesis, and `macosicons.com` multi-resolution caching.
-
-**Major components:**
-1. **`CanvasStudio` (`web/src/canvas/`)**: Manages the 1024×1024 Retina backing store, Apple superellipse clipping ($r=0.2237 \times width$), gradient shaders, and `Path2D` vector rasterization.
-2. **`AppGridPanel` (`web/src/components/AppGrid/`)**: Virtualized/optimized application list with Fuse.js fuzzy search, multi-selection set, and batch queue processor.
-3. **`LiveDockSimulator` (`web/src/components/Inspector/`)**: 3D perspective shelf (`perspective(600px) rotateX(16deg)`) providing real-time visual feedback and injection bounce animations.
-4. **`AGYIconEngine` (`core/agy_engine.py`)**: Python AI engine synthesizing icon specifications and image artifacts from structured prompts and vector references.
-5. **`CoreBridge & MacUtils` (`core/bridge.py`, `core/mac_utils.py`)**: Executes non-destructive icon injection, backup archiving (`~/.mac_icon_backups/`), Launchpad SQLite repair, and atomic Dock cache flushes.
-
-### Critical Pitfalls
-
-1. **GPU Compositing Layer Explosion from Overused `backdrop-filter: blur()`**  
-   *Mitigation:* Restrict blur filters strictly to top-level fixed headers, floating island navigation, and modal backdrops. Use solid translucent alpha backgrounds (`rgba(18, 20, 30, 0.85)`) with `contain: paint` on recurring app list cards and Lucide picker tiles.
-2. **PyInstaller Frozen Binary Asset Path Resolution Failure with Vite Build Output**  
-   *Mitigation:* Configure `vite.config.ts` to output clean bundles to `web/` (or `web/dist`), align `core/config.py` path resolution (`sys._MEIPASS` vs `BASE_DIR`), and enforce automated static serving verification in pytest suites.
-3. **Canvas Subpixel Blurring & Retina DPI Scaling Mismatch (512×512 @2x)**  
-   *Mitigation:* Lock the internal canvas buffer to a 1024×1024 master backing store (`canvas.width = 1024`) with responsive 512×512 CSS display dimensions, normalizing all Path2D geometry and superellipse curves.
-4. **Lenis Smooth Scrolling Conflicts with macOS Native Trackpad Inertia and Form Inputs**  
-   *Mitigation:* Configure Lenis with `touchMultiplier: 1.0` and trackpad passthrough, isolate all nested scrollable containers (`#app-list`, `#lucide-grid`, `.modal-body`) with `data-lenis-prevent`, and pause Lenis during open modals.
-5. **SVG XSS Injection & Malicious Payloads in Community / AI Assets**  
-   *Mitigation:* Enforce strict `Path2D` parsing for vector paths using regex validation (`/^[mhvlczsqta0-9\s,\.\-]+$/i`), sanitize any full SVG previews via DOMPurify, escape all text strings via `escapeHtml()`, and validate API endpoints against path traversal.
+```
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│                       Launchpad Icon Studio (macOS Desktop App)                         │
+│                                                                                         │
+│  ┌───────────────────────────────────────────────────────────────────────────────────┐  │
+│  │                              Electron Main Process (Node.js)                      │  │
+│  │  - Window Management (hiddenInset titlebar, under-window liquid glass vibrancy)   │  │
+│  │  - Python Sidecar Supervisor (spawn, ephemeral port discovery, anti-zombie reap)  │  │
+│  │  - Native Dialogs & System Handlers (Finder pickers, clipboard, dock bounce)      │  │
+│  └─────────────────────────────────────┬─────────────────────────────────────────────┘  │
+│                                        │ Secure ContextBridge                           │
+│                 ┌──────────────────────┴──────────────────────┐                         │
+│                 ▼                                             ▼                         │
+│  ┌───────────────────────────────┐           ┌───────────────────────────────┐          │
+│  │    Renderer (Chromium / UI)   │           │    Python Sidecar Daemon      │          │
+│  │  - Vite + TS + Tailwind v4    │           │  - Standalone Mach-O binary   │          │
+│  │  - Canvas Studio (512x512)    │  HTTP/WS  │  - Cocoa NSWorkspace bridge   │          │
+│  │  - Nanostores + Lenis         │◄─────────►│  - SQLite Launchpad doctor    │          │
+│  │  - Preload Context Bridge     │ [Token]   │  - Google AGY AI Synthesis    │          │
+│  └───────────────────────────────┘           └───────────────────────────────┘          │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
-## Implications for Roadmap
+## Key Findings by Dimension
 
-Based on research dependencies and architectural constraints, the following 7-phase execution sequence is recommended:
+### 1. Stack & Tooling Additions
 
-### Phase 1: Modern Vite Web Engine Pipeline & Toolchain Architecture
-**Rationale:** Establishes the modern development environment, build configuration, TypeScript compilation, Tailwind v4 plugin, and dual-mode Python backend static serving before any UI code is written.  
-**Delivers:** `package.json`, `vite.config.ts`, `tsconfig.json`, `tailwind.config.ts`, dev proxy configuration, and verified static file serving in `mac_icon_studio.py`.  
-**Addresses:** UI-02 (Modern Vite Web Engine Pipeline).  
-**Avoids:** Pitfall 2 (PyInstaller frozen asset path mismatch) & Anti-Pattern 3 (Hardcoded absolute API URLs).
+The desktop toolchain seamlessly overlays the existing high-speed vanilla TypeScript / Tailwind CSS v4 frontend and Python Cocoa backend:
 
-### Phase 2: Liquid Dark Glass Design Tokens & Doppelrand Shell Architecture
-**Rationale:** Establishes the visual design tokens, OLED dark baseline (`#050505`), radial mesh gradient lighting, and Doppelrand double-bezel concentric card structure required by all subsequent UI modules.  
-**Delivers:** `src/styles/theme.css`, `tokens.css`, `globals.css`, root `AppContainer`, `AmbientBackdrop` with pre-rendered noise tile, and floating `IslandNav`.  
-**Uses:** Tailwind CSS v4 `@theme`, Geist Sans / Geist Mono typography, Doppelrand concentric radii (`--radius-outer-shell: 2rem`, `--radius-inner-core: 1.625rem`).  
-**Implements:** Root Shell, Ambient Backdrop, and Floating Island Nav.  
-**Avoids:** Pitfall 1 (GPU layer explosion) & Pitfall 6 (Dynamic noise CPU bottlenecks).
+| Package / Tool | Version | Category | Role in v3.0 Architecture |
+|---|---|---|---|
+| **`electron`** | `^39.2.6` | Desktop Runtime | Chromium/Node.js shell supporting macOS Sequoia `hiddenInset`, `under-window` vibrancy, and hardened sandbox. |
+| **`electron-vite`** | `^4.0.1` | Build Pipeline | Unified bundler managing Main, Preload, and Renderer targets with instant HMR and path aliasing. |
+| **`electron-builder`** | `^26.0.12` | Packager & Installer | macOS DMG and `.app` bundle generator with `extraResources` asset mapping and hardened runtime signing. |
+| **`electron-window-state`** | `^5.0.3` | Window Persistence | Remembers and atomically restores window size, screen coordinates, and maximized state. |
+| **`PyInstaller`** | `^6.11.0+` | Binary Compiler | Compiles `mac_icon_studio.py` and `core/` into a single standalone Mach-O directory (`--onedir`) in `dist/python/darwin`. |
+| **`tsx` & `cross-env`** | `^4.21.0` / `^10.1.0` | Scripts & Build Utils | Executes TypeScript prebuild scripts (`prebuild.ts`) and normalizes build-time environment flags. |
 
-### Phase 3: Kinetic Motion & Lenis Smooth Scrolling Engine
-**Rationale:** Motion physics, spring deceleration curves, and smooth scrolling must wrap scrollable surfaces before complex interactive components are mounted.  
-**Delivers:** `src/motion/lenis.ts` (Lenis lifecycle manager), `springs.ts` (`cubic-bezier(0.32, 0.72, 0, 1)`), magnetic cursor attraction, and `IntersectionObserver` viewport reveal hooks.  
-**Uses:** `lenis@^1.1.20` with trackpad passthrough and reduced-motion fallback.  
-**Implements:** Motion Engine & Spring Physics Compositor.  
-**Avoids:** Pitfall 4 (Trackpad inertia conflicts & slider scroll hijacking).
-
-### Phase 4: High-DPI Squircle Canvas Studio & Live Dock Simulator
-**Rationale:** The core visual workstation; builds the 512×512 Retina canvas editor and real-time 3D Dock shelf simulator.  
-**Delivers:** `src/canvas/squircle.ts` (Apple continuous superellipse $n=4.5$), `renderer.ts` (1024×1024 compositor), `vectorRasterizer.ts` (Lucide Path2D parser), `canvasStore.ts`, and `LiveDockSimulator.ts`.  
-**Addresses:** UI-04 (512×512 Squircle Studio & Live Dock Simulator).  
-**Avoids:** Pitfall 3 (Retina DPI blur), Pitfall 5 (SVG XSS injection), and Anti-Pattern 2 (Un-throttled canvas redraws).
-
-### Phase 5: High-Performance App Grid, Fuzzy Search & Batch Processor
-**Rationale:** Connects application discovery, fast fuzzy search, multi-selection state, and safe batch icon replacement to the Python backend.  
-**Delivers:** `src/components/AppGrid/AppGridPanel.ts`, `appStore.ts`, Fuse.js fuzzy indexer, multi-select floating action toolbar, and batch queue manager with atomic cache refresh.  
-**Addresses:** UI-05 (App list grid with fuzzy instant search, status badges, and 1-click batch injection).  
-**Avoids:** Anti-Pattern 4 (Dock flickering from per-item cache invalidation) & Performance Trap (DOM bloat on 200+ apps).
-
-### Phase 6: AGY AI Generator Drawer, Community Gallery & System Maintenance
-**Rationale:** Completes external integrations (Google Antigravity AI synthesis, macOSIcons 10,000+ community catalog, Lucide icon picker modal, and SQLite Launchpad ghost cleaner).  
-**Delivers:** `src/stores/agyStore.ts`, `galleryStore.ts`, AI synthesis modal drawer with 6 aesthetic presets, Lucide picker modal (1,500+ glyphs), and Launchpad database repair UI panel.  
-**Addresses:** UI-06 (AI Generation & macOSIcons drawers) and UI-07 (Launchpad ghost cleaner controls).  
-**Avoids:** Pitfall 5 (Sanitizing AI/community payloads) & Security Mistake (SQL injection in Launchpad DB cleanup).
-
-### Phase 7: Developer API Playground, Polish & End-to-End Validation
-**Rationale:** Delivers developer tooling, cURL/JS/Python snippet generation, celebration micro-interactions, accessibility compliance (WCAG 4.5:1), and full test suite verification.  
-**Delivers:** `src/services/playgroundService.ts`, API Playground modal dialog, Canvas-Confetti integration, comprehensive Vitest unit tests, and 100% passing Pytest suite (149+ tests).  
-**Addresses:** Interactive API Playground, WCAG accessibility, and release stability.
+#### Anti-Bloat Architectural Decisions:
+- **No Heavy UI Frameworks (React/Vue/Svelte):** Retains the existing vanilla TypeScript + Nanostores engine (<85 KB bundle), avoiding runtime overhead and preserving 149 passing unit/integration tests.
+- **No Node Native SQLite Modules (`better-sqlite3`):** Eliminates `node-gyp` rebuild complexities by routing all SQLite Launchpad database repairs through the Python sidecar.
+- **No UPX Compression:** Disabled in PyInstaller (`upx=False`) to prevent Mach-O header corruptions and Gatekeeper code signing invalidations on macOS 14/15.
+- **PyInstaller `--onedir` over `--onefile`:** Avoids the 2–4 second `/tmp` extraction cold start on every app launch, ensuring sub-100ms startup times.
 
 ---
 
-### Phase Ordering Rationale
+### 2. Features & Desktop Capabilities
 
-- **Toolchain First (Phase 1):** Building the Vite toolchain and verifying Python static asset resolution eliminates deployment surprises and provides instant HMR for all subsequent frontend work.
-- **Design Tokens & Shell (Phase 2):** Establishes the Doppelrand layout grid, OLED colors, and CSS variables required by all UI panels.
-- **Motion Engine (Phase 3):** Wires Lenis and spring curves before adding dense list views and canvas sliders, ensuring scroll listeners and container boundaries are properly isolated.
-- **Canvas Studio & Dock (Phase 4):** Constructs the central product experience (1024×1024 superellipse engine + live dock simulator) before wiring external feeds.
-- **App List & Batch (Phase 5):** Wires the left application grid to backend APIs, ensuring batch operations use debounced cache invalidation.
-- **Drawers & Modals (Phase 6):** Builds on top of the established canvas store and app store, adding AI synthesis, community icons, and database doctor tools.
-- **Playground & QA (Phase 7):** Validates all endpoints, code snippets, accessibility, and automated tests across the integrated system.
+Desktop integration delivers a first-class macOS utility experience according to Apple Human Interface Guidelines (HIG):
 
----
+#### Table Stakes:
+- **Frameless / `hiddenInset` Window:** Custom 52px drag header (`-webkit-app-region: drag`), inset traffic lights at `{ x: 18, y: 18 }` with an 84px left safe-clearance margin, and `-webkit-app-region: no-drag` on interactive controls.
+- **Window State Keeper:** Default 1240x820 bounds with centered placement on first launch, persisting position across monitor reconfigurations.
+- **Single Instance Lock:** `app.requestSingleInstanceLock()` focuses the existing window when duplicate launches occur.
+- **Native macOS Menu & Accelerators:** Full application menu hierarchy with standard shortcuts (`Cmd+,` Settings, `Cmd+Q` Quit, `Cmd+H` Hide, `Cmd+R` Refresh, `Cmd+E` Export ICNS).
+- **Native Dialogs:** System file pickers (`dialog.showOpenDialog`, `dialog.showSaveDialog`) with extension filters (`.icns`, `.png`, `.svg`, `.app`).
 
-### Research Flags
+#### Differentiators:
+- **Native OS Drag & Drop Ingestion:** Drag `.icns`, `.png`, or `.app` bundles directly from Finder into the Canvas Studio or App Cards. Preload leverages `webUtils.getPathForFile(file)` to resolve absolute paths without web upload limits.
+- **System Clipboard Sync (`NSFilenamesPboardType`):** 1-Click "Copy as ICNS" writes macOS file references directly to the system pasteboard for direct pasting into Finder, Figma, and Xcode.
+- **Real-Time System Theme Sync:** `nativeTheme.on('updated')` dynamically pushes appearance changes to the renderer, synchronizing liquid glass tokens.
+- **Dock Progress & Completion Bounce:** Long batch operations (multi-app icon downloads, deep cache purges) update the macOS Dock progress bar and trigger an informational bounce on finish.
+- **Launchpad Doctor:** Standalone repair for orphaned records (`com.apple.dock.launchpad/db/db`), ghost icon removal, and automated database vacuuming.
 
-**Phases likely needing deeper attention during planning:**
-- **Phase 4 (Canvas Studio & Dock Simulator):** Mathematical continuous superellipse path approximation ($n=4.5$) and 3D CSS perspective transform for the dock shelf require precise coordinate normalization.
-- **Phase 5 (App Grid & Batch Processing):** High app count performance requires virtualized rendering or `content-visibility: auto` with debounced icon thumbnail fetching.
-
-**Phases with standard patterns (skip research-phase):**
-- **Phase 1 (Vite Toolchain):** Well-documented Vite 6 + Tailwind v4 `@tailwindcss/vite` integration with standard proxy configuration.
-- **Phase 7 (API Playground & Confetti):** Standard REST invocation wrapper, syntax highlighting, and canvas-confetti particle dispatch.
-
----
-
-## Confidence Assessment
-
-| Area | Confidence | Notes |
-|------|------------|-------|
-| **Stack** | **HIGH** | Vite 6, Tailwind CSS v4, TypeScript 5.7, Nanostores, and Lenis are verified against official documentation and ecosystem compatibility matrices. |
-| **Features** | **HIGH** | Clear separation between Table Stakes, Differentiators, and Anti-Features validated against macOS HIG, Cocoa APIs, and competitor benchmarks. |
-| **Architecture** | **HIGH** | 4-tier hybrid architecture (Vite SPA + Nanostores + Python REST + Cocoa NSWorkspace) tested against both dev HMR and PyInstaller standalone binary constraints. |
-| **Pitfalls** | **HIGH** | Critical risks (GPU compositing explosion, Retina canvas blur, trackpad scroll lag, XSS, and asset resolution) thoroughly researched with explicit prevention patterns. |
-
-**Overall confidence:** **HIGH**
+#### Anti-Features Avoided:
+- No browser popups (`shell.openExternal` for documentation links).
+- No `nodeIntegration: true` in renderer.
+- No fixed/hardcoded network ports.
+- Zero cloud tracking or invasive telemetry (100% offline, privacy-first).
+- Zero SIP violations on `/System/Applications` (clearly tagged with protected badges).
 
 ---
 
-### Gaps to Address
+### 3. Architecture & Process Model
 
-- **PyInstaller Bundle Validation:** Ensure `launchpad_ico.spec` accurately packages Vite's compiled output into the frozen `.app` bundle across macOS Monterey through Sequoia.  
-  *Strategy during execution:* Add automated static asset resolution assertions in `tests/test_studio_server.py`.
-- **High-DPI Superellipse Hairline Consistency:** Minor subpixel anti-aliasing variations on non-Retina external displays.  
-  *Strategy during execution:* Test canvas rendering across both 1x and 2x DPR display modes with integer-aligned stroke widths.
+The architecture decouples responsibilities across four strictly isolated execution layers:
+
+```
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ 1. ELECTRON MAIN PROCESS (Node.js)                                                     │
+│    • Lifecycle coordinator, single instance lock, window state keeper                  │
+│    • Native BrowserWindow with `hiddenInset` and `under-window` liquid glass vibrancy   │
+│    • Python Sidecar Supervisor (ephemeral port discovery, readiness probe, lifecycle) │
+│    • Native dialog & system IPC handlers                                               │
+└───────────────────────────────────────────┬────────────────────────────────────────────┘
+                                            │ contextBridge (Secure IPC)
+┌───────────────────────────────────────────▼────────────────────────────────────────────┐
+│ 2. PRELOAD ISOLATION LAYER (sandboxed)                                                 │
+│    • contextIsolation: true, sandbox: true, nodeIntegration: false                     │
+│    • Exposes typed `window.electronAPI`                                                │
+│    • Bridges `webUtils.getPathForFile` for drag-and-drop file resolution               │
+└───────────────────────────────────────────┬────────────────────────────────────────────┘
+                                            │
+┌───────────────────────────────────────────▼────────────────────────────────────────────┐
+│ 3. ELECTRON RENDERER PROCESS (Vite UI Engine)                                          │
+│    • High-performance Presentation: Canvas Studio (512x512), App Grid, AGY Drawer      │
+│    • Universal Client Adapter (`src/renderer/api/client.ts`):                          │
+│      - If Electron: routes to dynamic `http://127.0.0.1:<PORT>` + `X-Studio-Token`     │
+│      - If Browser: falls back to `http://127.0.0.1:8999` + HTML5 file pickers          │
+└───────────────────────────────────────────┬────────────────────────────────────────────┘
+                                            │ Local REST (127.0.0.1:<PORT> + Bearer Auth)
+┌───────────────────────────────────────────▼────────────────────────────────────────────┐
+│ 4. PYTHON SIDECAR DAEMON (Standalone Subprocess)                                       │
+│    • Dev: `python3 mac_icon_studio.py --no-tray --port <PORT>`                         │
+│    • Prod: `Contents/Resources/python/mac_icon_studio --no-tray --port <PORT>`         │
+│    • Precompiled Swift helper binary (`dist/bin/launchpad_helper`)                     │
+│    • Cocoa NSWorkspace icon extraction/injection, SQLite Launchpad doctor, AGY AI      │
+└────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### Secure Dynamic Handshake Protocol:
+1. Electron Main discovers a free ephemeral port via Node `net.createServer()` and generates a 256-bit cryptographic token (`crypto.randomBytes(32).toString('hex')`).
+2. Main spawns the Python sidecar passing `--port <PORT>` and `--auth-token <TOKEN>`.
+3. Sidecar starts its HTTP server and monitors parent liveness.
+4. Main polls `GET /api/apps` or `GET /api/health` with `X-Studio-Token` until HTTP 200 is confirmed (timeout: 10s).
+5. Main exposes the backend URL and token securely to the renderer via IPC.
 
 ---
 
-## Sources
+### 4. Critical Pitfalls & Mitigation Strategies
 
-### Primary (HIGH confidence)
-- **Apple Developer Documentation** — [`NSWorkspace.setIcon(_:forFile:options:)`](https://developer.apple.com/documentation/appkit/nsworkspace/1533469-seticon) and macOS Continuous Superellipse Geometry.
-- **Vite Official Documentation** — [Vite 6 Configuration, Backend Integration & Proxy Patterns](https://vite.dev/guide/backend-integration.html).
-- **Tailwind CSS Official Guide** — [Tailwind CSS v4 CSS-First `@theme` Architecture](https://tailwindcss.com/docs/v4-beta).
-- **Darkroom Engineering / Lenis** — [Lenis Smooth Scroll Engine Specifications](https://github.com/darkroomengineering/lenis).
-- **AAS Design Studio Playbooks** — `high-end-visual-design`, `ui-ux-pro-max`, and `liquid-dark-glassmorphism`.
-
-### Secondary (MEDIUM confidence)
-- **macosicons.com API Specification** — Multi-resolution `.icns` priority downloading and thumbnail caching.
-- **PyInstaller Documentation** — Standalone `.app` bundle data file packaging and `_MEIPASS` runtime handling.
-- **OWASP Guidelines** — SVG vector parsing security and Cross-Site Scripting (XSS) prevention cheat sheets.
+| ID | Pitfall Domain | Risk / Failure Mode | Root Cause | Concrete Mitigation Strategy |
+|---|---|---|---|---|
+| **PIT-01** | **Process Supervision** | Orphaned Python processes (zombies) lock listening ports on Electron crash or force-quit (`kill -9`). | POSIX child processes are re-parented to `launchd` (PID 1) if parent dies abruptly without clean hooks. | **Dual-Watchdog in Python:**<br>1. Background thread monitors `sys.stdin.read(1)` (kernel closes pipe immediately on parent death -> `os._exit(0)`).<br>2. Thread polls `os.kill(parent_pid, 0)` & checks `os.getppid() == 1`.<br>3. Node process tree-kill with 1.5s SIGKILL watchdog on quit. |
+| **PIT-02** | **Network & Local Security** | Port collisions on fixed `8999` and unauthorized CSRF from external browser tabs. | `127.0.0.1` binds locally; browsers can execute cross-origin POST requests to local ports. | **Ephemeral Port + Bearer Token:**<br>1. Dynamic port allocation (`--port 0` or port finder).<br>2. Required `X-Studio-Token` header validated with `secrets.compare_digest`.<br>3. Strict Host header verification (`127.0.0.1` only). |
+| **PIT-03** | **macOS Security & Gatekeeper** | Apple Silicon crashes (`SIGKILL 137`), App Translocation read-only errors, or blocked execution. | macOS Sequoia/Sonoma strict code signing, unsigned nested Mach-O binaries, and quarantine attributes. | **Inside-Out Ad-Hoc Signing:**<br>1. Strip quarantine: `xattr -cr "$APP_PATH"`.<br>2. Sign nested Python binary, Swift helper, and frameworks before outer `.app`.<br>3. Hardened Runtime entitlements (`allow-jit`, `disable-library-validation`).<br>4. Store caches in `app.getPath('userData')`. |
+| **PIT-04** | **Cocoa / AppKit & Swift Threading** | AppKit main thread collision (rumps menu bar), and missing `swift` CLI runtime on clean Macs. | Python cannot run AppKit UI loops when Electron owns OS thread 0. Interpreted Swift requires Xcode CLT. | **Headless Sidecar + Precompiled Mach-O:**<br>1. Python runs with `--no-tray` / `--headless` (no `rumps`).<br>2. Precompile Swift helper (`swiftc -O`) to universal Mach-O binary (`dist/bin/launchpad_helper`).<br>3. SQLite WAL mode + `PRAGMA busy_timeout = 10000`. |
+| **PIT-05** | **Packaging & Asset Paths** | `_MEIPASS` / ASAR path resolution errors, and slow 3s cold starts with `--onefile`. | ASAR packages cannot execute binaries directly; PyInstaller `--onefile` decompresses 60MB on every launch. | **PyInstaller `--onedir` + `extraResources`:**<br>1. Compile Python with `--onedir` to `dist/python/darwin/`.<br>2. Place in `electron-builder.ts` `extraResources`.<br>3. Dual-mode path resolver (`app.isPackaged ? process.resourcesPath : rootDir`). |
+| **PIT-06** | **SIP & File Permissions** | Silent write failures when attempting to modify `/System/Applications` (Safari) or admin-owned apps. | APFS Sealed System Volume (SSV) strictly blocks modifications under SIP. | **Pre-flight Guardrails:**<br>1. Inspect `SYSTEM_PROTECTED_PREFIXES` and badge system apps as *Protected* in UI.<br>2. Check `os.access(path, os.W_OK)` and return structured `{ error: 'PERMISSION_DENIED' }` with helpful actionable UI instructions. |
 
 ---
-*Research completed: 2026-08-14*  
-*Ready for roadmap: yes*
+
+## Implications for Roadmap & Phasing
+
+To ensure incremental validation, zero regressions, and reliable architecture assembly, the desktop migration is organized into **5 logical phases**:
+
+```
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                                MILESTONE v3.0 ROADMAP                                  │
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│ Phase 22: Electron-Vite Architecture & Native Glass Window Scaffold                    │
+│ Phase 23: Python Sidecar Process Supervisor, Dynamic Port & Secure IPC Bridge         │
+│ Phase 24: Native Swift Mach-O Helper, Headless Cocoa Engine & OS Integrations          │
+│ Phase 25: Standalone PyInstaller Compilation Pipeline & Resource Bundling             │
+│ Phase 26: Electron-Builder Packaging, Hardened Runtime Codesigning & Distribution     │
+└────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### Phase 22: Electron-Vite Architecture & Native Glass Window Scaffold
+- **Goal:** Establish the unified build toolchain and render the native macOS frameless window shell.
+- **Dependencies:** None.
+- **Deliverables:**
+  - `electron.vite.config.ts` configured for Main, Preload, and Renderer targets.
+  - `src/main/index.ts` with `app.requestSingleInstanceLock()` and window management.
+  - `src/main/windows/main-window.ts` implementing `titleBarStyle: 'hiddenInset'`, `trafficLightPosition: { x: 18, y: 18 }`, `under-window` vibrancy, and `electron-window-state` persistence.
+  - `src/main/menu.ts` defining standard macOS application menu shortcuts (`Cmd+,`, `Cmd+Q`, `Cmd+H`, `Cmd+R`).
+  - CSS custom drag zones (`-webkit-app-region: drag` and `no-drag`) and 84px traffic light clearance in `src/renderer/styles/index.css`.
+  - Updated `package.json` with scripts (`dev`, `prebuild`, `compile:app`, `clean:dev`).
+
+### Phase 23: Python Sidecar Process Supervisor, Dynamic Port & Secure IPC Bridge
+- **Goal:** Implement robust, leak-proof backend daemon management with dynamic port discovery and typed IPC contracts.
+- **Dependencies:** Phase 22.
+- **Deliverables:**
+  - `src/main/services/sidecar-service.ts` implementing dynamic port discovery (`getAvailablePort`), token generation, and `waitForBackendReadiness` healthcheck probe.
+  - Dual-watchdog anti-zombie implementation in Python (`stdin` EOF monitor + parent PID poller).
+  - Multi-tier shutdown coordinator in Main (`POST /api/shutdown` -> SIGTERM -> 1.5s SIGKILL watchdog).
+  - `src/shared/ipc/ipc-config.ts` containing typed channels (`dialog`, `system`, `window`, `theme`).
+  - `src/preload/index.ts` exposing sandboxed `window.electronAPI` via `contextBridge`.
+  - `src/renderer/api/client.ts` universal adapter routing requests dynamically to the active sidecar port with `X-Studio-Token`.
+
+### Phase 24: Native Swift Mach-O Helper, Headless Cocoa Engine & OS Integrations
+- **Goal:** Modernize native backend execution and integrate deep macOS desktop interactions into the renderer.
+- **Dependencies:** Phase 23.
+- **Deliverables:**
+  - Precompiled universal Mach-O binary `dist/bin/launchpad_helper` compiled from `launchpad_icon_helper.swift`, eliminating runtime `swift` CLI interpreter dependency.
+  - Headless Python daemon mode (`--no-tray` / `--headless`) in `mac_icon_studio.py`, disabling `rumps` and AppKit loop collisions.
+  - SQLite WAL mode and `PRAGMA busy_timeout = 10000` in `core/mac_utils.py`.
+  - Native drag-and-drop file ingestion in Canvas Studio and App Grid using `webUtils.getPathForFile`.
+  - System clipboard sync (`file:copy-to-clipboard`) writing `NSFilenamesPboardType` for direct ICNS pasting into Finder.
+  - Real-time system theme synchronizer (`nativeTheme.on('updated')`).
+  - Dock progress bar and completion bounce notifications for batch operations.
+
+### Phase 25: Standalone PyInstaller Compilation Pipeline & Resource Bundling
+- **Goal:** Package the Python sidecar into a self-contained, zero-dependency native Mach-O binary distribution.
+- **Dependencies:** Phase 24.
+- **Deliverables:**
+  - Optimized `pyinstaller.spec` using `--onedir` architecture with complete `hiddenimports` (`core.*`, `AppKit`, `Foundation`, `sqlite3`, `certifi`, `secrets`).
+  - Automated build script `scripts/build-python-darwin.sh` creating `dist/python/darwin/mac_icon_studio`.
+  - Bundled CA certificates via `certifi.where()` ensuring SSL verification succeeds in frozen runtime.
+  - Dual-mode binary path resolver in Electron Main (`process.resourcesPath/python` in prod vs `.venv/bin/python` in dev).
+  - Verification of sub-100ms sidecar boot time and zero runtime Python dependency.
+
+### Phase 26: Electron-Builder Packaging, Hardened Runtime Codesigning & Distribution
+- **Goal:** Package production `.app` and `.dmg` installers fully compliant with macOS Gatekeeper and Hardened Runtime.
+- **Dependencies:** Phase 25.
+- **Deliverables:**
+  - `electron-builder.ts` configured for macOS `dmg`, `zip`, and `dir` targets for `arm64` and `x64` architectures with `extraResources` mapping.
+  - `entitlements.mac.plist` and `entitlements.mac.inherit.plist` enabling JIT and unsigned executable memory.
+  - Inside-out ad-hoc codesigning script `scripts/sign-adhoc-darwin.sh` stripping quarantine flags and signing all nested binaries and frameworks.
+  - Relocation of all persistent database and icon cache writes to `app.getPath('userData')` to prevent App Translocation read-only errors.
+  - Comprehensive packaging test generating installable `.dmg` and `.app` bundles with verified Gatekeeper clearance.
+
+---
+
+## Confidence Assessment & Validation Strategy
+
+### Confidence Rating: **HIGH**
+The proposed architecture is directly modeled on and verified against the production implementation in `/Users/chiio/VSCode/moonvert`. The separation between the sandboxed Electron Chromium shell and the headless Python sidecar guarantees that the existing 149 passing frontend and backend tests remain 100% valid.
+
+### Validation Matrix & Test Strategy
+
+| Test Domain | Execution Command / Procedure | Pass Criteria |
+|---|---|---|
+| **Zombie Process Prevention** | 1. Launch desktop app.<br>2. Run `killall -9 "Launchpad Icon Studio"` from terminal.<br>3. Inspect `pgrep -fl mac_icon_studio`. | Python daemon terminates automatically within **< 1.5 seconds** of parent death; zero orphaned daemons. |
+| **Port Collision Resilience** | 1. Bind port 8999: `nc -l 8999`.<br>2. Launch Electron desktop app. | App detects occupied port, negotiates dynamic ephemeral port, and renders UI without errors. |
+| **Bearer Token Security (CSRF)** | Send `curl -X POST http://127.0.0.1:<PORT>/api/clean-ghost-icons` without `X-Studio-Token`. | Server strictly returns **HTTP 403 Forbidden**. |
+| **Xcode CLT Independence** | Run packaged `.app` on a clean macOS test user without Xcode Command Line Tools. | Icon extraction, injection, and Launchpad repairs succeed without macOS developer prompts. |
+| **Gatekeeper & Ad-Hoc Signature** | Run `codesign --verify --deep --strict --verbose=2 "dist/.../Launchpad Icon Studio.app"`. | Returns **`valid on disk`** with zero signature invalidations or Mach-O format errors. |
+| **App Translocation Resilience** | Launch `.app` directly from `~/Downloads` without moving to `/Applications`. | Icon cache and SQLite operations write successfully to `~/Library/Application Support/` with zero `EROFS` errors. |
+| **Native Drag & Drop** | Drag a `.png` and a `.app` bundle from Finder onto the 512x512 Canvas Studio. | Preload resolves absolute filepath via `webUtils.getPathForFile` and stages image onto canvas immediately. |
+| **Clipboard Sync** | Click "Copy ICNS" in Studio, switch to Finder, and press `Cmd+V`. | Finder creates a valid `.icns` file directly in the active folder. |
+| **Window State Persistence** | Resize window to 1380x900, move to second display, quit (`Cmd+Q`), and relaunch. | Window restores exact dimensions and display coordinates seamlessly. |
+
+---
+*End of Research Synthesis. Ready for Roadmap Definition and Phase Planning.*
