@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <!-- V8 Engine JIT Compilation -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <!-- Python C-extensions & libffi FFI memory allocation -->
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    <!-- PyInstaller and Python native shared libraries (.so / .dylib) loading -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <!-- Dynamic environment variables for Python subprocess execution -->
+    <key>com.apple.security.cs.allow-dyld-environment-variables</key>
+    <true/>
+    <!-- User-selected file open/save read and write access -->
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+    <!-- Network client access for macOSIcons API and Antigravity SDK -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+    <!-- Local loopback server for Python sidecar REST API communication -->
+    <key>com.apple.security.network.server</key>
+    <true/>
+  </dict>
+</plist>
