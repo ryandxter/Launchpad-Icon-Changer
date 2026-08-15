@@ -2,11 +2,11 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Standalone Electron Desktop App & Native macOS Architecture
-status: planning
-last_updated: "2026-08-15T15:29:19.226Z"
+status: ready
+last_updated: "2026-08-15T22:35:00+07:00"
 last_activity: 2026-08-15
 progress:
-  total_phases: 0
+  total_phases: 5
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -17,12 +17,24 @@ progress:
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: Phase 8 — Electron-Vite Scaffolding & Native Liquid Glass Window Architecture
 Plan: —
-Status: Defining requirements
-Last activity: 2026-08-15 — Milestone v3.0 started
+Status: Ready to execute Phase 8
+Last activity: 2026-08-15 — Milestone v3.0 Roadmap Created
 
-## Milestone v2.0 Phase Map
+## Milestone v3.0 Phase Map
+
+| Phase | Phase Name | Status | Requirements | Plans |
+|---|---|---|---|---|
+| **Phase 8** | **Electron-Vite Scaffolding & Native Liquid Glass Window Architecture** | Ready to Plan | `TOOL-01`, `TOOL-02`, `WIND-01`, `WIND-02`, `WIND-03`, `WIND-04` | 0/3 planned |
+| **Phase 9** | **Python Sidecar Process Supervisor, Dynamic Port & Anti-Zombie Lifecycle** | Pending | `DAEM-01`, `DAEM-02`, `DAEM-03`, `DAEM-04` | 0/3 planned |
+| **Phase 10** | **Preload Context Bridge, Universal Client & Native OS Integrations** | Pending | `NIPC-01`, `NIPC-02`, `NIPC-03`, `NIPC-04`, `NIPC-05` | 0/3 planned |
+| **Phase 11** | **Standalone PyInstaller Sidecar & Precompiled Swift Mach-O Helper** | Pending | `SIDE-01`, `SIDE-02`, `SIDE-03` | 0/3 planned |
+| **Phase 12** | **Electron-Builder DMG Packaging, Hardened Runtime Codesigning & Release Pipeline** | Pending | `PACK-01`, `PACK-02`, `PACK-03` | 0/3 planned |
+
+---
+
+## Milestone v2.0 Phase Map (Completed Archive)
 
 | Phase | Phase Name | Status | Requirements | Plans |
 |---|---|---|---|---|
@@ -36,4 +48,5 @@ Last activity: 2026-08-15 — Milestone v3.0 started
 
 ## Milestone Summary
 
-All 21 requirements across toolchains, Liquid Dark Glass UI tokens, Lenis kinetic smooth scrolling, High-DPI Retina squircle canvas, 3D live Dock simulator, Fuse.js fuzzy search, 1-click NSWorkspace injection / rollback, Google Antigravity AI synthesis, Launchpad SQLite ghost cleaner, and Developer REST API Playground have been implemented, tested, and validated with zero regressions.
+- **Milestone v1.0 & v2.0**: All 21 requirements across toolchains, Liquid Dark Glass UI tokens, Lenis kinetic smooth scrolling, High-DPI Retina squircle canvas, 3D live Dock simulator, Fuse.js fuzzy search, 1-click NSWorkspace injection / rollback, Google Antigravity AI synthesis, Launchpad SQLite ghost cleaner, and Developer REST API Playground are completed and validated with 149 passing tests.
+- **Milestone v3.0**: Ready to begin Phase 8 execution for Electron desktop shell scaffolding, frameless liquid glass window architecture, and multi-target TypeScript configurations.
