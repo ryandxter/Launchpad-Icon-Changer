@@ -10,8 +10,8 @@ ENV/
 .venv
 
 # Build / Packaging outputs
-build/temp/
-build/bdist*
+build/
+out/
 dist/
 *.egg-info/
 *.zip

@@ -146,6 +146,21 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
         return False
 
+    def _set_cors_headers(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Studio-Token, Authorization, Accept, Origin, X-Requested-With")
+        self.send_header("Access-Control-Max-Age", "86400")
+
+    def do_OPTIONS(self):
+        """
+        Handles CORS preflight requests from Electron renderer and browser fetch clients.
+        """
+        self.send_response(200)
+        self._set_cors_headers()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _validate_host_header(self) -> bool:
         """
         Validates Host header to prevent DNS rebinding attacks.
@@ -298,6 +313,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                     content = f.read()
                 self.send_response(200)
                 self.send_header("Content-Type", mime_type)
+                self._set_cors_headers()
                 if "/assets/" in clean_path:
                     self.send_header("Cache-Control", "public, max-age=31536000, immutable")
                 self.send_header("Content-Length", str(len(content)))
@@ -308,6 +324,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
         else:
             self.send_response(404)
             self.send_header("Content-Type", "application/json")
+            self._set_cors_headers()
             self.end_headers()
             self.wfile.write(json.dumps({"error": "File Not Found"}).encode("utf-8"))
 
@@ -328,6 +345,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                     content = f.read()
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
+                self._set_cors_headers()
                 self.send_header("Cache-Control", "public, max-age=86400")
                 self.send_header("Content-Length", str(len(content)))
                 self.end_headers()
@@ -528,12 +546,16 @@ class StudioHandler(SimpleHTTPRequestHandler):
             formatted_prompt = AGYIconEngine.format_prompt(prompt, preset)
 
         if success:
+            encoded_path = urllib.parse.quote(path_or_err)
             response_data = {
                 "success": True,
                 "image_path": path_or_err,
                 "file_path": path_or_err,
+                "image_url": f"/api/icon?path={encoded_path}",
+                "imageUrl": f"/api/icon?path={encoded_path}",
                 "prompt": prompt,
                 "preset": preset,
+                "style": preset,
                 "lucide_icon_name": lucide_icon_name,
                 "formatted_prompt": formatted_prompt,
                 "spec": spec,
@@ -541,7 +563,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
             try:
                 with open(path_or_err, "rb") as f:
                     b64_str = base64.b64encode(f.read()).decode("utf-8")
-                    response_data["image_b64"] = f"data:image/png;base64,{b64_str}"
+                    data_uri = f"data:image/png;base64,{b64_str}"
+                    response_data["image_b64"] = data_uri
+                    response_data["imageB64"] = data_uri
             except Exception:
                 pass
             self._send_json(response_data)
@@ -688,6 +712,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
         body = json.dumps(data).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
+        self._set_cors_headers()
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

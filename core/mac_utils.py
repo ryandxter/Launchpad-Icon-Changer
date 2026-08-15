@@ -3,6 +3,7 @@ App scanner, Launchpad SQLite maintenance, and cache management for macOS Launch
 """
 
 import os
+import plistlib
 import sqlite3
 import subprocess
 from typing import List, Dict, Any, Tuple
@@ -55,7 +56,7 @@ def get_running_process_paths() -> List[str]:
 def scan_all_apps() -> List[Dict[str, Any]]:
     """
     Scans application directories, filters out system helpers/daemons,
-    and returns a sorted list of discovered app dictionaries.
+    and returns a sorted list of discovered app dictionaries with full metadata.
     """
     search_dirs = [
         "/Applications",
@@ -84,10 +85,32 @@ def scan_all_apps() -> List[Dict[str, Any]]:
                             continue
 
                         is_running = any(p.startswith(app_path) for p in running_paths)
+                        has_custom_icon = os.path.exists(os.path.join(app_path, "Icon\r"))
+
+                        bundle_id = ""
+                        category = "Application"
+                        plist_path = os.path.join(app_path, "Contents", "Info.plist")
+                        if os.path.exists(plist_path):
+                            try:
+                                with open(plist_path, "rb") as fp:
+                                    pl = plistlib.load(fp)
+                                    bundle_id = str(pl.get("CFBundleIdentifier", "") or "")
+                                    cat_type = str(pl.get("LSApplicationCategoryType", "") or "")
+                                    if cat_type:
+                                        category = cat_type.split(".")[-1].replace("-", " ").title()
+                            except Exception:
+                                pass
+
                         apps.append({
                             "name": app_name,
                             "path": app_path,
+                            "bundle_id": bundle_id or app_name,
+                            "bundleId": bundle_id or app_name,
+                            "has_custom_icon": has_custom_icon,
+                            "hasCustomIcon": has_custom_icon,
+                            "is_running": is_running,
                             "isRunning": is_running,
+                            "category": category,
                         })
             except Exception:
                 pass

@@ -1,0 +1,11 @@
+{
+  "gsd_core_version": "latest",
+  "aas_version": "15.13.0",
+  "aas_integration": true,
+  "graphify": {
+    "enabled": true,
+    "auto_update": true
+  },
+  "parallel_subagents": true,
+  "strict_subagent_spawning": true
+}

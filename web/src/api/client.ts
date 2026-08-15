@@ -18,14 +18,93 @@ export interface RequestOptions extends RequestInit {
   timeoutMs?: number;
 }
 
+export interface SidecarConnection {
+  url: string;
+  token: string;
+}
+
+let cachedConnection: SidecarConnection | null = null;
+
+/**
+ * Resolves active backend connection and bearer token.
+ */
+export async function getSidecarConnection(): Promise<SidecarConnection> {
+  if (cachedConnection && cachedConnection.url) {
+    return cachedConnection;
+  }
+
+  // Check if running within Electron with Preload bridge
+  if (typeof window !== 'undefined' && window.electronAPI?.getSidecarInfo) {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      try {
+        const info = await window.electronAPI.getSidecarInfo();
+        if (info && info.url) {
+          cachedConnection = {
+            url: info.url,
+            token: info.token
+          };
+          return cachedConnection;
+        }
+      } catch {
+        // Retry
+      }
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+
+  // Standalone browser dev mode fallback
+  const fallbackUrl = (import.meta as { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL || '';
+  const isElectron = typeof window !== 'undefined' && Boolean(window.electronAPI?.isElectron);
+
+  if (!isElectron) {
+    cachedConnection = {
+      url: fallbackUrl,
+      token: ''
+    };
+  }
+
+  return {
+    url: fallbackUrl,
+    token: ''
+  };
+}
+
+/**
+ * Returns full authenticated URL for static/image assets (e.g. <img src="...">).
+ */
+export function resolveApiUrl(path: string): string {
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
+    return path;
+  }
+
+  const base = cachedConnection?.url || '';
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  const fullUrl = `${base}${normalizedPath}`;
+
+  if (cachedConnection?.token) {
+    const separator = fullUrl.includes('?') ? '&' : '?';
+    return `${fullUrl}${separator}token=${encodeURIComponent(cachedConnection.token)}`;
+  }
+
+  return fullUrl;
+}
+
 export async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { timeoutMs = 15000, headers, ...restOptions } = options;
+  const connection = await getSidecarConnection();
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
+  let targetUrl = endpoint;
+  if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
+    const normalized = targetUrl.startsWith('/') ? targetUrl : `/${targetUrl}`;
+    targetUrl = `${connection.url}${normalized}`;
+  }
+
   const mergedHeaders: Record<string, string> = {
     Accept: 'application/json',
+    ...(connection.token ? { 'X-Studio-Token': connection.token } : {}),
     ...(headers as Record<string, string>),
   };
 
@@ -34,7 +113,7 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
   }
 
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(targetUrl, {
       ...restOptions,
       headers: mergedHeaders,
       signal: controller.signal,

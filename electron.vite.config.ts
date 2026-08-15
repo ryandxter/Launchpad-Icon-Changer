@@ -31,6 +31,15 @@ export default defineConfig({
   renderer: {
     root: resolve('src/renderer'),
     publicDir: resolve('src/renderer/public'),
+    server: {
+      port: 5173,
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:8999',
+          changeOrigin: true
+        }
+      }
+    },
     plugins: [
       tsconfigPaths,
       tailwindcss()

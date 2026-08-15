@@ -1,22 +1,39 @@
 import { setBackendStatus } from '@/stores/uiStore';
-import { fetchAppsApi } from '@/api/appsApi';
+import { request, getSidecarConnection } from '@/api/client';
+import { $apps, loadApps } from '@/stores/appStore';
 
 let healthTimer: ReturnType<typeof setInterval> | null = null;
 let isChecking = false;
 
 /**
- * Performs a single health check against the Python backend.
+ * Performs a single lightweight health check against the Python backend.
  */
 export async function checkBackendHealth(): Promise<boolean> {
   if (isChecking) return false;
   isChecking = true;
+  let port = 8999;
   try {
-    const apps = await fetchAppsApi();
-    const isOk = Array.isArray(apps);
-    setBackendStatus(isOk, 8999);
+    const connection = await getSidecarConnection();
+    if (connection.url) {
+      try {
+        const parsed = new URL(connection.url);
+        port = parseInt(parsed.port, 10) || 8999;
+      } catch {
+        const m = connection.url.match(/:(\d+)/);
+        if (m) port = parseInt(m[1], 10);
+      }
+    }
+
+    const health = await request<{ status?: string }>('/api/health', { timeoutMs: 3000 });
+    const isOk = health?.status === 'ok';
+    setBackendStatus(isOk, port);
+
+    if (isOk && $apps.get().length === 0) {
+      loadApps().catch(() => {});
+    }
     return isOk;
   } catch {
-    setBackendStatus(false, 8999);
+    setBackendStatus(false, port);
     return false;
   } finally {
     isChecking = false;
