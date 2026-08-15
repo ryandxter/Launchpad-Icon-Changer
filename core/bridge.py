@@ -12,7 +12,23 @@ import subprocess
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
-from .config import CACHE_DIR, SWIFT_HELPER_PATH
+from .config import CACHE_DIR, SWIFT_HELPER_PATH, get_resource_path
+
+
+def get_precompiled_helper_path() -> Optional[str]:
+    """
+    Checks for precompiled Swift Mach-O helper binary in dist/bin/launchpad_helper
+    or packaged resource paths.
+    """
+    candidates = [
+        get_resource_path("dist/bin/launchpad_helper"),
+        get_resource_path("bin/launchpad_helper"),
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dist", "bin", "launchpad_helper"),
+    ]
+    for p in candidates:
+        if os.path.isfile(p) and os.access(p, os.X_OK):
+            return p
+    return None
 
 
 @dataclass
@@ -253,6 +269,15 @@ def set_app_icon(app_path: str, icon_path: str) -> bool:
         except Exception:
             pass
 
+    helper_bin = get_precompiled_helper_path()
+    if helper_bin:
+        try:
+            res = run_command([helper_bin, "set", app_path, icon_path], timeout=15)
+            if res.success and "SUCCESS" in res.stdout:
+                return True
+        except Exception:
+            pass
+
     try:
         res = run_command(
             ["swift", SWIFT_HELPER_PATH, "set_icon", app_path, icon_path],
@@ -284,7 +309,17 @@ def restore_app_icon(app_path: str) -> bool:
 
     bundle_id = _get_bundle_id(app_path)
     backup_icns = os.path.expanduser(f"~/.mac_icon_backups/{bundle_id}/original_icon.icns")
+    
+    helper_bin = get_precompiled_helper_path()
+
     if os.path.exists(backup_icns) and os.path.getsize(backup_icns) > 0:
+        if helper_bin:
+            try:
+                res = run_command([helper_bin, "set", app_path, backup_icns], timeout=15)
+                if res.success and "SUCCESS" in res.stdout:
+                    return True
+            except Exception:
+                pass
         try:
             res = run_command(
                 ["swift", SWIFT_HELPER_PATH, "set_icon", app_path, backup_icns],
@@ -293,6 +328,14 @@ def restore_app_icon(app_path: str) -> bool:
             return res.stdout.strip() == "SUCCESS"
         except Exception:
             return False
+
+    if helper_bin:
+        try:
+            res = run_command([helper_bin, "restore", app_path], timeout=15)
+            if res.success and "SUCCESS" in res.stdout:
+                return True
+        except Exception:
+            pass
 
     try:
         res = run_command(

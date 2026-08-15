@@ -79,22 +79,19 @@ def test_menu_bar_callbacks():
 
 
 def test_pyinstaller_spec_structure():
-    """Reads launchpad_ico.spec and verifies presence of ('web', 'web') datas, macOS Icon Studio.app bundle name, and hidden imports."""
+    """Reads launchpad_ico.spec and verifies presence of sidecar binary name and hidden imports."""
     spec_path = os.path.join(BASE_DIR, "launchpad_ico.spec")
     assert os.path.exists(spec_path), f"Spec file not found at: {spec_path}"
 
     with open(spec_path, "r", encoding="utf-8") as f:
         spec_content = f.read()
 
-    # Verify datas entry
-    assert "('web', 'web')" in spec_content or '("web", "web")' in spec_content, "datas containing ('web', 'web') missing"
-
-    # Verify macOS Icon Studio.app bundle name
-    assert "macOS Icon Studio.app" in spec_content, "Bundle name 'macOS Icon Studio.app' missing from spec file"
+    # Verify binary name
+    assert "mac_icon_studio" in spec_content, "Binary name 'mac_icon_studio' missing from spec file"
 
     # Verify hidden imports block and key modules
     assert "hiddenimports" in spec_content, "'hiddenimports' section missing from spec file"
-    for expected_import in ["core", "rumps", "AppKit"]:
+    for expected_import in ["core", "AppKit", "sqlite3"]:
         assert expected_import in spec_content, f"Hidden import '{expected_import}' missing from spec file"
 
 

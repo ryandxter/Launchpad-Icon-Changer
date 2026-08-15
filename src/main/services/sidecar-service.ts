@@ -1,8 +1,7 @@
 import { ChildProcess, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { join } from 'node:path';
-import { app } from 'electron';
 import { getAvailablePort } from './port-service';
+import { BinaryService } from './binary-service';
 
 export interface SidecarInfo {
   port: number;
@@ -42,37 +41,20 @@ export class SidecarService {
     const token = randomBytes(32).toString('hex');
     const parentPid = process.pid;
 
-    const isPackaged = app.isPackaged;
-    let executable: string;
-    let args: string[];
+    const resolution = BinaryService.resolveSidecarExecutable();
+    const executable = resolution.executable;
+    const args = [
+      ...resolution.argsPrefix,
+      '--port',
+      port.toString(),
+      '--auth-token',
+      token,
+      '--parent-pid',
+      parentPid.toString(),
+      '--headless'
+    ];
 
-    if (isPackaged) {
-      executable = join(process.resourcesPath, 'python/darwin/mac_icon_studio');
-      args = [
-        '--port',
-        port.toString(),
-        '--auth-token',
-        token,
-        '--parent-pid',
-        parentPid.toString(),
-        '--headless'
-      ];
-    } else {
-      executable = 'python3';
-      const scriptPath = join(app.getAppPath(), 'mac_icon_studio.py');
-      args = [
-        scriptPath,
-        '--port',
-        port.toString(),
-        '--auth-token',
-        token,
-        '--parent-pid',
-        parentPid.toString(),
-        '--headless'
-      ];
-    }
-
-    console.log(`[Sidecar] Spawning backend daemon: ${executable} on port ${port}...`);
+    console.log(`[Sidecar] Spawning backend daemon: ${executable} (standalone: ${resolution.isStandaloneBinary}) on port ${port}...`);
 
     this.process = spawn(executable, args, {
       stdio: ['pipe', 'pipe', 'pipe'],

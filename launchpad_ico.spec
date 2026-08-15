@@ -1,36 +1,64 @@
+# -*- mode: python ; coding: utf-8 -*-
+
 import os
+import sys
+from PyInstaller.utils.hooks import collect_data_files
 
 block_cipher = None
-web_datas = ('web/dist', 'web') if os.path.exists('web/dist/index.html') else ('web', 'web')
+
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
+# Collect certifi CA certificates if available
+datas = []
+try:
+    import certifi
+    datas.append((certifi.where(), 'certifi'))
+except ImportError:
+    pass
+
+# Bundle Swift Mach-O helper if precompiled
+swift_bin = os.path.join(BASE_DIR, 'dist', 'bin', 'launchpad_helper')
+if os.path.exists(swift_bin):
+    datas.append((swift_bin, 'dist/bin'))
+
+# Bundle core assets and lucide icons
+assets_dir = os.path.join(BASE_DIR, 'assets')
+if os.path.exists(assets_dir):
+    datas.append((assets_dir, 'assets'))
 
 a = Analysis(
     ['mac_icon_studio.py'],
-    pathex=[],
+    pathex=[BASE_DIR],
     binaries=[],
-    datas=[web_datas] if os.path.exists('web/dist/index.html') else [('web', 'web')],
+    datas=datas,
     hiddenimports=[
-        'core',
-        'core.bridge',
-        'core.mac_utils',
-        'core.agy_engine',
-        'core.api_client',
-        'core.config',
-        'core.menu_bar',
-        'rumps',
         'AppKit',
         'Foundation',
-        'objc',
+        'PyObjCTools',
+        'PyObjCTools.AppHelper',
         'sqlite3',
-        'urllib.request',
+        'secrets',
+        'hashlib',
+        'ssl',
         'json',
-        'webbrowser',
+        'urllib.parse',
+        'urllib.request',
+        'http.server',
         'threading',
-        'certifi',
+        'subprocess',
+        'core',
+        'core.config',
+        'core.bridge',
+        'core.mac_utils',
+        'core.api_client',
+        'core.agy_engine',
+        'core.menu_bar',
+        'core.watchdog',
     ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=['tkinter', 'matplotlib', 'numpy', 'scipy', 'pandas', 'IPython'],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
     cipher=block_cipher,
@@ -44,12 +72,12 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='launchpad-ico',
+    name='mac_icon_studio',
     debug=False,
     bootloader_ignore_signals=False,
-    strip=False,
-    upx=True,
-    console=False,
+    strip=True,
+    upx=False,
+    console=True,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
@@ -62,24 +90,8 @@ coll = COLLECT(
     a.binaries,
     a.zipfiles,
     a.datas,
-    strip=False,
-    upx=True,
+    strip=True,
+    upx=False,
     upx_exclude=[],
-    name='macOS Icon Studio',
+    name='dist/python/darwin/mac_icon_studio',
 )
-
-app = BUNDLE(
-    coll,
-    name='macOS Icon Studio.app',
-    icon='app.icns',
-    bundle_identifier='com.launchpadico.macosiconstudio',
-    info_plist={
-        'CFBundleName': 'macOS Icon Studio',
-        'CFBundleDisplayName': 'macOS Icon Studio',
-        'CFBundleIdentifier': 'com.launchpadico.macosiconstudio',
-        'CFBundleVersion': '1.0.0',
-        'CFBundleShortVersionString': '1.0.0',
-        'LSUIElement': '1',
-    },
-)
-
