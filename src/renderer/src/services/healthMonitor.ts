@@ -1,5 +1,6 @@
 import { setBackendStatus } from '@/stores/uiStore';
 import { fetchAppsApi } from '@/api/appsApi';
+import { $apps, setApps } from '@/stores/appStore';
 
 let healthTimer: ReturnType<typeof setInterval> | null = null;
 let isChecking = false;
@@ -14,6 +15,9 @@ export async function checkBackendHealth(): Promise<boolean> {
     const apps = await fetchAppsApi();
     const isOk = Array.isArray(apps);
     setBackendStatus(isOk, 8999);
+    if (isOk && $apps.get().length === 0 && apps.length > 0) {
+      setApps(apps);
+    }
     return isOk;
   } catch {
     setBackendStatus(false, 8999);

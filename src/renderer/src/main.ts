@@ -5,6 +5,7 @@ import '@/styles/animations.css';
 import { initThemeListener } from '@/stores/themeStore';
 import { startHealthMonitoring } from '@/services/healthMonitor';
 import { loadApps } from '@/stores/appStore';
+import { getSidecarConnection } from '@/api/client';
 import { $activeTab } from '@/stores/uiStore';
 import { AmbientBackdrop } from '@/components/Shell/AmbientBackdrop';
 import { AppContainer } from '@/components/Shell/AppContainer';
@@ -148,9 +149,14 @@ export function initApp(): void {
     unsubs.forEach((fn) => fn());
   };
 
-  // 13. Kick off application scanning
-  loadApps().then((apps) => {
-    console.log(`[Apps] Loaded ${apps.length} applications from macOS system`);
+  // 13. Kick off application scanning after sidecar handshake
+  getSidecarConnection().then(async () => {
+    try {
+      const apps = await loadApps();
+      console.log(`[Apps] Loaded ${apps.length} applications from macOS system`);
+    } catch (err) {
+      console.error('[Apps] Initial application scan failed:', err);
+    }
   });
 }
 

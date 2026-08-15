@@ -30,33 +30,44 @@ let cachedConnection: SidecarConnection | null = null;
  * Resolves active backend connection and bearer token.
  */
 export async function getSidecarConnection(): Promise<SidecarConnection> {
-  if (cachedConnection) {
+  if (cachedConnection && cachedConnection.url) {
     return cachedConnection;
   }
 
   // Check if running within Electron with Preload bridge
   if (typeof window !== 'undefined' && window.electronAPI?.getSidecarInfo) {
-    try {
-      const info = await window.electronAPI.getSidecarInfo();
-      if (info) {
-        cachedConnection = {
-          url: info.url,
-          token: info.token
-        };
-        return cachedConnection;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      try {
+        const info = await window.electronAPI.getSidecarInfo();
+        if (info && info.url) {
+          cachedConnection = {
+            url: info.url,
+            token: info.token
+          };
+          return cachedConnection;
+        }
+      } catch {
+        // Retry
       }
-    } catch {
-      // Fall through to browser defaults
+      await new Promise((resolve) => setTimeout(resolve, 150));
     }
   }
 
   // Standalone browser dev mode fallback
   const fallbackUrl = (import.meta as { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL || '';
-  cachedConnection = {
+  const isElectron = typeof window !== 'undefined' && Boolean(window.electronAPI?.isElectron);
+
+  if (!isElectron) {
+    cachedConnection = {
+      url: fallbackUrl,
+      token: ''
+    };
+  }
+
+  return {
     url: fallbackUrl,
     token: ''
   };
-  return cachedConnection;
 }
 
 /**
