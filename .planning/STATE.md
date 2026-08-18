@@ -5,9 +5,9 @@ milestone_name: Standalone Electron Desktop App & Native macOS Architecture
 current_phase: 12
 status: completed
 stopped_at: Milestone v3.0 completed
-last_updated: "2026-08-15T16:40:00.000Z"
-last_activity: 2026-08-15
-last_activity_desc: Milestone v3.0 completed and verified
+last_updated: "2026-08-18T15:18:00.000Z"
+last_activity: 2026-08-18
+last_activity_desc: GSD Forensics session on dev vs distributable .app runtime discrepancy resolved (report in .planning/forensics/report-2026-08-18-dev-vs-distributable.md)
 progress:
   total_phases: 5
   completed_phases: 5
