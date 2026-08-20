@@ -1,4 +1,5 @@
 import { BaseComponent } from '../Common/BaseComponent';
+import { ScrollToTopButton } from '../Common/ScrollToTopButton';
 import { searchMacosiconsApi, type MacosiconHit } from '@/api/macosiconsApi';
 import { showToast } from '@/stores/toastStore';
 import { $apps, $selectedAppPaths } from '@/stores/appStore';
@@ -15,6 +16,7 @@ import { InjectionService } from '@/services/injectionService';
 export class MacosiconsGallery extends BaseComponent {
   private resultsGrid: HTMLElement | null = null;
   private searchInput: HTMLInputElement | null = null;
+  private scrollToTopBtn: ScrollToTopButton | null = null;
   private currentQuery = 'VS Code';
   private activeCategory = 'All';
   private isLoading = false;
@@ -27,7 +29,9 @@ export class MacosiconsGallery extends BaseComponent {
     const section = document.createElement('section');
     section.id = 'macosicons-gallery-section';
     section.className =
-      'w-full h-full flex flex-col gap-4 overflow-y-auto overflow-x-hidden select-none min-h-0 flex-1 p-1';
+      'w-full h-full flex flex-col gap-4 overflow-y-auto overflow-x-hidden select-none min-h-0 flex-1 p-1 custom-scrollbar overscroll-contain focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/30';
+    section.setAttribute('tabindex', '0');
+    section.setAttribute('aria-label', 'macOSIcons Community Cloud Gallery');
 
     // 1. Search Header & Category Filter Chips
     const headerCard = document.createElement('div');
@@ -192,6 +196,10 @@ export class MacosiconsGallery extends BaseComponent {
 
     section.appendChild(headerCard);
     section.appendChild(gridCard);
+
+    // 3. Floating Scroll to Top Helper Button
+    this.scrollToTopBtn = this.registerChild(new ScrollToTopButton(section));
+    section.appendChild(this.scrollToTopBtn.render());
 
     this.container = section;
 
@@ -435,7 +443,8 @@ export class MacosiconsGallery extends BaseComponent {
     modalHeader.appendChild(closeBtn);
 
     const appList = document.createElement('div');
-    appList.className = 'max-h-64 overflow-y-auto flex flex-col gap-1.5 pr-1 no-scrollbar app-list-container';
+    appList.className =
+      'max-h-64 overflow-y-auto flex flex-col gap-1.5 pr-1 custom-scrollbar overscroll-contain app-list-container';
 
     modal.appendChild(modalHeader);
     modal.appendChild(appList);
@@ -503,6 +512,7 @@ export class MacosiconsGallery extends BaseComponent {
       document.body.removeChild(this.appPickerOverlay);
       this.appPickerOverlay = null;
     }
+    this.scrollToTopBtn = null;
     super.destroy();
   }
 }

@@ -31,7 +31,8 @@ export class IconPreviewModal extends BaseComponent {
     const card = document.createElement('div');
     card.id = 'icon-preview-modal-card';
     card.className =
-      'w-full max-w-4xl max-h-[92vh] overflow-y-auto no-scrollbar p-6 rounded-2xl bg-surface-container-lowest/95 border border-glass-border shadow-2xl flex flex-col gap-5 animate-enter-scale';
+      'w-full max-w-4xl max-h-[92vh] overflow-y-auto min-h-0 custom-scrollbar overscroll-contain p-6 rounded-2xl bg-surface-container-lowest/95 border border-glass-border shadow-2xl flex flex-col gap-5 animate-enter-scale focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/30';
+    card.setAttribute('tabindex', '0');
 
     this.container = backdrop;
 
@@ -378,7 +379,7 @@ export class IconPreviewModal extends BaseComponent {
           ✕
         </button>
       </div>
-      <div class="max-h-64 overflow-y-auto flex flex-col gap-1.5 pr-1 no-scrollbar app-list-container"></div>
+      <div class="max-h-64 overflow-y-auto flex flex-col gap-1.5 pr-1 custom-scrollbar overscroll-contain app-list-container"></div>
     `;
 
     const appList = pickerCard.querySelector('.app-list-container') as HTMLElement;

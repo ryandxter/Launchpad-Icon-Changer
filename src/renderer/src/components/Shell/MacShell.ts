@@ -8,6 +8,7 @@ import { ApiPlaygroundDrawer } from '../Playground/ApiPlaygroundDrawer';
 import { MaintenanceHub } from '../System/MaintenanceHub';
 import { DoctorModal } from '../Modals/DoctorModal';
 import { IconPreviewModal } from '../Modals/IconPreviewModal';
+import { ShortcutsModal } from '../Modals/ShortcutsModal';
 import { ToastSystem } from '../Feedback/ToastSystem';
 import { setSidebarCollapsed, openModal } from '@/stores/uiStore';
 
@@ -20,6 +21,7 @@ export class MacShell extends BaseComponent {
   private maintenanceHub: MaintenanceHub | null = null;
   private doctorModal: DoctorModal | null = null;
   private iconPreviewModal: IconPreviewModal | null = null;
+  private shortcutsModal: ShortcutsModal | null = null;
   private toastSystem: ToastSystem | null = null;
   private backdrop: AmbientBackdrop | null = null;
 
@@ -56,10 +58,10 @@ export class MacShell extends BaseComponent {
     root.appendChild(middleRow);
 
     // 4. Modals & Drawers
-    this.playgroundDrawer = this.registerChild(new ApiPlaygroundDrawer());
+    this.playgroundDrawer = new ApiPlaygroundDrawer();
     this.playgroundDrawer.mount(root);
 
-    this.maintenanceHub = this.registerChild(new MaintenanceHub());
+    this.maintenanceHub = new MaintenanceHub();
     this.maintenanceHub.mount(root);
 
     this.doctorModal = this.registerChild(new DoctorModal());
@@ -67,6 +69,9 @@ export class MacShell extends BaseComponent {
 
     this.iconPreviewModal = this.registerChild(new IconPreviewModal());
     this.iconPreviewModal.mount(root);
+
+    this.shortcutsModal = this.registerChild(new ShortcutsModal());
+    this.shortcutsModal.mount(root);
 
     this.toastSystem = this.registerChild(new ToastSystem());
     this.toastSystem.mount(root);
@@ -125,6 +130,10 @@ export class MacShell extends BaseComponent {
     return this.iconPreviewModal;
   }
 
+  public getShortcutsModal(): ShortcutsModal | null {
+    return this.shortcutsModal;
+  }
+
   public override destroy(): void {
     if (this.backdrop) {
       this.backdrop.destroy();
@@ -138,6 +147,7 @@ export class MacShell extends BaseComponent {
     this.maintenanceHub = null;
     this.doctorModal = null;
     this.iconPreviewModal = null;
+    this.shortcutsModal = null;
     this.toastSystem = null;
     super.destroy();
   }

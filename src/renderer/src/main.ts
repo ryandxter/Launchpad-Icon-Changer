@@ -49,7 +49,7 @@ export function initApp(): void {
   const appContainer = new AppContainer();
   appContainer.initGlobalShortcuts();
 
-  // 4. Initialize Lenis Smooth Scrolling Engine
+  // 4. Initialize Native Momentum Motion Engine
   motionEngine.init();
 
   // 5. Initialize Magnetic Physics on interactive header & sidebar buttons

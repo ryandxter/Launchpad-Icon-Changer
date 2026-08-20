@@ -91,16 +91,85 @@ describe('MotionEngine & Magnetic Physics', () => {
     expect(motionEngine).toBeDefined();
     expect(typeof motionEngine.init).toBe('function');
     expect(typeof motionEngine.isReducedMotion()).toBe('boolean');
+
     motionEngine.init();
+    expect(document.documentElement.style.scrollBehavior).toBe(
+      motionEngine.isReducedMotion() ? 'auto' : 'smooth'
+    );
+
+    const windowScrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const divScrollSpy = vi.spyOn(targetDiv, 'scrollIntoView').mockImplementation(() => {});
 
     // Scroll to number
-    expect(() => motionEngine.scrollTo(100)).not.toThrow();
+    motionEngine.scrollTo(100, { offset: 20 });
+    expect(windowScrollSpy).toHaveBeenCalledWith({
+      top: 120,
+      behavior: motionEngine.isReducedMotion() ? 'auto' : 'smooth',
+    });
 
     // Scroll to selector string
-    expect(() => motionEngine.scrollTo('#scroll-target')).not.toThrow();
+    motionEngine.scrollTo('#scroll-target');
+    expect(divScrollSpy).toHaveBeenCalledWith({
+      behavior: motionEngine.isReducedMotion() ? 'auto' : 'smooth',
+      block: 'start',
+    });
 
     // Scroll to HTMLElement
-    expect(() => motionEngine.scrollTo(targetDiv)).not.toThrow();
+    motionEngine.scrollTo(targetDiv);
+    expect(divScrollSpy).toHaveBeenCalledTimes(2);
+
+    windowScrollSpy.mockRestore();
+    divScrollSpy.mockRestore();
+  });
+
+  it('should respect custom behavior when reduced motion is false', () => {
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    const windowScrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    motionEngine.scrollTo(200, { behavior: 'auto' });
+    expect(windowScrollSpy).toHaveBeenCalledWith({
+      top: 200,
+      behavior: 'auto',
+    });
+
+    matchMediaSpy.mockRestore();
+    windowScrollSpy.mockRestore();
+  });
+
+  it('should force behavior to auto when prefers-reduced-motion is true', () => {
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: query.includes('prefers-reduced-motion: reduce'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    expect(motionEngine.isReducedMotion()).toBe(true);
+
+    const windowScrollSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    motionEngine.scrollTo(300, { behavior: 'smooth' });
+    expect(windowScrollSpy).toHaveBeenCalledWith({
+      top: 300,
+      behavior: 'auto',
+    });
+
+    matchMediaSpy.mockRestore();
+    windowScrollSpy.mockRestore();
   });
 });
 

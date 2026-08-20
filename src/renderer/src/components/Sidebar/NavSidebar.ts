@@ -14,18 +14,32 @@ export class NavSidebar extends BaseComponent {
     const aside = document.createElement('aside');
     aside.id = 'app-nav-sidebar';
     aside.className =
-      'h-full bg-glass-bg/60 backdrop-blur-[40px] border-r border-glass-border flex flex-col justify-between p-3 select-none transition-all duration-200 ease-spring-snappy shrink-0 overflow-y-auto overflow-x-hidden no-scrollbar w-[240px]';
+      'h-full bg-glass-bg/60 backdrop-blur-[40px] border-r border-glass-border flex flex-col justify-between p-3 select-none transition-all duration-200 ease-spring-snappy shrink-0 overflow-y-auto overflow-x-hidden min-h-0 custom-scrollbar overscroll-contain w-[240px]';
 
     // Top: Navigation Sections
     const navContent = document.createElement('div');
     navContent.className = 'flex flex-col gap-4';
 
-    // 1. Section: Library
-    const libraryGroup = this.createSectionGroup('LIBRARY');
-    const itemAllApps = this.createNavItem('nav-item-all-apps', 'grid_view', 'All Applications', '⌘1', () => {
+    // 1. Section: Workflows (Primary Navigation)
+    const workflowsGroup = this.createSectionGroup('WORKFLOWS');
+    const itemAllApps = this.createNavItem('nav-item-all-apps', 'grid_view', 'App Explorer', '⌘1', () => {
       setAppFilter('all');
       setActiveView('explorer');
     });
+    const itemBatch = this.createNavItem('nav-item-batch-workbench', 'layers', 'Batch Workbench', '⌘2', () =>
+      setActiveView('batch')
+    );
+    const itemCloud = this.createNavItem('nav-item-cloud-gallery', 'cloud_download', 'Cloud Gallery', '⌘3', () =>
+      setActiveView('gallery')
+    );
+
+    workflowsGroup.itemsContainer.appendChild(itemAllApps.element);
+    workflowsGroup.itemsContainer.appendChild(itemBatch.element);
+    workflowsGroup.itemsContainer.appendChild(itemCloud.element);
+    navContent.appendChild(workflowsGroup.element);
+
+    // 2. Section: Library (Quick Filter Chips)
+    const libraryGroup = this.createSectionGroup('LIBRARY');
     const itemCustom = this.createNavItem('nav-item-custom-icons', 'palette', 'Custom Icons', '', () => {
       setAppFilter('custom');
       setActiveView('explorer');
@@ -35,48 +49,21 @@ export class NavSidebar extends BaseComponent {
       setActiveView('explorer');
     });
 
-    libraryGroup.itemsContainer.appendChild(itemAllApps.element);
     libraryGroup.itemsContainer.appendChild(itemCustom.element);
     libraryGroup.itemsContainer.appendChild(itemRunning.element);
     navContent.appendChild(libraryGroup.element);
 
-    // 2. Section: Studio & Creation
-    const studioGroup = this.createSectionGroup('STUDIO & CREATION');
-    const itemStudio = this.createNavItem('nav-item-squircle-canvas', 'brush', 'Squircle Canvas', '⌘2', () =>
-      setActiveView('studio')
-    );
-    const itemBatch = this.createNavItem('nav-item-batch-workbench', 'layers', 'Batch Workbench', '⌘4', () =>
-      setActiveView('batch')
-    );
-
-    studioGroup.itemsContainer.appendChild(itemStudio.element);
-    studioGroup.itemsContainer.appendChild(itemBatch.element);
-    navContent.appendChild(studioGroup.element);
-
-    // 3. Section: Cloud & AI
-    const cloudGroup = this.createSectionGroup('CLOUD & AI');
-    const itemCloud = this.createNavItem('nav-item-cloud-gallery', 'cloud_download', 'macOSIcons Cloud', '⌘3', () =>
-      setActiveView('gallery')
-    );
-    const itemAI = this.createNavItem('nav-item-ai-generator', 'auto_awesome', 'AGY AI Generator', '', () =>
-      openModal('ai-drawer')
-    );
-
-    cloudGroup.itemsContainer.appendChild(itemCloud.element);
-    cloudGroup.itemsContainer.appendChild(itemAI.element);
-    navContent.appendChild(cloudGroup.element);
-
-    // 4. Section: Utilities / System
+    // 3. Section: System & Diagnostics
     const systemGroup = this.createSectionGroup('SYSTEM');
-    const itemDoctor = this.createNavItem('nav-item-launchpad-doctor', 'healing', 'Launchpad Doctor', '', () =>
+    const itemDoctor = this.createNavItem('nav-item-launchpad-doctor', 'healing', 'Launchpad Doctor', '⌘D', () =>
       openModal('system-doctor')
     );
-    const itemApi = this.createNavItem('nav-item-api-playground', 'code', 'API Playground', '', () =>
-      openModal('api-playground')
+    const itemShortcuts = this.createNavItem('nav-item-shortcuts-guide', 'keyboard', 'Shortcuts Help', '⌘/', () =>
+      openModal('shortcuts')
     );
 
     systemGroup.itemsContainer.appendChild(itemDoctor.element);
-    systemGroup.itemsContainer.appendChild(itemApi.element);
+    systemGroup.itemsContainer.appendChild(itemShortcuts.element);
     navContent.appendChild(systemGroup.element);
 
     // Bottom: Collapse Toggle
@@ -121,17 +108,13 @@ export class NavSidebar extends BaseComponent {
 
     // Reactively update active item highlight based on $activeView
     this.subscribe($activeView, (view: StudioView) => {
-      itemAllApps.setActive(false);
+      itemAllApps.setActive(view === 'explorer');
+      itemBatch.setActive(view === 'batch');
+      itemCloud.setActive(view === 'gallery');
       itemCustom.setActive(false);
       itemRunning.setActive(false);
-      itemStudio.setActive(false);
-      itemBatch.setActive(false);
-      itemCloud.setActive(false);
-
-      if (view === 'explorer') itemAllApps.setActive(true);
-      else if (view === 'studio') itemStudio.setActive(true);
-      else if (view === 'gallery') itemCloud.setActive(true);
-      else if (view === 'batch') itemBatch.setActive(true);
+      itemDoctor.setActive(false);
+      itemShortcuts.setActive(false);
     });
 
     // Reactively update badge counters

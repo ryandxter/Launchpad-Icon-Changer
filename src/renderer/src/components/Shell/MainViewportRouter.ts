@@ -5,7 +5,7 @@ import { CloudGalleryView } from '../Views/CloudGalleryView';
 import { BatchWorkbenchView } from '../Views/BatchWorkbenchView';
 
 export class MainViewportRouter extends BaseComponent {
-  private views: Map<string, { instance: BaseComponent; element: HTMLElement }> = new Map();
+  private views: Map<StudioView, { instance: BaseComponent; element: HTMLElement }> = new Map();
 
   public render(): HTMLElement {
     const main = document.createElement('main');

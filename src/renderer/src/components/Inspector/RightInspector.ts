@@ -11,7 +11,7 @@ export class RightInspector extends BaseComponent {
     const aside = document.createElement('aside');
     aside.id = 'app-right-inspector';
     aside.className =
-      'w-[340px] h-full bg-glass-bg/60 backdrop-blur-[40px] border-l border-glass-border flex flex-col gap-4 p-4 shrink-0 overflow-y-auto overflow-x-hidden no-scrollbar select-none transition-all duration-200 ease-spring-snappy';
+      'w-[340px] h-full bg-glass-bg/60 backdrop-blur-[40px] border-l border-glass-border flex flex-col gap-4 p-4 shrink-0 overflow-y-auto overflow-x-hidden min-h-0 custom-scrollbar overscroll-contain select-none transition-all duration-200 ease-spring-snappy';
 
     // 1. App Metadata Inspector Card
     this.metaInspector = this.registerChild(new AppMetaInspector());

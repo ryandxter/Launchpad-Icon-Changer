@@ -5,6 +5,7 @@ import {
   $backendPort,
   toggleSidebar,
   toggleInspector,
+  openModal,
   type StudioView,
 } from '@/stores/uiStore';
 import { $themeMode, setThemeMode } from '@/stores/themeStore';
@@ -32,28 +33,18 @@ export class HeaderBar extends BaseComponent {
 
     left.appendChild(sidebarToggleBtn);
 
-    // 2. Center Section: Dynamic Breadcrumb View Title
+    // 2. Center Section: Dynamic Breadcrumb View Title (Zero Studio Prefix)
     const center = document.createElement('div');
     center.className = 'flex items-center gap-2 text-xs font-medium text-on-surface-variant app-no-drag';
-
-    const breadcrumbRoot = document.createElement('span');
-    breadcrumbRoot.className = 'hover:text-on-surface transition-colors cursor-pointer';
-    breadcrumbRoot.textContent = 'Studio';
-
-    const separator = document.createElement('span');
-    separator.className = 'text-outline-variant';
-    separator.textContent = '/';
 
     const breadcrumbCurrent = document.createElement('span');
     breadcrumbCurrent.id = 'header-breadcrumb-current';
     breadcrumbCurrent.className = 'text-on-surface font-semibold';
     breadcrumbCurrent.textContent = 'App Explorer';
 
-    center.appendChild(breadcrumbRoot);
-    center.appendChild(separator);
     center.appendChild(breadcrumbCurrent);
 
-    // 3. Right Section: Quick Search Pill, Health Indicator, Theme Switcher, Refresh Dock, Inspector Toggle
+    // 3. Right Section: Quick Search Pill, Doctor Button, Health Indicator, Theme Switcher, Refresh Dock, Inspector Toggle
     const right = document.createElement('div');
     right.className = 'flex items-center gap-2 app-no-drag';
 
@@ -76,6 +67,15 @@ export class HeaderBar extends BaseComponent {
         searchInput.select();
       }
     });
+
+    // Launchpad Doctor Quick Button (⌘D)
+    const doctorBtn = document.createElement('button');
+    doctorBtn.id = 'header-doctor-btn';
+    doctorBtn.className =
+      'w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-variant/50 transition-colors cursor-pointer';
+    doctorBtn.title = 'Launchpad Doctor (⌘D)';
+    doctorBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">healing</span>';
+    this.addEventListener(doctorBtn, 'click', () => openModal('system-doctor'));
 
     // Backend Status Badge
     const statusBadge = document.createElement('div');
@@ -124,6 +124,7 @@ export class HeaderBar extends BaseComponent {
     this.addEventListener(inspectorToggleBtn, 'click', () => toggleInspector());
 
     right.appendChild(searchPill);
+    right.appendChild(doctorBtn);
     right.appendChild(statusBadge);
     right.appendChild(themeBtn);
     right.appendChild(refreshDockBtn);
@@ -139,7 +140,6 @@ export class HeaderBar extends BaseComponent {
     this.subscribe($activeView, (view: StudioView) => {
       const labels: Record<StudioView, string> = {
         explorer: 'App Explorer',
-        studio: 'Squircle Canvas Studio',
         gallery: 'macOSIcons Cloud',
         batch: 'Batch Workbench',
       };

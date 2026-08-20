@@ -1,6 +1,7 @@
 import { BaseComponent } from '../Common/BaseComponent';
 import { AppCard } from '../Explorer/AppCard';
 import { FloatingBatchBar } from '../Explorer/FloatingBatchBar';
+import { ScrollToTopButton } from '../Common/ScrollToTopButton';
 import {
   $apps,
   $filteredApps,
@@ -40,6 +41,7 @@ export class AppExplorerView extends BaseComponent {
   private btnList: HTMLButtonElement | null = null;
   private viewportContent: HTMLElement | null = null;
   private batchBar: FloatingBatchBar | null = null;
+  private scrollToTopBtn: ScrollToTopButton | null = null;
 
   private cardComponents: AppCard[] = [];
   private lastAnchorIndex: number | null = null;
@@ -73,7 +75,10 @@ export class AppExplorerView extends BaseComponent {
     // 2. Scrollable Application Viewport
     const viewport = document.createElement('div');
     viewport.id = 'app-explorer-viewport';
-    viewport.className = 'flex-1 overflow-y-auto min-h-0 relative p-4 md:p-6 no-scrollbar';
+    viewport.className =
+      'flex-1 overflow-y-auto min-h-0 relative p-4 md:p-6 custom-scrollbar overscroll-contain focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/30';
+    viewport.setAttribute('tabindex', '0');
+    viewport.setAttribute('aria-label', 'Application Explorer Catalog');
 
     const viewportContent = document.createElement('div');
     viewportContent.id = 'app-viewport-content';
@@ -82,7 +87,11 @@ export class AppExplorerView extends BaseComponent {
     viewport.appendChild(viewportContent);
     view.appendChild(viewport);
 
-    // 3. Floating Batch Action Bar
+    // 3. Floating Scroll to Top Helper Button
+    this.scrollToTopBtn = this.registerChild(new ScrollToTopButton(viewport));
+    view.appendChild(this.scrollToTopBtn.render());
+
+    // 4. Floating Batch Action Bar
     this.batchBar = this.registerChild(new FloatingBatchBar());
     const batchBarEl = this.batchBar.render();
     view.appendChild(batchBarEl);
@@ -502,6 +511,7 @@ export class AppExplorerView extends BaseComponent {
       card.destroy();
     }
     this.cardComponents = [];
+    this.scrollToTopBtn = null;
     super.destroy();
   }
 }

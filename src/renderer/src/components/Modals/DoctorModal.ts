@@ -28,7 +28,8 @@ export class DoctorModal extends BaseComponent {
     const card = document.createElement('div');
     card.id = 'doctor-modal-card';
     card.className =
-      'w-full max-w-4xl max-h-[92vh] overflow-y-auto no-scrollbar p-6 rounded-2xl bg-surface-container-lowest/95 border border-glass-border shadow-2xl flex flex-col gap-5 animate-enter-scale';
+      'w-full max-w-4xl max-h-[92vh] overflow-y-auto min-h-0 custom-scrollbar overscroll-contain p-6 rounded-2xl bg-surface-container-lowest/95 border border-glass-border shadow-2xl flex flex-col gap-5 animate-enter-scale focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/30';
+    card.setAttribute('tabindex', '0');
 
     // 1. Header
     const header = document.createElement('div');
@@ -82,7 +83,7 @@ export class DoctorModal extends BaseComponent {
 
     const anomalyList = document.createElement('div');
     anomalyList.id = 'doctor-anomaly-list';
-    anomalyList.className = 'flex flex-col gap-2 max-h-56 overflow-y-auto pr-1 no-scrollbar';
+    anomalyList.className = 'flex flex-col gap-2 max-h-56 overflow-y-auto min-h-0 pr-1 custom-scrollbar overscroll-contain';
     this.anomalyListContainer = anomalyList;
 
     anomalySection.appendChild(anomalyHeader);

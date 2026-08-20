@@ -31,10 +31,13 @@ export class MotionEngine {
     this.isInitialized = true;
   }
 
-  public scrollTo(target: string | HTMLElement | number, options?: { offset?: number; duration?: number }): void {
+  public scrollTo(
+    target: string | HTMLElement | number,
+    options?: { offset?: number; behavior?: ScrollBehavior }
+  ): void {
     if (typeof window === 'undefined') return;
 
-    const behavior: ScrollBehavior = this.isReducedMotion() ? 'auto' : 'smooth';
+    const behavior: ScrollBehavior = this.isReducedMotion() ? 'auto' : options?.behavior ?? 'smooth';
 
     if (typeof target === 'number') {
       window.scrollTo({
