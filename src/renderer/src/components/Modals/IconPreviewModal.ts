@@ -6,7 +6,6 @@ import {
   setActiveView,
 } from '@/stores/uiStore';
 import { $apps, $selectedAppPaths } from '@/stores/appStore';
-import { updateCanvasState } from '@/stores/canvasStore';
 import { showToast } from '@/stores/toastStore';
 import { InjectionService } from '@/services/injectionService';
 import type { MacosiconHit } from '@/api/macosiconsApi';
@@ -299,29 +298,6 @@ export class IconPreviewModal extends BaseComponent {
     dlBtn.target = '_blank';
     dlBtn.rel = 'noopener noreferrer';
 
-    // Send to Studio Canvas Action
-    const studioBtn = document.createElement('button');
-    studioBtn.id = 'btn-send-to-studio-canvas';
-    studioBtn.className =
-      'px-4 py-2 rounded-xl text-xs font-semibold bg-surface-container hover:bg-surface-container-high text-on-surface border border-glass-border hover:border-primary/40 transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm';
-    studioBtn.innerHTML = `
-      <span class="material-symbols-outlined text-[16px] text-primary">palette</span>
-      <span>Send to Studio</span>
-    `;
-    studioBtn.addEventListener('click', () => {
-      updateCanvasState({
-        solidColor: '#19261c',
-        bgType: 'solid',
-      });
-      setActiveView('studio');
-      this.close();
-      showToast({
-        title: 'Loaded into Studio',
-        message: `"${icon.appName}" loaded into Squircle Canvas Studio.`,
-        type: 'success',
-      });
-    });
-
     // 1-Click Apply Action
     const applyBtn = document.createElement('button');
     applyBtn.id = 'btn-apply-preview-icon';
@@ -337,7 +313,6 @@ export class IconPreviewModal extends BaseComponent {
 
     footer.appendChild(copyBtn);
     footer.appendChild(dlBtn);
-    footer.appendChild(studioBtn);
     footer.appendChild(applyBtn);
 
     card.appendChild(header);

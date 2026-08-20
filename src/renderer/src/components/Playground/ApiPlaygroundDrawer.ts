@@ -85,21 +85,6 @@ export const ENDPOINT_CATALOG: EndpointSpec[] = [
     description: 'Transactional SQLite cleanup purging orphaned Launchpad entries.',
     defaultPayload: JSON.stringify({ orphaned_only: true }, null, 2),
   },
-  {
-    id: 'generate_ai',
-    name: 'AGY AI Synthesis',
-    method: 'POST',
-    path: '/api/generate-ai',
-    description: 'Synthesizes custom 1024x1024 squircle artwork with Google Antigravity AI.',
-    defaultPayload: JSON.stringify(
-      {
-        prompt: 'futuristic terminal with glowing neon lines',
-        style: 'saas_glass',
-      },
-      null,
-      2
-    ),
-  },
 ];
 
 type SnippetLang = 'curl' | 'js' | 'python' | 'swift';

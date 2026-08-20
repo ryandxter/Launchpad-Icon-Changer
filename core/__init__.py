@@ -40,8 +40,6 @@ from .api_client import (
     download_and_inject_from_api,
 )
 
-from .agy_engine import AGYIconEngine
-
 __all__ = [
     "__version__",
     "BASE_DIR",
@@ -69,5 +67,4 @@ __all__ = [
     "search_macosicons",
     "fetch_best_icon_url",
     "download_and_inject_from_api",
-    "AGYIconEngine",
 ]

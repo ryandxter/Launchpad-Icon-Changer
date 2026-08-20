@@ -2,14 +2,10 @@ import { BaseComponent } from '../Common/BaseComponent';
 import { $isInspectorCollapsed } from '@/stores/uiStore';
 import { AppMetaInspector } from './AppMetaInspector';
 import { IconSizePreview } from './IconSizePreview';
-import { DockSimulator } from '../Dock/DockSimulator';
-import { AgyGeneratorDrawer } from '../AI/AgyGeneratorDrawer';
 
 export class RightInspector extends BaseComponent {
   private metaInspector: AppMetaInspector | null = null;
   private sizePreview: IconSizePreview | null = null;
-  private dockSimulator: DockSimulator | null = null;
-  private agyDrawer: AgyGeneratorDrawer | null = null;
 
   public render(): HTMLElement {
     const aside = document.createElement('aside');
@@ -24,14 +20,6 @@ export class RightInspector extends BaseComponent {
     // 2. Static Native Size Previews Card (128px & 64px)
     this.sizePreview = this.registerChild(new IconSizePreview());
     aside.appendChild(this.sizePreview.render());
-
-    // 3. Live macOS Dock Simulator Card
-    this.dockSimulator = this.registerChild(new DockSimulator());
-    aside.appendChild(this.dockSimulator.render());
-
-    // 4. Quick AGY AI Generator Widget Card
-    this.agyDrawer = this.registerChild(new AgyGeneratorDrawer());
-    aside.appendChild(this.agyDrawer.render());
 
     this.container = aside;
 
@@ -53,24 +41,13 @@ export class RightInspector extends BaseComponent {
     return this.metaInspector;
   }
 
-  public getDockSimulator(): DockSimulator | null {
-    return this.dockSimulator;
-  }
-
-  public getAgyDrawer(): AgyGeneratorDrawer | null {
-    return this.agyDrawer;
+  public getSizePreview(): IconSizePreview | null {
+    return this.sizePreview;
   }
 
   public override destroy(): void {
     this.metaInspector = null;
-    if (this.dockSimulator) {
-      this.dockSimulator.destroy();
-      this.dockSimulator = null;
-    }
-    if (this.agyDrawer) {
-      this.agyDrawer.destroy();
-      this.agyDrawer = null;
-    }
+    this.sizePreview = null;
     super.destroy();
   }
 }

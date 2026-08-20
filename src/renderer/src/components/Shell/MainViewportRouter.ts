@@ -1,31 +1,27 @@
 import { BaseComponent } from '../Common/BaseComponent';
 import { $activeView, type StudioView } from '@/stores/uiStore';
 import { AppExplorerView } from '../Views/AppExplorerView';
-import { CanvasStudioView } from '../Views/CanvasStudioView';
 import { CloudGalleryView } from '../Views/CloudGalleryView';
 import { BatchWorkbenchView } from '../Views/BatchWorkbenchView';
 
 export class MainViewportRouter extends BaseComponent {
-  private views: Map<StudioView, { instance: BaseComponent; element: HTMLElement }> = new Map();
+  private views: Map<string, { instance: BaseComponent; element: HTMLElement }> = new Map();
 
   public render(): HTMLElement {
     const main = document.createElement('main');
     main.id = 'main-viewport-router';
     main.className = 'flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden relative select-none';
 
-    // 1. Instantiate view controllers
-    const studio = this.registerChild(new CanvasStudioView());
-    const explorer = this.registerChild(new AppExplorerView(() => studio.getCanvas()));
+    // 1. Instantiate 3 core view controllers
+    const explorer = this.registerChild(new AppExplorerView());
     const gallery = this.registerChild(new CloudGalleryView());
-    const batch = this.registerChild(new BatchWorkbenchView(() => studio.getCanvas()));
+    const batch = this.registerChild(new BatchWorkbenchView());
 
     const explorerEl = explorer.render();
-    const studioEl = studio.render();
     const galleryEl = gallery.render();
     const batchEl = batch.render();
 
     this.views.set('explorer', { instance: explorer, element: explorerEl });
-    this.views.set('studio', { instance: studio, element: studioEl });
     this.views.set('gallery', { instance: gallery, element: galleryEl });
     this.views.set('batch', { instance: batch, element: batchEl });
 

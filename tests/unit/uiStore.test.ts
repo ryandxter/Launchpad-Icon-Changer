@@ -99,17 +99,14 @@ describe('uiStore', () => {
     it('should open and close modals', () => {
       expect($activeModal.get()).toBeNull();
 
-      openModal('lucide-picker');
-      expect($activeModal.get()).toBe('lucide-picker');
-
       openModal('api-playground');
       expect($activeModal.get()).toBe('api-playground');
 
       openModal('system-doctor');
       expect($activeModal.get()).toBe('system-doctor');
 
-      openModal('ai-drawer');
-      expect($activeModal.get()).toBe('ai-drawer');
+      openModal('icon-preview');
+      expect($activeModal.get()).toBe('icon-preview');
 
       closeModal();
       expect($activeModal.get()).toBeNull();

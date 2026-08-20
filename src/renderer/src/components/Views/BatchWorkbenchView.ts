@@ -21,20 +21,14 @@ import type { MacApp, BatchCandidateRow } from '@/types/app';
  * and universal sandboxed .app drag-and-drop ingestion.
  */
 export class BatchWorkbenchView extends BaseComponent {
-  private canvasGetter?: () => HTMLCanvasElement | null;
   private candidateRows: Map<string, BatchCandidateRow> = new Map();
   private dropzoneController = new DropzoneController();
   private cleanupDropzone?: () => void;
   private swapModalEl: HTMLElement | null = null;
   private activeSwapAppPath: string | null = null;
 
-  constructor(canvasGetter?: () => HTMLCanvasElement | null) {
+  constructor() {
     super();
-    this.canvasGetter = canvasGetter;
-  }
-
-  public setCanvasGetter(getter: () => HTMLCanvasElement | null): void {
-    this.canvasGetter = getter;
   }
 
   public render(): HTMLElement {
@@ -92,17 +86,6 @@ export class BatchWorkbenchView extends BaseComponent {
     `;
     this.addEventListener(autoFetchBtn, 'click', () => this.handleAutoMatch());
 
-    // Apply Studio Artwork Button
-    const applyStudioBtn = document.createElement('button');
-    applyStudioBtn.id = 'btn-batch-apply-studio';
-    applyStudioBtn.className =
-      'px-3.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-semibold flex items-center gap-1.5 border border-glass-border cursor-pointer transition-colors';
-    applyStudioBtn.innerHTML = `
-      <span class="material-symbols-outlined text-[16px]">palette</span>
-      <span>Apply Studio Artwork</span>
-    `;
-    this.addEventListener(applyStudioBtn, 'click', () => this.handleApplyStudioArtwork());
-
     // Inject All Matched Button
     const injectAllBtn = document.createElement('button');
     injectAllBtn.id = 'btn-batch-inject-all';
@@ -116,7 +99,6 @@ export class BatchWorkbenchView extends BaseComponent {
 
     actionsArea.appendChild(clearBtn);
     actionsArea.appendChild(autoFetchBtn);
-    actionsArea.appendChild(applyStudioBtn);
     actionsArea.appendChild(injectAllBtn);
 
     header.appendChild(titleArea);
@@ -529,41 +511,6 @@ export class BatchWorkbenchView extends BaseComponent {
     });
   }
 
-  private handleApplyStudioArtwork(): void {
-    const canvas = this.canvasGetter ? this.canvasGetter() : null;
-    if (!canvas) {
-      showToast({
-        title: 'Studio Canvas Missing',
-        message: 'Open Squircle Canvas Studio to generate artwork first.',
-        type: 'warning',
-      });
-      return;
-    }
-
-    const dataUrl = canvas.toDataURL('image/png');
-    let count = 0;
-    for (const [, row] of this.candidateRows) {
-      if (!row.isSkipped) {
-        row.customIconDataUrl = dataUrl;
-        row.matchStatus = 'matched';
-        count++;
-      }
-    }
-
-    const contentArea = this.container?.querySelector('#batch-view-content') as HTMLElement;
-    const actionsArea = this.container?.querySelector('#batch-actions-strip') as HTMLElement;
-    const titleArea = this.container?.querySelector('#view-batch-workbench .font-display')?.parentElement as HTMLElement;
-    if (contentArea && actionsArea && titleArea) {
-      this.renderTableContent(contentArea, actionsArea, titleArea);
-    }
-
-    showToast({
-      title: 'Studio Artwork Applied',
-      message: `Assigned current 1024×1024 canvas artwork to ${count} candidate rows.`,
-      type: 'success',
-    });
-  }
-
   private async handleExecuteBatch(): Promise<void> {
     if (BatchService.isRunning()) return;
 
@@ -573,7 +520,7 @@ export class BatchWorkbenchView extends BaseComponent {
     if (eligible.length === 0) {
       showToast({
         title: 'No Candidate Matches',
-        message: 'Please run Auto-Match or Apply Studio Artwork before injecting.',
+        message: 'Please run Auto-Match or choose candidates before injecting.',
         type: 'warning',
       });
       return;

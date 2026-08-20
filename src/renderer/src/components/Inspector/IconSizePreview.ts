@@ -1,11 +1,10 @@
 import { BaseComponent } from '../Common/BaseComponent';
-import { $canvasState } from '@/stores/canvasStore';
+import { $apps, $selectedAppPaths } from '@/stores/appStore';
 import { drawSuperellipse } from '@/utils/squircleMath';
-import type { CanvasState } from '@/types/canvas';
 
 /**
  * IconSizePreview Component
- * Static companion inspection tiles (128×128px Launchpad/Finder scale and 64×64px Dock scale).
+ * Static companion inspection tiles (128×128px Launchpad scale and 64×64px Dock scale).
  * Renders downsampled static previews without continuous animation overhead.
  */
 export class IconSizePreview extends BaseComponent {
@@ -17,8 +16,7 @@ export class IconSizePreview extends BaseComponent {
   // Offscreen master canvas for high-quality downsampling
   private masterCanvas: HTMLCanvasElement | null = null;
   private masterCtx: CanvasRenderingContext2D | null = null;
-  private cachedPath: Path2D | null = null;
-  private cachedPathData: string | null = null;
+  private activeImg: HTMLImageElement | null = null;
 
   public render(): HTMLElement {
     const card = document.createElement('div');
@@ -104,165 +102,189 @@ export class IconSizePreview extends BaseComponent {
 
     this.container = card;
 
-    // Reactively render preview tiles on state change
-    this.subscribe($canvasState, (state) => {
-      this.drawPreviews(state);
+    // Reactively render preview tiles when selection or apps change
+    this.subscribe($selectedAppPaths, () => {
+      this.updateSelectedPreview();
     });
 
-    this.drawPreviews($canvasState.get());
+    this.subscribe($apps, () => {
+      this.updateSelectedPreview();
+    });
+
+    this.updateSelectedPreview();
 
     return card;
   }
 
-  private drawPreviews(state: CanvasState): void {
-    if (!this.masterCtx || !this.masterCanvas || !this.ctx128 || !this.ctx64) return;
+  public updateSelectedPreview(): void {
+    const selected = $selectedAppPaths.get();
+    const apps = $apps.get();
 
-    // 1. Draw onto Master 1024×1024 Canvas
+    if (selected.size === 0) {
+      this.drawDefaultPreview();
+      return;
+    }
+
+    const firstPath = Array.from(selected)[0];
+    const app = apps.find((a) => (a.app_path || a.path) === firstPath);
+    const iconUrl = app?.icon_url || app?.iconUrl || (firstPath ? `/api/icon?path=${encodeURIComponent(firstPath)}` : null);
+
+    if (iconUrl) {
+      this.loadAndDrawImage(iconUrl);
+    } else {
+      this.drawDefaultPreview(app?.name);
+    }
+  }
+
+  public loadAndDrawImage(url: string): void {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      this.activeImg = img;
+      this.drawMasterAndDownsample(img);
+    };
+    img.onerror = () => {
+      this.drawDefaultPreview();
+    };
+    img.src = url;
+  }
+
+  public drawDefaultPreview(label?: string): void {
+    if (!this.masterCtx || !this.masterCanvas || !this.ctx128 || !this.ctx64) return;
     const ctx = this.masterCtx;
     const w = 1024;
     const h = 1024;
     const cx = 512;
     const cy = 512;
     const r = 460;
-    const curvature = state.squircleCurvature || 4.5;
+    const curvature = 4.5;
 
     ctx.clearRect(0, 0, w, h);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    // Pass 1: Drop Shadow
+    // Drop Shadow
     ctx.save();
-    ctx.shadowColor = state.shadowColor || 'rgba(0, 0, 0, 0.45)';
-    ctx.shadowBlur = (state.shadowBlur ?? 24) * 2;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = (state.shadowOffsetY ?? 12) * 2;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 48;
+    ctx.shadowOffsetY = 24;
     ctx.fillStyle = '#000000';
     ctx.beginPath();
     drawSuperellipse(ctx, cx, cy, r, curvature);
     ctx.fill();
     ctx.restore();
 
-    // Pass 2: Clipped Content
+    // Clipped Content
     ctx.save();
     const clipPath = new Path2D();
     drawSuperellipse(clipPath, cx, cy, r, curvature);
     ctx.clip(clipPath);
 
-    if (state.bgType === 'solid') {
-      ctx.fillStyle = state.solidColor || '#1E293B';
-      ctx.fillRect(0, 0, w, h);
-    } else if (state.bgType === 'gradient-linear') {
-      const angleRad = (((state.gradientAngle ?? 135) - 90) * Math.PI) / 180;
-      const x0 = cx - Math.cos(angleRad) * r;
-      const y0 = cy - Math.sin(angleRad) * r;
-      const x1 = cx + Math.cos(angleRad) * r;
-      const y1 = cy + Math.sin(angleRad) * r;
+    // Gradient Background
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#1e293b');
+    grad.addColorStop(1, '#0f172a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
 
-      const grad = ctx.createLinearGradient(x0, y0, x1, y1);
-      const stops = state.gradientStops?.length ? state.gradientStops : [{ offset: 0, color: '#8B5CF6' }, { offset: 1, color: '#06B6D4' }];
-      for (const s of stops) {
-        grad.addColorStop(Math.max(0, Math.min(1, s.offset)), s.color);
-      }
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-    } else if (state.bgType === 'gradient-radial') {
-      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-      const stops = state.gradientStops?.length ? state.gradientStops : [{ offset: 0, color: '#8B5CF6' }, { offset: 1, color: '#06B6D4' }];
-      for (const s of stops) {
-        grad.addColorStop(Math.max(0, Math.min(1, s.offset)), s.color);
-      }
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-    } else if (state.bgType === 'glass') {
-      ctx.fillStyle = `rgba(24, 24, 27, ${state.glassOpacity ?? 0.85})`;
-      ctx.fillRect(0, 0, w, h);
-      const glassGrad = ctx.createLinearGradient(0, 0, w, h);
-      glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.35)');
-      glassGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.08)');
-      glassGrad.addColorStop(1, 'rgba(0, 0, 0, 0.3)');
-      ctx.fillStyle = glassGrad;
-      ctx.fillRect(0, 0, w, h);
-    } else if (state.bgType === 'image') {
-      if (state.imageBgFill && state.imageBgFill !== 'transparent') {
-        ctx.fillStyle = state.imageBgFill;
-        ctx.fillRect(0, 0, w, h);
-      }
-      if (state.customImageElement && state.customImageElement.complete) {
-        const img = state.customImageElement;
-        const imgScale = state.imageScale ?? 1.0;
-        const offsetX = (state.imageOffsetX ?? 0) * 2;
-        const offsetY = (state.imageOffsetY ?? 0) * 2;
-        const maxDim = r * 2 * imgScale;
-        const natW = img.naturalWidth || img.width || 1;
-        const natH = img.naturalHeight || img.height || 1;
-        const aspect = natW / natH;
-        let drawW = maxDim;
-        let drawH = maxDim;
-        if (aspect > 1) {
-          drawH = maxDim / aspect;
-        } else {
-          drawW = maxDim * aspect;
-        }
-        ctx.drawImage(img, cx + offsetX - drawW / 2, cy + offsetY - drawH / 2, drawW, drawH);
-      }
-    }
+    // Sheen
+    const sheenGrad = ctx.createLinearGradient(cx, cy - r, cx, cy + r * 0.3);
+    sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.2)');
+    sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = sheenGrad;
+    ctx.fillRect(0, 0, w, cy + r * 0.4);
 
-    // Top Sheen
-    const sheen = state.sheenIntensity ?? 0.4;
-    if (sheen > 0) {
-      const sheenGrad = ctx.createLinearGradient(cx, cy - r, cx, cy + r * 0.3);
-      sheenGrad.addColorStop(0, `rgba(255, 255, 255, ${sheen * 0.5})`);
-      sheenGrad.addColorStop(0.6, `rgba(255, 255, 255, ${sheen * 0.12})`);
-      sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = sheenGrad;
-      ctx.fillRect(0, 0, w, cy + r * 0.4);
-    }
-
-    // Vector Glyph
-    if (state.iconSvgPath) {
-      if (this.cachedPathData !== state.iconSvgPath) {
-        this.cachedPath = new Path2D(state.iconSvgPath);
-        this.cachedPathData = state.iconSvgPath;
-      }
-      if (this.cachedPath) {
-        ctx.save();
-        const glyphOffsetX = (state.iconOffsetX ?? 0) * 2;
-        const glyphOffsetY = (state.iconOffsetY ?? 0) * 2;
-        ctx.translate(cx + glyphOffsetX, cy + glyphOffsetY);
-        const targetDim = (r * 2) * (state.iconSizeRatio ?? 0.48);
-        const scaleFactor = targetDim / 24;
-        ctx.scale(scaleFactor, scaleFactor);
-        ctx.translate(-12, -12);
-        ctx.strokeStyle = state.iconColor || '#FFFFFF';
-        ctx.fillStyle = state.iconColor || '#FFFFFF';
-        ctx.lineWidth = state.iconStrokeWidth ?? 2;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.stroke(this.cachedPath);
-        ctx.restore();
-      }
-    }
+    // Center Initial or Glyph
+    const text = label ? label.charAt(0).toUpperCase() : '';
+    ctx.font = 'bold 360px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx, cy);
 
     ctx.restore();
 
-    // Pass 3: Specular Border
-    if (state.borderWidth && state.borderWidth > 0) {
-      ctx.save();
-      ctx.strokeStyle = state.borderColor || 'rgba(255, 255, 255, 0.25)';
-      ctx.lineWidth = state.borderWidth * 2;
-      ctx.beginPath();
-      drawSuperellipse(ctx, cx, cy, r, curvature);
-      ctx.stroke();
-      ctx.restore();
-    }
+    // Border
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    drawSuperellipse(ctx, cx, cy, r, curvature);
+    ctx.stroke();
+    ctx.restore();
 
-    // 2. Downsample onto 128×128 Tile
+    this.downsampleToTiles();
+  }
+
+  private drawMasterAndDownsample(img: HTMLImageElement): void {
+    if (!this.masterCtx || !this.masterCanvas || !this.ctx128 || !this.ctx64) return;
+    const ctx = this.masterCtx;
+    const w = 1024;
+    const h = 1024;
+    const cx = 512;
+    const cy = 512;
+    const r = 460;
+    const curvature = 4.5;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    // Drop Shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 48;
+    ctx.shadowOffsetY = 24;
+    ctx.fillStyle = '#000000';
+    ctx.beginPath();
+    drawSuperellipse(ctx, cx, cy, r, curvature);
+    ctx.fill();
+    ctx.restore();
+
+    // Clipped Content
+    ctx.save();
+    const clipPath = new Path2D();
+    drawSuperellipse(clipPath, cx, cy, r, curvature);
+    ctx.clip(clipPath);
+
+    // Draw Image
+    const maxDim = r * 2;
+    const natW = img.naturalWidth || img.width || 1;
+    const natH = img.naturalHeight || img.height || 1;
+    const aspect = natW / natH;
+    let drawW = maxDim;
+    let drawH = maxDim;
+    if (aspect > 1) {
+      drawH = maxDim / aspect;
+    } else {
+      drawW = maxDim * aspect;
+    }
+    ctx.drawImage(img, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+
+    ctx.restore();
+
+    // Border
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    drawSuperellipse(ctx, cx, cy, r, curvature);
+    ctx.stroke();
+    ctx.restore();
+
+    this.downsampleToTiles();
+  }
+
+  private downsampleToTiles(): void {
+    if (!this.masterCanvas || !this.ctx128 || !this.ctx64) return;
+
+    // 128x128 Tile
     this.ctx128.clearRect(0, 0, 128, 128);
     this.ctx128.imageSmoothingEnabled = true;
     this.ctx128.imageSmoothingQuality = 'high';
     this.ctx128.drawImage(this.masterCanvas, 0, 0, 128, 128);
 
-    // 3. Downsample onto 64×64 Tile
+    // 64x64 Tile
     this.ctx64.clearRect(0, 0, 64, 64);
     this.ctx64.imageSmoothingEnabled = true;
     this.ctx64.imageSmoothingQuality = 'high';
@@ -276,8 +298,7 @@ export class IconSizePreview extends BaseComponent {
     this.ctx64 = null;
     this.masterCanvas = null;
     this.masterCtx = null;
-    this.cachedPath = null;
-    this.cachedPathData = null;
+    this.activeImg = null;
     super.destroy();
   }
 }

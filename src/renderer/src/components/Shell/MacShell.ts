@@ -7,7 +7,6 @@ import { RightInspector } from '../Inspector/RightInspector';
 import { ApiPlaygroundDrawer } from '../Playground/ApiPlaygroundDrawer';
 import { MaintenanceHub } from '../System/MaintenanceHub';
 import { DoctorModal } from '../Modals/DoctorModal';
-import { AgyGeneratorModal } from '../Modals/AgyGeneratorModal';
 import { IconPreviewModal } from '../Modals/IconPreviewModal';
 import { ToastSystem } from '../Feedback/ToastSystem';
 import { setSidebarCollapsed, openModal } from '@/stores/uiStore';
@@ -20,7 +19,6 @@ export class MacShell extends BaseComponent {
   private playgroundDrawer: ApiPlaygroundDrawer | null = null;
   private maintenanceHub: MaintenanceHub | null = null;
   private doctorModal: DoctorModal | null = null;
-  private agyGeneratorModal: AgyGeneratorModal | null = null;
   private iconPreviewModal: IconPreviewModal | null = null;
   private toastSystem: ToastSystem | null = null;
   private backdrop: AmbientBackdrop | null = null;
@@ -66,9 +64,6 @@ export class MacShell extends BaseComponent {
 
     this.doctorModal = this.registerChild(new DoctorModal());
     this.doctorModal.mount(root);
-
-    this.agyGeneratorModal = this.registerChild(new AgyGeneratorModal());
-    this.agyGeneratorModal.mount(root);
 
     this.iconPreviewModal = this.registerChild(new IconPreviewModal());
     this.iconPreviewModal.mount(root);
@@ -126,10 +121,6 @@ export class MacShell extends BaseComponent {
     return this.doctorModal;
   }
 
-  public getAgyGeneratorModal(): AgyGeneratorModal | null {
-    return this.agyGeneratorModal;
-  }
-
   public getIconPreviewModal(): IconPreviewModal | null {
     return this.iconPreviewModal;
   }
@@ -146,7 +137,6 @@ export class MacShell extends BaseComponent {
     this.playgroundDrawer = null;
     this.maintenanceHub = null;
     this.doctorModal = null;
-    this.agyGeneratorModal = null;
     this.iconPreviewModal = null;
     this.toastSystem = null;
     super.destroy();

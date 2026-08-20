@@ -3,7 +3,6 @@ import { searchMacosiconsApi, type MacosiconHit } from '@/api/macosiconsApi';
 import { showToast } from '@/stores/toastStore';
 import { $apps, $selectedAppPaths } from '@/stores/appStore';
 import { setActiveView, openPreviewModal } from '@/stores/uiStore';
-import { updateCanvasState } from '@/stores/canvasStore';
 import { LruCacheService } from '@/services/lruCacheService';
 import { InjectionService } from '@/services/injectionService';
 
@@ -341,14 +340,6 @@ export class MacosiconsGallery extends BaseComponent {
       inspectBtn.innerHTML = `<span class="material-symbols-outlined text-[14px]">zoom_in</span>`;
       inspectBtn.addEventListener('click', () => openPreviewModal(item));
 
-      // Send to Studio Canvas Button
-      const canvasBtn = document.createElement('button');
-      canvasBtn.className =
-        'p-1.5 px-2 rounded-lg text-[11px] font-medium bg-surface-container hover:bg-surface-container-high text-on-surface hover:text-primary border border-glass-border transition-colors flex items-center justify-center cursor-pointer shadow-sm';
-      canvasBtn.title = 'Load into Studio Canvas';
-      canvasBtn.innerHTML = `<span class="material-symbols-outlined text-[14px]">palette</span>`;
-      canvasBtn.addEventListener('click', () => this.handleLoadToCanvas(name, previewUrl));
-
       // Download ICNS Button
       const dlBtn = document.createElement('a');
       dlBtn.className =
@@ -362,7 +353,6 @@ export class MacosiconsGallery extends BaseComponent {
 
       actionRow.appendChild(injectBtn);
       actionRow.appendChild(inspectBtn);
-      actionRow.appendChild(canvasBtn);
       actionRow.appendChild(dlBtn);
 
       card.appendChild(imgBox);
@@ -404,19 +394,6 @@ export class MacosiconsGallery extends BaseComponent {
 
     // Otherwise, show target app selection modal
     this.showAppPickerModal(icon);
-  }
-
-  private handleLoadToCanvas(iconName: string, _previewUrl: string): void {
-    updateCanvasState({
-      solidColor: '#19261c',
-      bgType: 'solid',
-    });
-    setActiveView('studio');
-    showToast({
-      title: 'Loaded to Studio Canvas',
-      message: `"${iconName}" loaded into Retina Studio canvas.`,
-      type: 'success',
-    });
   }
 
   private showAppPickerModal(icon: MacosiconHit): void {

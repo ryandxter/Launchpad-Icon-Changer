@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { IconPreviewModal } from '@/components/Modals/IconPreviewModal';
 import { BaseComponent } from '@/components/Common/BaseComponent';
-import { $activeModal, $previewIcon, openPreviewModal, closeModal, setActiveView, $activeView } from '@/stores/uiStore';
-import { $apps, $selectedAppPaths, setApps, setSelectedAppPaths } from '@/stores/appStore';
-import { $canvasState } from '@/stores/canvasStore';
+import { $activeModal, $previewIcon, openPreviewModal, closeModal } from '@/stores/uiStore';
+import { setApps, setSelectedAppPaths } from '@/stores/appStore';
 import { InjectionService } from '@/services/injectionService';
 import type { MacosiconHit } from '@/api/macosiconsApi';
 
@@ -75,19 +74,6 @@ describe('IconPreviewModal Component (CLOD-01, D-01)', () => {
 
     const sizes = Array.from(ladderTiers).map((el) => el.getAttribute('data-tier-size'));
     expect(sizes).toEqual(['512', '256', '128', '64', '32', '16']);
-  });
-
-  it('should load artwork to Studio Canvas and close modal when Send to Studio is clicked', () => {
-    openPreviewModal(MOCK_ICON);
-
-    const studioBtn = element.querySelector('#btn-send-to-studio-canvas') as HTMLButtonElement;
-    expect(studioBtn).not.toBeNull();
-
-    studioBtn.click();
-
-    expect($activeView.get()).toBe('studio');
-    expect($canvasState.get().solidColor).toBe('#19261c');
-    expect($activeModal.get()).toBeNull();
   });
 
   it('should call InjectionService when 1-Click Apply is clicked with selected app', async () => {

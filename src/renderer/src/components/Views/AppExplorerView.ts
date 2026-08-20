@@ -31,7 +31,6 @@ import type { MacApp, AppFilterType, ExplorerLayoutMode } from '@/types/app';
  * 5. Integrated FloatingBatchBar action capsule.
  */
 export class AppExplorerView extends BaseComponent {
-  private canvasGetter?: () => HTMLCanvasElement | null;
   private searchInput: HTMLInputElement | null = null;
   private searchKbdBadge: HTMLElement | null = null;
   private searchClearBtn: HTMLButtonElement | null = null;
@@ -46,13 +45,8 @@ export class AppExplorerView extends BaseComponent {
   private lastAnchorIndex: number | null = null;
   private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(canvasGetter?: () => HTMLCanvasElement | null) {
+  constructor() {
     super();
-    this.canvasGetter = canvasGetter;
-  }
-
-  public setCanvasGetter(getter: () => HTMLCanvasElement | null): void {
-    this.canvasGetter = getter;
   }
 
   public getSearchInput(): HTMLInputElement | null {

@@ -1,4 +1,4 @@
-import { cleanLaunchpadApi } from '@/api/aiApi';
+import { cleanLaunchpadApi } from '@/api/systemApi';
 import { refreshDockApi } from '@/api/injectApi';
 import { showToast } from '@/stores/toastStore';
 

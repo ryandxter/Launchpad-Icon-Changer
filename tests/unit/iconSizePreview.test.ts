@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { IconSizePreview } from '@/components/Inspector/IconSizePreview';
 import { BaseComponent } from '@/components/Common/BaseComponent';
-import { $canvasState, resetCanvasState, setSolidColor, setBgType } from '@/stores/canvasStore';
+import { selectSingleApp, deselectAll } from '@/stores/appStore';
 
 describe('IconSizePreview Component', () => {
   let preview: IconSizePreview;
@@ -9,7 +9,7 @@ describe('IconSizePreview Component', () => {
 
   beforeEach(() => {
     document.body.innerHTML = '';
-    resetCanvasState();
+    deselectAll();
     preview = new IconSizePreview();
     element = preview.render();
     document.body.appendChild(element);
@@ -36,10 +36,10 @@ describe('IconSizePreview Component', () => {
     expect(canvas64).toBeDefined();
   });
 
-  it('should reactively redraw tiles on store state updates without throwing', () => {
+  it('should reactively redraw tiles on selection state updates without throwing', () => {
     expect(() => {
-      setBgType('solid');
-      setSolidColor('#FF0055');
+      selectSingleApp('/Applications/Safari.app');
+      deselectAll();
     }).not.toThrow();
   });
 

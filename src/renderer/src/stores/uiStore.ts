@@ -4,10 +4,8 @@ import type { MacosiconHit } from '@/api/macosiconsApi';
 export type StudioView = 'explorer' | 'studio' | 'gallery' | 'batch';
 export type StudioTab = 'studio' | 'gallery';
 export type ModalType =
-  | 'lucide-picker'
   | 'api-playground'
   | 'system-doctor'
-  | 'ai-drawer'
   | 'icon-preview'
   | null;
 

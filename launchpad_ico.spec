@@ -54,7 +54,6 @@ a = Analysis(
         'core.bridge',
         'core.mac_utils',
         'core.api_client',
-        'core.agy_engine',
         'core.menu_bar',
         'core.watchdog',
     ],

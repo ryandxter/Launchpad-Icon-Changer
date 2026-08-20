@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """
-💎 macOS Launchpad Icon Studio & Editor with AGY Engine REST API Server
+💎 macOS Launchpad Icon Studio REST API Server
 Directory: /Users/chiio/VSCode/launchpad-ico/mac_icon_studio.py
 
 Features:
-1. AGY AI Generator Engine (Google Antigravity SDK) for AI prompt-based icon synthesis.
-2. Interactive macOSIcons Studio & Canvas Editor with live macOS Dock & Launchpad previews.
-3. Official macOSIcons API integration (.ICNS native priority).
-4. Direct 1-Click Injection & .ICNS export powered by Cocoa NSWorkspace Swift helper.
+1. Interactive macOSIcons Studio & REST API backend.
+2. Official macOSIcons API integration (.ICNS native priority).
+3. Direct 1-Click Injection & .ICNS export powered by Cocoa NSWorkspace Swift helper.
 """
 
 import os
@@ -54,7 +53,6 @@ from core.api_client import (
     download_and_inject_from_api,
     download_icon,
 )
-from core.agy_engine import AGYIconEngine
 from core.menu_bar import run_menu_bar_app
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -279,9 +277,6 @@ class StudioHandler(SimpleHTTPRequestHandler):
         elif parsed_path in ["/api/shutdown", "/api/server/shutdown"]:
             self._handle_post_shutdown()
             return
-        elif parsed_path == "/lucide-icons.json":
-            self._serve_static_file(parsed_path)
-            return
 
         # Static Web Asset Serving with Path Traversal Protection
         self._serve_static_file(parsed_path)
@@ -331,8 +326,6 @@ class StudioHandler(SimpleHTTPRequestHandler):
             self._handle_post_refresh_dock()
         elif parsed_path == "/api/clean-launchpad":
             self._handle_post_clean_launchpad(payload)
-        elif parsed_path in ["/api/generate-ai", "/api/agy/generate"]:
-            self._handle_post_generate_ai(payload)
         elif parsed_path.startswith("/api/playground/"):
             endpoint = parsed_path.replace("/api/playground/", "")
             self._handle_post_playground(endpoint, payload)
@@ -623,59 +616,6 @@ class StudioHandler(SimpleHTTPRequestHandler):
             "deleted_count": total_deleted,
         }, status=200 if success else 500)
 
-    def _handle_post_generate_ai(self, payload):
-        prompt = payload.get("prompt", "")
-        raw_preset = payload.get("preset") or payload.get("style", "3D Glassmorphism")
-        preset = AGYIconEngine.normalize_style_preset(raw_preset)
-        app_name = payload.get("app_name") or payload.get("appName", "App")
-        lucide_icon_name = (
-            payload.get("lucide_icon_name")
-            or payload.get("lucide_icon")
-            or payload.get("lucideIcon")
-        )
-
-        if lucide_icon_name:
-            success, path_or_err = AGYIconEngine.generate_icon_asset(
-                prompt, preset, lucide_icon_name=lucide_icon_name
-            )
-            spec = AGYIconEngine.generate_icon_spec(
-                prompt, preset, app_name, lucide_icon_name=lucide_icon_name
-            )
-            formatted_prompt = AGYIconEngine.format_prompt(
-                prompt, preset, lucide_icon_name=lucide_icon_name
-            )
-        else:
-            success, path_or_err = AGYIconEngine.generate_icon_asset(prompt, preset)
-            spec = AGYIconEngine.generate_icon_spec(prompt, preset, app_name)
-            formatted_prompt = AGYIconEngine.format_prompt(prompt, preset)
-
-        if success:
-            encoded_path = urllib.parse.quote(path_or_err)
-            response_data = {
-                "success": True,
-                "image_path": path_or_err,
-                "file_path": path_or_err,
-                "image_url": f"/api/icon?path={encoded_path}",
-                "imageUrl": f"/api/icon?path={encoded_path}",
-                "prompt": prompt,
-                "preset": preset,
-                "style": preset,
-                "lucide_icon_name": lucide_icon_name,
-                "formatted_prompt": formatted_prompt,
-                "spec": spec,
-            }
-            try:
-                with open(path_or_err, "rb") as f:
-                    b64_str = base64.b64encode(f.read()).decode("utf-8")
-                    data_uri = f"data:image/png;base64,{b64_str}"
-                    response_data["image_b64"] = data_uri
-                    response_data["imageB64"] = data_uri
-            except Exception:
-                pass
-            self._send_json(response_data)
-        else:
-            self._send_json({"success": False, "error": path_or_err}, status=500)
-
     def _handle_post_playground(self, endpoint: str, payload: dict):
         """
         Proxy handlers for macosicons.com editor endpoints:
@@ -908,7 +848,7 @@ def main():
     }
     print(json.dumps(handshake), flush=True)
 
-    print(f"🚀 Starting macOSIcons Studio & AGY Engine Server on http://127.0.0.1:{actual_port}")
+    print(f"🚀 Starting macOS Launchpad Icon Studio Server on http://127.0.0.1:{actual_port}")
     print(f"📁 Base Directory: {BASE_DIR}")
     print(f"🌐 Web Assets: {WEB_DIR}")
 

@@ -3,7 +3,6 @@ import { MacosiconsGallery } from '@/components/Gallery/MacosiconsGallery';
 import { BaseComponent } from '@/components/Common/BaseComponent';
 import { $activeView, $activeModal, $previewIcon, setActiveView, closeModal } from '@/stores/uiStore';
 import { $apps, $selectedAppPaths, setApps, setSelectedAppPaths } from '@/stores/appStore';
-import { $canvasState } from '@/stores/canvasStore';
 import { InjectionService } from '@/services/injectionService';
 import { LruCacheService } from '@/services/lruCacheService';
 
@@ -100,18 +99,6 @@ describe('MacosiconsGallery Component (CLOD-01, D-01, D-02)', () => {
 
     expect($activeModal.get()).toBe('icon-preview');
     expect($previewIcon.get()).not.toBeNull();
-  });
-
-  it('should load artwork to Studio Canvas and switch active view', async () => {
-    await gallery.searchCloud('Spotify');
-
-    const canvasBtn = element.querySelector('button[title="Load into Studio Canvas"]') as HTMLButtonElement;
-    expect(canvasBtn).not.toBeNull();
-
-    canvasBtn.click();
-
-    expect($activeView.get()).toBe('studio');
-    expect($canvasState.get().solidColor).toBe('#19261c');
   });
 
   it('should inject directly if target app is selected in appStore', async () => {

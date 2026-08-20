@@ -207,28 +207,6 @@ class TestRestApiRoutes:
         assert len(refreshed) == 1
 
 
-    def test_post_generate_ai_route(self, studio_server, monkeypatch, tmp_path):
-        dummy_png = tmp_path / "generated_icon.png"
-        dummy_png.write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR...")
-
-        def fake_gen(prompt, preset):
-            return True, str(dummy_png)
-
-        monkeypatch.setattr("core.agy_engine.AGYIconEngine.generate_icon_asset", fake_gen)
-
-        payload = {"prompt": "neon cat", "preset": "Cyberpunk Neon", "app_name": "CatApp"}
-        status, headers, content = _http_request(f"{studio_server}/api/generate-ai", method="POST", json_data=payload)
-        assert status == 200
-        data = json.loads(content.decode("utf-8"))
-        assert data["success"] is True
-        assert data["preset"] == "Cyberpunk Neon"
-        assert "image_b64" in data
-
-        # Test alias endpoint /api/agy/generate
-        status, headers, content = _http_request(f"{studio_server}/api/agy/generate", method="POST", json_data=payload)
-        assert status == 200
-
-
 class TestPlaygroundProxyRoutes:
     @pytest.mark.parametrize(
         "endpoint,req_payload,expected_field",
@@ -254,39 +232,6 @@ class TestPlaygroundProxyRoutes:
         url = f"{studio_server}/api/playground/unknown_endpoint"
         status, headers, content = _http_request(url, method="POST", json_data={})
         assert status == 404
-
-
-class TestLucideRoute:
-    def test_get_lucide_icons_json_returns_200(self, studio_server):
-        status, headers, content = _http_request(f"{studio_server}/lucide-icons.json")
-        assert status == 200
-        assert "application/json" in headers.get("Content-Type", "").lower()
-        data = json.loads(content.decode("utf-8"))
-        assert len(data) >= 1500
-
-    def test_post_generate_ai_with_lucide_icon(self, studio_server, monkeypatch, tmp_path):
-        dummy_png = tmp_path / "generated_icon_lucide.png"
-        dummy_png.write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR...")
-
-        def fake_gen(prompt, preset, lucide_icon_name=None):
-            return True, str(dummy_png)
-
-        monkeypatch.setattr("core.agy_engine.AGYIconEngine.generate_icon_asset", fake_gen)
-
-        payload = {
-            "prompt": "Dev",
-            "preset": "3D Glassmorphism",
-            "lucide_icon_name": "shield-check",
-        }
-        status, headers, content = _http_request(
-            f"{studio_server}/api/generate-ai", method="POST", json_data=payload
-        )
-        assert status == 200
-        data = json.loads(content.decode("utf-8"))
-        assert data["success"] is True
-        assert data["lucide_icon_name"] == "shield-check"
-        assert "spec" in data
-        assert data["spec"]["lucideIcon"] == "shield-check"
 
 
 class TestMacosiconsRoute:
