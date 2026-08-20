@@ -31,9 +31,9 @@
 
 ### Icon Injection & Batch Workbench
 
-- [ ] **INJC-01**: 1-Click icon injection engine targeting individual applications with instant system icon cache refresh and 1-click original factory icon rollback.
-- [ ] **INJC-02**: Sandboxed Finder drag-and-drop ingestion with global navigation prevention, supporting direct drop of `.icns`, `.png`, `.jpg`, `.svg`, and `.app` bundles via `webUtils.getPathForFile`.
-- [ ] **INJC-03**: Batch Workbench supporting multi-app selection, automatic community icon matching, bulk injection queue with progress telemetry, and single atomic Dock restart to prevent Window Server thrashing.
+- [x] **INJC-01**: 1-Click icon injection engine targeting individual applications with instant system icon cache refresh and 1-click original factory icon rollback.
+- [x] **INJC-02**: Sandboxed Finder drag-and-drop ingestion with global navigation prevention, supporting direct drop of `.icns`, `.png`, `.jpg`, `.svg`, and `.app` bundles via `webUtils.getPathForFile`.
+- [x] **INJC-03**: Batch Workbench supporting multi-app selection, automatic community icon matching, bulk injection queue with progress telemetry, and single atomic Dock restart to prevent Window Server thrashing.
 
 ### Cloud Gallery & AI Drawers
 
@@ -75,9 +75,9 @@
 | STUD-02 | Phase 16 | Complete |
 | STUD-03 | Phase 16 | Complete |
 | STUD-04 | Phase 16 | Complete |
-| INJC-01 | Phase 17 | Pending |
-| INJC-02 | Phase 17 | Pending |
-| INJC-03 | Phase 17 | Pending |
+| INJC-01 | Phase 17 | Complete |
+| INJC-02 | Phase 17 | Complete |
+| INJC-03 | Phase 17 | Complete |
 | CLOD-01 | Phase 18 | Pending |
 | CLOD-02 | Phase 18 | Pending |
 | CLOD-03 | Phase 18 | Pending |

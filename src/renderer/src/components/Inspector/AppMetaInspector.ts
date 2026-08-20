@@ -1,8 +1,7 @@
 import { BaseComponent } from '../Common/BaseComponent';
-import { $apps, $selectedAppPaths, setApps } from '@/stores/appStore';
+import { $apps, $selectedAppPaths } from '@/stores/appStore';
 import { setActiveView } from '@/stores/uiStore';
-import { restoreIconApi } from '@/api/injectApi';
-import { showToast } from '@/stores/toastStore';
+import { InjectionService } from '@/services/injectionService';
 import type { MacApp } from '@/types/app';
 
 export class AppMetaInspector extends BaseComponent {
@@ -135,21 +134,7 @@ export class AppMetaInspector extends BaseComponent {
       restoreBtn.addEventListener('click', async () => {
         const appPath = selectedApp.app_path || selectedApp.path;
         if (!appPath) return;
-        try {
-          await restoreIconApi(appPath);
-          showToast({ title: 'Icon Restored', message: `Restored native icon for ${selectedApp.name}.`, type: 'success' });
-          // Update store app state
-          const updated = $apps.get().map((a) => {
-            if ((a.app_path || a.path) === appPath) {
-              return { ...a, has_custom_icon: false };
-            }
-            return a;
-          });
-          setApps(updated);
-        } catch (err) {
-          console.error('Failed to restore icon:', err);
-          showToast({ title: 'Restore Failed', message: 'Could not restore original icon.', type: 'error' });
-        }
+        await InjectionService.restoreIcon(appPath, selectedApp.name, true);
       });
 
       actions.appendChild(customizeBtn);

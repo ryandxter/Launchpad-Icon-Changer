@@ -3,15 +3,11 @@ import {
   $selectedAppPaths,
   $selectedCount,
   $apps,
-  $batchProgress,
   selectAllFiltered,
   deselectAll,
-  updateBatchProgress,
-  loadApps,
 } from '@/stores/appStore';
 import { setActiveView } from '@/stores/uiStore';
-import { batchAutoFetchApi, restoreIconApi } from '@/api/injectApi';
-import { showToast } from '@/stores/toastStore';
+import { BatchService } from '@/services/batchService';
 
 /**
  * FloatingBatchBar Component
@@ -155,60 +151,14 @@ export class FloatingBatchBar extends BaseComponent {
     if (selectedPaths.length === 0) return;
 
     const allApps = $apps.get();
-    const targetApps = allApps.filter((a) => selectedPaths.includes(a.path));
+    const targetApps = allApps.filter((a) => selectedPaths.includes(a.path || a.app_path || ''));
 
     this.isProcessing = true;
     this.setButtonsDisabled(true);
 
-    updateBatchProgress({
-      total: targetApps.length,
-      current: 0,
-      successCount: 0,
-      failedCount: 0,
-      isProcessing: true,
-      currentAppName: 'Starting Batch Auto-Fetch...',
-    });
-
-    showToast({
-      title: 'Batch Auto-Match',
-      message: `Fetching community icons from macosicons.com for ${targetApps.length} apps...`,
-      type: 'info',
-    });
-
     try {
-      const appsList = targetApps.map((a) => ({
-        app_path: a.path,
-        app_name: a.name,
-      }));
-
-      const res = await batchAutoFetchApi(appsList, true);
-      const resData = res as { count?: number; success?: boolean };
-      const count = resData.count !== undefined ? resData.count : resData.success ? targetApps.length : 0;
-
-      updateBatchProgress({
-        total: targetApps.length,
-        current: targetApps.length,
-        successCount: count,
-        failedCount: targetApps.length - count,
-        isProcessing: false,
-      });
-
-      showToast({
-        title: 'Batch Auto-Match Complete',
-        message: `Successfully fetched and updated ${count} of ${targetApps.length} icons!`,
-        type: 'success',
-        durationMs: 4000,
-      });
-
-      await loadApps();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Batch auto-match failed';
-      updateBatchProgress({ isProcessing: false });
-      showToast({
-        title: 'Auto-Match Failed',
-        message: msg,
-        type: 'error',
-      });
+      const candidates = await BatchService.autoMatchApps(targetApps);
+      await BatchService.executeBatch(candidates);
     } finally {
       this.isProcessing = false;
       this.setButtonsDisabled(false);
@@ -221,73 +171,17 @@ export class FloatingBatchBar extends BaseComponent {
     if (selectedPaths.length === 0) return;
 
     const allApps = $apps.get();
-    const targetApps = allApps.filter((a) => selectedPaths.includes(a.path));
+    const targetApps = allApps.filter((a) => selectedPaths.includes(a.path || a.app_path || ''));
 
     this.isProcessing = true;
     this.setButtonsDisabled(true);
 
-    updateBatchProgress({
-      total: targetApps.length,
-      current: 0,
-      successCount: 0,
-      failedCount: 0,
-      isProcessing: true,
-      currentAppName: 'Restoring factory icons...',
-    });
-
-    showToast({
-      title: 'Batch Restore',
-      message: `Restoring factory icons for ${targetApps.length} apps...`,
-      type: 'info',
-    });
-
-    let success = 0;
-    let failed = 0;
-
-    for (let i = 0; i < targetApps.length; i++) {
-      const app = targetApps[i];
-      if (!app) continue;
-
-      updateBatchProgress({
-        total: targetApps.length,
-        current: i + 1,
-        successCount: success,
-        failedCount: failed,
-        isProcessing: true,
-        currentAppName: app.name,
-      });
-
-      try {
-        const isLast = i === targetApps.length - 1;
-        const res = await restoreIconApi(app.path, isLast);
-        if (res.success || !res.error) {
-          success++;
-        } else {
-          failed++;
-        }
-      } catch {
-        failed++;
-      }
+    try {
+      await BatchService.executeBatchRestore(targetApps);
+    } finally {
+      this.isProcessing = false;
+      this.setButtonsDisabled(false);
     }
-
-    updateBatchProgress({
-      total: targetApps.length,
-      current: targetApps.length,
-      successCount: success,
-      failedCount: failed,
-      isProcessing: false,
-    });
-
-    showToast({
-      title: 'Batch Restore Complete',
-      message: `Restored ${success} of ${targetApps.length} apps to factory icons.`,
-      type: success > 0 ? 'success' : 'error',
-      durationMs: 4000,
-    });
-
-    await loadApps();
-    this.isProcessing = false;
-    this.setButtonsDisabled(false);
   }
 
   private setButtonsDisabled(disabled: boolean): void {

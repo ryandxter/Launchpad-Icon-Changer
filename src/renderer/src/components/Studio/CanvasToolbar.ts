@@ -12,7 +12,7 @@ import {
 } from '@/stores/canvasStore';
 import { openModal } from '@/stores/uiStore';
 import { ExportService } from '@/services/exportService';
-import { injectIconApi } from '@/api/injectApi';
+import { InjectionService } from '@/services/injectionService';
 import { $selectedAppPaths, $apps } from '@/stores/appStore';
 import { showToast } from '@/stores/toastStore';
 import { GradientEditor } from './GradientEditor';
@@ -588,27 +588,21 @@ export class CanvasToolbar extends BaseComponent {
       const targetApp = $apps.get().find((a) => a.path === selected[0]);
 
       if (targetApp) {
-        try {
-          const res = await injectIconApi({
-            app_path: targetApp.path,
-            app_name: targetApp.name,
-            icon_b64: iconB64,
+        await InjectionService.injectIcon(
+          {
+            appPath: targetApp.path,
+            appName: targetApp.name,
+            bundleId: targetApp.bundle_id,
+            category: targetApp.category,
+          },
+          {
+            iconB64,
+          },
+          {
             refresh: true,
-          });
-          if (res.success || !res.error) {
-            showToast({
-              title: 'Icon Injected',
-              message: `Updated icon for ${targetApp.name}!`,
-              type: 'success',
-            });
+            sourceName: 'studio',
           }
-        } catch {
-          showToast({
-            title: 'Error',
-            message: 'Could not apply icon to app.',
-            type: 'error',
-          });
-        }
+        );
       }
     });
 

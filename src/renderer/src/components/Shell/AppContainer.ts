@@ -7,6 +7,7 @@ import {
 } from '@/stores/uiStore';
 import { refreshDockApi } from '@/api/injectApi';
 import { loadApps } from '@/stores/appStore';
+import { initGlobalDragGuard } from '@/utils/dragGuard';
 
 /**
  * AppContainer Component
@@ -14,10 +15,15 @@ import { loadApps } from '@/stores/appStore';
  */
 export class AppContainer {
   private boundKeyHandler: ((e: KeyboardEvent) => void) | null = null;
+  private cleanupDragGuard: (() => void) | null = null;
 
   public initGlobalShortcuts(): void {
     if (this.boundKeyHandler) {
       window.removeEventListener('keydown', this.boundKeyHandler);
+    }
+
+    if (!this.cleanupDragGuard) {
+      this.cleanupDragGuard = initGlobalDragGuard();
     }
 
     this.boundKeyHandler = (e: KeyboardEvent) => {
@@ -124,6 +130,10 @@ export class AppContainer {
     if (this.boundKeyHandler) {
       window.removeEventListener('keydown', this.boundKeyHandler);
       this.boundKeyHandler = null;
+    }
+    if (this.cleanupDragGuard) {
+      this.cleanupDragGuard();
+      this.cleanupDragGuard = null;
     }
   }
 }

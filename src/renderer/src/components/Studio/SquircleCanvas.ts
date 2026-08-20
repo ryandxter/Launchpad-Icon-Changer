@@ -1,6 +1,8 @@
 import { BaseComponent } from '../Common/BaseComponent';
 import { $canvasState, setCustomImage } from '@/stores/canvasStore';
 import { drawSuperellipse } from '@/utils/squircleMath';
+import { DropzoneController } from '@/utils/dragGuard';
+import { getAppIconUrl } from '@/api/appsApi';
 import type { CanvasState } from '@/types/canvas';
 
 /**
@@ -14,7 +16,8 @@ export class SquircleCanvas extends BaseComponent {
   private cachedPath: Path2D | null = null;
   private cachedPathData: string | null = null;
   private rafId: number | null = null;
-  private isDragHovered = false;
+  private dropzoneController = new DropzoneController();
+  private cleanupDropzone?: () => void;
 
   public render(): HTMLElement {
     const wrapper = document.createElement('div');
@@ -35,61 +38,29 @@ export class SquircleCanvas extends BaseComponent {
       'absolute inset-4 rounded-3xl bg-black/75 backdrop-blur-md border-2 border-dashed border-white/60 flex flex-col items-center justify-center gap-2 p-4 text-center z-20 opacity-0 pointer-events-none transition-opacity duration-200 drag-overlay';
     dragBadge.innerHTML = `
       <span class="material-symbols-outlined text-3xl text-white">image</span>
-      <span class="text-xs font-semibold text-white">Drop PNG, JPG, SVG or ICNS</span>
+      <span class="text-xs font-semibold text-white">Drop PNG, JPG, SVG, ICNS or .app</span>
       <span class="text-[10px] text-zinc-400">Applies Apple Squircle Mask</span>
     `;
 
     wrapper.appendChild(canvas);
     wrapper.appendChild(dragBadge);
 
-    // Native Drag and Drop events
-    this.addEventListener(wrapper, 'dragover', (e: Event) => {
-      const dragEvent = e as DragEvent;
-      dragEvent.preventDefault();
-      dragEvent.stopPropagation();
-      if (!this.isDragHovered) {
-        this.isDragHovered = true;
-        wrapper.classList.add('ring-2', 'ring-white/60', 'scale-[1.02]');
-        dragBadge.classList.remove('opacity-0', 'pointer-events-none');
-        dragBadge.classList.add('opacity-100', 'pointer-events-auto');
+    // Attach Dropzone Controller
+    this.cleanupDropzone = this.dropzoneController.attach(
+      wrapper,
+      (file, nativePath) => this.handleFileDrop(file, nativePath),
+      (isHighlighted) => {
+        if (isHighlighted) {
+          wrapper.classList.add('ring-2', 'ring-white/60', 'scale-[1.02]');
+          dragBadge.classList.remove('opacity-0', 'pointer-events-none');
+          dragBadge.classList.add('opacity-100', 'pointer-events-auto');
+        } else {
+          wrapper.classList.remove('ring-2', 'ring-white/60', 'scale-[1.02]');
+          dragBadge.classList.remove('opacity-100', 'pointer-events-auto');
+          dragBadge.classList.add('opacity-0', 'pointer-events-none');
+        }
       }
-    });
-
-    this.addEventListener(wrapper, 'dragleave', (e: Event) => {
-      const dragEvent = e as DragEvent;
-      dragEvent.preventDefault();
-      dragEvent.stopPropagation();
-      this.isDragHovered = false;
-      wrapper.classList.remove('ring-2', 'ring-white/60', 'scale-[1.02]');
-      dragBadge.classList.remove('opacity-100', 'pointer-events-auto');
-      dragBadge.classList.add('opacity-0', 'pointer-events-none');
-    });
-
-    this.addEventListener(wrapper, 'drop', (e: Event) => {
-      const dragEvent = e as DragEvent;
-      dragEvent.preventDefault();
-      dragEvent.stopPropagation();
-      this.isDragHovered = false;
-      wrapper.classList.remove('ring-2', 'ring-white/60', 'scale-[1.02]');
-      dragBadge.classList.remove('opacity-100', 'pointer-events-auto');
-      dragBadge.classList.add('opacity-0', 'pointer-events-none');
-
-      const file = dragEvent.dataTransfer?.files?.[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const result = event.target?.result;
-          if (typeof result === 'string') {
-            const img = new Image();
-            img.onload = () => {
-              setCustomImage(result, img);
-            };
-            img.src = result;
-          }
-        };
-        reader.readAsDataURL(file);
-      }
-    });
+    );
 
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
@@ -110,6 +81,33 @@ export class SquircleCanvas extends BaseComponent {
     this.draw($canvasState.get());
 
     return wrapper;
+  }
+
+  private handleFileDrop(file: File, nativePath: string): void {
+    if (file.name.endsWith('.app') || nativePath.endsWith('.app')) {
+      const appPath = nativePath || file.name;
+      const iconUrl = getAppIconUrl(appPath);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        setCustomImage(iconUrl, img);
+      };
+      img.src = iconUrl;
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const result = event.target?.result;
+      if (typeof result === 'string') {
+        const img = new Image();
+        img.onload = () => {
+          setCustomImage(result, img);
+        };
+        img.src = result;
+      }
+    };
+    reader.readAsDataURL(file);
   }
 
   /**
@@ -303,6 +301,10 @@ export class SquircleCanvas extends BaseComponent {
   }
 
   public override destroy(): void {
+    if (this.cleanupDropzone) {
+      this.cleanupDropzone();
+      this.cleanupDropzone = undefined;
+    }
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -314,4 +316,3 @@ export class SquircleCanvas extends BaseComponent {
     super.destroy();
   }
 }
-

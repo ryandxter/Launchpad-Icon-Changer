@@ -253,3 +253,12 @@ html.light {
 .traffic-light-clearance {
   padding-left: 84px;
 }
+
+/* 5. Sandboxed Finder Drag-and-Drop Dropzone Glow Ring */
+.drop-highlight {
+  outline: none !important;
+  box-shadow: 0 0 0 2px var(--color-primary, #ffffff), 0 0 0 4px #09090b, 0 12px 36px rgba(0, 0, 0, 0.6) !important;
+  transform: scale(1.02) !important;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+

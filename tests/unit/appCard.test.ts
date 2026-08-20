@@ -172,6 +172,37 @@ describe('AppCard Component', () => {
     card.destroy();
   });
 
+  it('should toggle .drop-highlight class on dragenter and dragleave', () => {
+    const card = new AppCard(mockAppCustomRunning, 'grid');
+    const el = card.render();
+    document.body.appendChild(el);
+
+    const dragEnterEvent = new Event('dragenter', { bubbles: true, cancelable: true });
+    el.dispatchEvent(dragEnterEvent);
+    expect(el.classList.contains('drop-highlight')).toBe(true);
+
+    const dragLeaveEvent = new Event('dragleave', { bubbles: true, cancelable: true });
+    el.dispatchEvent(dragLeaveEvent);
+    expect(el.classList.contains('drop-highlight')).toBe(false);
+
+    card.destroy();
+  });
+
+  it('should select app when an .app bundle is dropped', () => {
+    const card = new AppCard(mockAppCustomRunning, 'grid');
+    const el = card.render();
+    document.body.appendChild(el);
+
+    const dropEvent = new Event('drop', { bubbles: true, cancelable: true }) as any;
+    dropEvent.dataTransfer = {
+      files: [{ name: 'TestApp.app' }],
+    };
+    el.dispatchEvent(dropEvent);
+
+    expect($selectedAppPaths.get().has(mockAppCustomRunning.path)).toBe(true);
+    card.destroy();
+  });
+
   it('should clean up subscriptions and remove DOM node on destroy()', () => {
     const card = new AppCard(mockAppCustomRunning, 'grid');
     const el = card.render();

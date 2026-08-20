@@ -1,16 +1,16 @@
 import { BaseComponent } from '../Common/BaseComponent';
 import { getAppIconUrl } from '@/api/appsApi';
-import { restoreIconApi } from '@/api/injectApi';
-import { $selectedAppPaths, toggleAppSelection, $apps, setApps } from '@/stores/appStore';
+import { InjectionService } from '@/services/injectionService';
+import { $selectedAppPaths, toggleAppSelection } from '@/stores/appStore';
 import { setActiveView } from '@/stores/uiStore';
-import { showToast } from '@/stores/toastStore';
+import { DropzoneController } from '@/utils/dragGuard';
 import type { MacApp, ExplorerLayoutMode } from '@/types/app';
 
 /**
  * AppCard Component
  * High-performance application card supporting Grid (80px squircle) and List (48px squircle) modes,
  * hover quick-actions (Studio, Cloud Search, Restore Factory, Finder reveal), status pills,
- * and reactive multi-selection states.
+ * native sandboxed Finder drag-and-drop ingestion, and reactive multi-selection states.
  */
 export class AppCard extends BaseComponent {
   private app: MacApp;
@@ -20,6 +20,8 @@ export class AppCard extends BaseComponent {
   private cardElement: HTMLElement | null = null;
   private checkboxElement: HTMLInputElement | null = null;
   private restoreBtn: HTMLElement | null = null;
+  private dropzoneController = new DropzoneController();
+  private cleanupDropzone?: () => void;
 
   constructor(app: MacApp, mode: ExplorerLayoutMode = 'grid', onClick?: (e: MouseEvent) => void) {
     super();
@@ -57,6 +59,12 @@ export class AppCard extends BaseComponent {
         toggleAppSelection(this.app.path);
       }
     });
+
+    // Attach Sandboxed Drag-and-Drop Ingestion Controller
+    this.cleanupDropzone = this.dropzoneController.attach(
+      card,
+      (file, nativePath) => this.handleFileDrop(file, nativePath)
+    );
 
     this.subscribe($selectedAppPaths, (selectedPaths) => {
       this.updateSelectionVisuals(selectedPaths.has(this.app.path));
@@ -378,6 +386,68 @@ export class AppCard extends BaseComponent {
     }
   }
 
+  private handleFileDrop(file: File, nativePath: string): void {
+    if (this.isProcessing) return;
+
+    // Check if dropped item is an .app bundle
+    if (file.name.endsWith('.app') || nativePath.endsWith('.app')) {
+      toggleAppSelection(this.app.path);
+      return;
+    }
+
+    // Check if dropped item is an image / icon
+    const isImage =
+      file.type.startsWith('image/') ||
+      /\.(png|jpe?g|svg|icns|webp)$/i.test(file.name) ||
+      /\.(png|jpe?g|svg|icns|webp)$/i.test(nativePath);
+
+    if (isImage) {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const dataUrl = event.target?.result as string;
+        if (!dataUrl && !nativePath) return;
+
+        this.isProcessing = true;
+        if (this.cardElement) {
+          this.cardElement.style.opacity = '0.7';
+        }
+
+        try {
+          const res = await InjectionService.injectIcon(
+            {
+              appPath: this.app.path,
+              appName: this.app.name,
+              bundleId: this.app.bundle_id,
+              category: this.app.category,
+            },
+            {
+              iconB64: dataUrl,
+              iconPath: nativePath || undefined,
+            },
+            {
+              refresh: true,
+              sourceName: 'drag-drop',
+            }
+          );
+
+          if (res.success) {
+            this.app.has_custom_icon = true;
+            if (this.restoreBtn) {
+              this.restoreBtn.classList.remove('hidden');
+            }
+          }
+        } finally {
+          this.isProcessing = false;
+          if (this.cardElement) {
+            this.cardElement.style.opacity = '1';
+          }
+        }
+      };
+
+      reader.readAsDataURL(file);
+    }
+  }
+
   private async handleRestore(): Promise<void> {
     if (this.isProcessing) return;
     this.isProcessing = true;
@@ -386,35 +456,29 @@ export class AppCard extends BaseComponent {
     }
 
     try {
-      const res = await restoreIconApi(this.app.path, true);
-      if (res.success || !res.error) {
-        showToast({
-          title: 'Icon Restored',
-          message: `Restored ${this.app.name} to factory default icon.`,
-          type: 'info',
-        });
-
+      const res = await InjectionService.restoreIcon(this.app.path, this.app.name, true);
+      if (res.success) {
         this.app.has_custom_icon = false;
-        const apps = $apps.get().map((a) => (a.path === this.app.path ? { ...a, has_custom_icon: false } : a));
-        setApps(apps);
         if (this.restoreBtn) {
           this.restoreBtn.classList.add('hidden');
         }
-      } else {
-        showToast({
-          title: 'Restore Failed',
-          message: res.error || 'Could not restore icon',
-          type: 'error',
-        });
       }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
-      showToast({ title: 'Restore Error', message: msg, type: 'error' });
     } finally {
       this.isProcessing = false;
       if (this.cardElement) {
         this.cardElement.style.opacity = '1';
       }
     }
+  }
+
+  public override destroy(): void {
+    if (this.cleanupDropzone) {
+      this.cleanupDropzone();
+      this.cleanupDropzone = undefined;
+    }
+    this.cardElement = null;
+    this.checkboxElement = null;
+    this.restoreBtn = null;
+    super.destroy();
   }
 }
