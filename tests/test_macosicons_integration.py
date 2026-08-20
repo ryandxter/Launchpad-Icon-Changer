@@ -16,7 +16,7 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from core.api_client import download_icon, LOCAL_CACHE_DIR, ALLOWED_ICON_DOMAINS
-from tests.conftest import MockHTTPResponse
+from conftest import MockHTTPResponse
 
 
 def test_domain_whitelisting(tmp_path, monkeypatch):

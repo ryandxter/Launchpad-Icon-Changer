@@ -1,6 +1,22 @@
 # Milestones
 
+## v5.0 Streamlined Icon Manager & Desktop Accessibility Overhaul (Shipped: 2026-08-20)
+
+**Phases completed:** 6 phases, 6 plans, 0 tasks
+
+**Key accomplishments:**
+
+- `/Users/chiio/VSCode/launchpad-ico/.planning/phases/19-subsystem-dependency-purge`
+- 2026-08-20
+- Completed
+- Phase
+- Completed
+- Completed
+
+---
+
 ## v1.0.0 — Core Engine, CLI, Cocoa Bridge & Canvas Studio (Shipped)
+
 - Shipped: 2026-08-10
 - Summary: Complete macOS icon customization utility with AGY AI engine, REST API backend, NSWorkspace Cocoa bridge, SQLite Launchpad database cleanup, and initial HTML5 Canvas studio.
 - Validated:
@@ -11,10 +27,12 @@
   - Menubar tray integration & 100% passing test suite (149 tests)
 
 ## v2.0 — Liquid Glass UI Overhaul & Modern Vite Web Engine (Shipped)
+
 - Shipped: 2026-08-15
 - Summary: Immersive Dark Liquid Glassmorphism UI (Doppelrand nested bevels, dynamic lighting), smooth kinetic scrolling, modern Vite build engine pipeline, and agency-grade AAS UI/UX craftsmanship.
 
 ## v3.0 — Standalone Electron Desktop App & Native macOS Architecture (Shipped)
+
 - Shipped: 2026-08-18
 - Summary: Transform Launchpad Icon Studio into a completely self-contained, standalone macOS desktop application powered by Electron, electron-vite, electron-builder, and managed Python sidecar lifecycle.
 - Validated:
@@ -25,6 +43,7 @@
   - Electron-builder DMG packaging, Hardened Runtime codesigning & release pipeline
 
 ## v4.0 — Modern Desktop UI Overhaul & Liquid Studio Experience (Shipped)
+
 - Shipped: 2026-08-20
 - Summary: Complete agency-grade UI/UX overhaul following Figma design reference, Apple Pro Display XDR Pure Monochrome Minimal aesthetic, and macOS Sequoia HIG. Built with pure Vanilla TypeScript OOP BaseComponent lifecycle architecture, Nanostores, and Tailwind CSS v4.
 - Validated:
@@ -36,8 +55,8 @@
   - 10,000+ macOSIcons cloud gallery with LRU image cache and exit auto-purge, 3D AGY AI generator with 6 presets, and Launchpad SQLite Doctor (`CLOD-01`..`03`)
   - 100% test pass rate across 45 Vitest test suites (262 tests) and 164 Pytest backend tests.
 
-
 ## v5.0 — Streamlined Icon Manager & Desktop Accessibility Overhaul (Shipped)
+
 - Shipped: 2026-08-20
 - Summary: Decommissioned generative AGY AI engine and Canvas Customizer Studio subsystems to refocus purely on 1-Click single-app and batch icon management from macosicons.com & local assets, paired with Launchpad SQLite database repair. Permanently resolved desktop mouse wheel scroll locking via native CSS momentum scrolling, eradicated contextual hover menu wrapping/clipping via fixed body portals (#portal-root), and verified 100% test pass rate across 41 Vitest suites (257 tests) and 118 Pytest backend tests.
 - Validated:
