@@ -1,79 +1,94 @@
-# Milestone v3.0 Requirements: Standalone Electron Desktop App & Native macOS Architecture
+# Requirements: Launchpad Icon Studio (Milestone v4.0)
 
-## Requirements
+**Defined:** 2026-08-20
+**Core Value:** Seamless, reliable, and visually stunning macOS application icon injection, generation, and Launchpad customization with zero desktop glitching or cache corruption — delivered as a self-contained, independent macOS desktop application.
 
-### 1. Toolchain & Multi-Target Scaffolding (`TOOL`)
-- [x] **TOOL-01**: Configure `electron.vite.config.ts`, unified build toolchain, and npm scripts (`dev`, `build`, `preview`, `build:adhoc`, `clean:dev`).
-- [x] **TOOL-02**: Establish multi-target TypeScript configurations (`tsconfig.json`, `tsconfig.node.json`, `tsconfig.web.json`) supporting Main (`src/main`), Preload (`src/preload`), and Renderer (`src/renderer/`).
+## v4.0 Requirements
 
-### 2. Native Window Architecture & Glass Shell (`WIND`)
-- [x] **WIND-01**: Implement native macOS BrowserWindow with `titleBarStyle: 'hiddenInset'`, `trafficLightPosition: { x: 18, y: 18 }`, `vibrancy: 'under-window'`, and frameless drag header regions.
-- [x] **WIND-02**: Implement window state persistence (`electron-window-state`) storing and restoring dimensions, position, and display coordinates.
-- [x] **WIND-03**: Configure single-instance application lock (`makeAppWithSingleInstanceLock`) with re-focusing and macOS `open-file` event routing.
-- [x] **WIND-04**: Build native macOS application menu (`Cmd+Q`, `Cmd+W`, `Cmd+,`, `Cmd+H`), native About panel, and contextual right-click menus.
+### Shell & Navigation
 
-### 3. Python Lifecycle & Anti-Zombie Supervisor (`DAEM`)
-- [x] **DAEM-01**: Implement dynamic ephemeral port allocation and readiness probe polling (`/api/health` or `/api/apps`) before window display.
-- [x] **DAEM-02**: Implement cryptographic bearer authentication token (`X-Studio-Token`) generated on startup and required on all REST API endpoints.
-- [x] **DAEM-03**: Integrate dual-watchdog anti-zombie supervision in Python (`stdin` pipe listener + parent PID poller) guaranteeing instant exit on parent process death.
-- [x] **DAEM-04**: Build graceful shutdown coordinator in Electron (`/api/shutdown` call + `SIGTERM` + fail-safe `SIGKILL` timeout) tied to `app.on('before-quit')` and `process.on('exit')`.
+- [ ] **SHELL-01**: Frameless macOS Sequoia desktop shell with 84px traffic-light clearance (`.traffic-light-clearance`), non-conflicting drag header (`-webkit-app-region: drag`), active view breadcrumbs, and window state persistence.
+- [ ] **SHELL-02**: Collapsible navigation sidebar with categorized sections (Library, Studio, Cloud & AI, Utilities), count badges, and keyboard navigation (`⌘1`–`⌘4`, `⌘S` collapse toggle).
+- [ ] **SHELL-03**: Virtual multi-view viewport router caching instantiated view controllers (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) for zero-lag instant switching without input loss.
+- [ ] **SHELL-04**: Collapsible companion right inspector panel (`⌘I`) housing app metadata inspection, real-time live Dock preview, and quick AI generator widget.
 
-### 4. IPC Bridge & Native OS Integrations (`NIPC`)
-- [x] **NIPC-01**: Implement sandboxed Preload context bridge (`window.electronAPI`) exposing native macOS file open and save dialogs (`dialog.showOpenDialog`, `dialog.showSaveDialog`).
-- [x] **NIPC-02**: Implement native macOS Drag-and-Drop file ingestion from Finder directly into Canvas Studio and App Grid via `webUtils.getPathForFile`.
-- [x] **NIPC-03**: Implement direct macOS clipboard sync (`NSFilenamesPboardType` / PNG buffer) for 1-click icon pasting into Finder, Keynote, Figma, and Xcode.
-- [x] **NIPC-04**: Update `client.ts` to dynamically resolve backend port and bearer token in Electron while maintaining transparent fallback for standalone browser dev mode.
-- [x] **NIPC-05**: Implement native macOS Dock integration (dock bouncing on task completion, dock icon badge, and progress bar indicator).
+### Design Tokens & Micro-Interactions
 
-### 5. Standalone Binary Sidecar & Precompiled Helper (`SIDE`)
-- [x] **SIDE-01**: Build precompiled universal Mach-O Swift helper (`launchpad_helper`) removing runtime `swift` CLI compilation requirement.
-- [x] **SIDE-02**: Implement standalone PyInstaller build spec (`launchpad_ico.spec`) and build script (`scripts/build-python-darwin.sh`) producing `--onedir` Mach-O binary in `dist/python/darwin/`.
-- [x] **SIDE-03**: Implement sidecar binary preflight service detecting whether to spawn the precompiled PyInstaller binary (in packaged app) or virtualenv python (in local dev).
+- [ ] **TOKN-01**: Liquid Dark Glass design token system featuring Doppelrand double-bezel geometry (`inset 0 1px 1px 0 rgba(255,255,255,0.15)` + `1px border`), OLED obsidian backdrop (`#080f0a` / `#0c140e`), and Matcha accent palette.
+- [ ] **TOKN-02**: Ambient radial mesh lighting backdrop with subtle GPU-accelerated pulse animation, automatic dark/light theme synchronization, and zero window flash on startup.
+- [ ] **TOKN-03**: Kinetic physics including Lenis smooth scrolling, magnetic button hover interactions, and GPU containment (`contain: paint`) to eliminate multi-pass backdrop-filter GPU thrashing.
 
-### 6. Packaging, Hardened Runtime & DMG Distribution (`PACK`)
-- [x] **PACK-01**: Configure `electron-builder.ts` with macOS metadata, `extraResources` asset mapping, and hardened runtime entitlements (`entitlements.mac.plist`).
-- [x] **PACK-02**: Create ad-hoc code signing script (`scripts/sign-adhoc-darwin.sh`) executing deep recursive signing across all nested binaries and frameworks.
-- [x] **PACK-03**: Implement automated packaging pipeline generating clean, distributable macOS DMG and `.app` bundles with zero dependency friction.
+### App Explorer & Search
 
----
+- [ ] **EXPL-01**: Dual-mode grid and list application browser with compact cards, high-DPI icon previews, status pills (Custom, Native, Running), and keyboard navigation.
+- [ ] **EXPL-02**: Real-time fuzzy search across `/Applications`, `~/Applications`, and `/System/Applications` with category quick-filter chips and `⌘K` global search focus shortcut.
+- [ ] **EXPL-03**: Quick-action card hover menu supporting 1-click loading into Customizer Studio, macOSIcons cloud search, 1-click factory icon restore, and Finder reveal (`showItemInFolder`).
 
-## Future Requirements
+### Squircle Canvas Studio & Customizer
 
-- **AUTO-01**: Automatic in-app background updater using `electron-updater` and GitHub Releases.
-- **TRAY-01**: Native Electron Tray status item with quick actions (purge cache, launchpad doctor) when window is hidden.
+- [ ] **STUD-01**: High-resolution 1024×1024 Retina canvas 2D rendering pipeline generating authentic Apple continuous superellipse squircle curvature ($\|x/a\|^{4.5} + \|y/b\|^{4.5} = 1$).
+- [ ] **STUD-02**: Interactive multi-stop linear/radial gradient editor with draggable angle dial, color stops, alpha opacity slider, and curated macOS preset palettes via `colord`.
+- [ ] **STUD-03**: Local vector icon library picker (1,500+ Lucide icons), custom SVG/PNG dropzone, glyph scaling/offset controls, and specular sheen / drop shadow adjustment.
+- [ ] **STUD-04**: Multi-resolution export pipeline generating `.icns` packages, multi-DPI PNG bundles, and native macOS clipboard pasteboard synchronization (`NSFilenamesPboardType`).
 
----
+### Icon Injection & Batch Workbench
+
+- [ ] **INJC-01**: 1-Click icon injection engine targeting individual applications with instant system icon cache refresh and 1-click original factory icon rollback.
+- [ ] **INJC-02**: Sandboxed Finder drag-and-drop ingestion with global navigation prevention, supporting direct drop of `.icns`, `.png`, `.jpg`, `.svg`, and `.app` bundles via `webUtils.getPathForFile`.
+- [ ] **INJC-03**: Batch Workbench supporting multi-app selection, automatic community icon matching, bulk injection queue with progress telemetry, and single atomic Dock restart to prevent Window Server thrashing.
+
+### Cloud Gallery & AI Drawers
+
+- [ ] **CLOD-01**: Redesigned macOSIcons 10,000+ community gallery drawer with high-resolution thumbnail grid, instant fuzzy search, tag filtering, and 1-click direct injection.
+- [ ] **CLOD-02**: Google Antigravity (AGY) AI icon generator drawer featuring 6 macOS 3D style presets, prompt history, generation progress telemetry, and 1-click canvas import.
+- [ ] **CLOD-03**: Launchpad SQLite Doctor & Maintenance Hub for detecting orphan/ghost database records, rebuilding Launchpad database, and purging system icon caches.
+
+## Future Requirements (v5.0+)
+
+### Community & Sync
+
+- **COMM-01**: Cloud icon pack synchronization and user profile presets.
+- **COMM-02**: Community preset sharing and rating system.
 
 ## Out of Scope
 
-- **Non-macOS platforms**: Windows and Linux are excluded as Cocoa NSWorkspace and Launchpad SQLite are macOS-exclusive.
-- **Mandatory Cloud Accounts**: All app operations remain 100% local with optional cloud icon search APIs.
-- **Heavy Frontend Frameworks**: Preserving lightweight vanilla TypeScript + Tailwind v4 + Canvas Studio without React/Vue overhead.
-
----
+| Feature | Reason |
+|---------|--------|
+| Windows / Linux icon customization | Tool relies exclusively on macOS Cocoa (`NSWorkspace`), Mach-O helpers, and Launchpad SQLite architecture |
+| Mandatory cloud user accounts | All customization, canvas editing, and system repairs remain 100% local-first and offline-capable |
+| Direct `Info.plist` binary patching | Destroys Apple Gatekeeper signatures and triggers macOS Hardened Runtime execution blocks |
+| Heavy framework migration (React/Vue) | Pure Vanilla TS + Tailwind CSS v4 provides superior 60fps rendering, instant launch, and <80MB memory footprint |
 
 ## Traceability
 
-| Requirement ID | Phase | Plan | Status |
-|---|---|---|---|
-| `TOOL-01` | Phase 8 | `08-01-PLAN.md` | Completed |
-| `TOOL-02` | Phase 8 | `08-01-PLAN.md` | Completed |
-| `WIND-01` | Phase 8 | `08-02-PLAN.md` | Completed |
-| `WIND-02` | Phase 8 | `08-02-PLAN.md` | Completed |
-| `WIND-03` | Phase 8 | `08-02-PLAN.md` | Completed |
-| `WIND-04` | Phase 8 | `08-02-PLAN.md` | Completed |
-| `DAEM-01` | Phase 9 | `09-02-PLAN.md` | Completed |
-| `DAEM-02` | Phase 9 | `09-01-PLAN.md` | Completed |
-| `DAEM-03` | Phase 9 | `09-01-PLAN.md` | Completed |
-| `DAEM-04` | Phase 9 | `09-02-PLAN.md` | Completed |
-| `NIPC-01` | Phase 10 | `10-01-PLAN.md` | Completed |
-| `NIPC-02` | Phase 10 | `10-03-PLAN.md` | Completed |
-| `NIPC-03` | Phase 10 | `10-03-PLAN.md` | Completed |
-| `NIPC-04` | Phase 10 | `10-02-PLAN.md` | Completed |
-| `NIPC-05` | Phase 10 | `10-01-PLAN.md` | Completed |
-| `SIDE-01` | Phase 11 | `11-01-PLAN.md` | Completed |
-| `SIDE-02` | Phase 11 | `11-02-PLAN.md` | Completed |
-| `SIDE-03` | Phase 11 | `11-03-PLAN.md` | Completed |
-| `PACK-01` | Phase 12 | `12-01-PLAN.md` | Completed |
-| `PACK-02` | Phase 12 | `12-02-PLAN.md` | Completed |
-| `PACK-03` | Phase 12 | `12-02-PLAN.md` | Completed |
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| SHELL-01 | Phase 13 | Pending |
+| SHELL-02 | Phase 13 | Pending |
+| SHELL-03 | Phase 13 | Pending |
+| SHELL-04 | Phase 13 | Pending |
+| TOKN-01 | Phase 14 | Pending |
+| TOKN-02 | Phase 14 | Pending |
+| TOKN-03 | Phase 14 | Pending |
+| EXPL-01 | Phase 15 | Pending |
+| EXPL-02 | Phase 15 | Pending |
+| EXPL-03 | Phase 15 | Pending |
+| STUD-01 | Phase 16 | Pending |
+| STUD-02 | Phase 16 | Pending |
+| STUD-03 | Phase 16 | Pending |
+| STUD-04 | Phase 16 | Pending |
+| INJC-01 | Phase 17 | Pending |
+| INJC-02 | Phase 17 | Pending |
+| INJC-03 | Phase 17 | Pending |
+| CLOD-01 | Phase 18 | Pending |
+| CLOD-02 | Phase 18 | Pending |
+| CLOD-03 | Phase 18 | Pending |
+
+**Coverage:**
+- v4.0 requirements: 20 total
+- Mapped to phases: 20
+- Unmapped: 0 ✓
+
+---
+*Requirements defined: 2026-08-20*
+*Last updated: 2026-08-20 after Milestone v4.0 research synthesis*
