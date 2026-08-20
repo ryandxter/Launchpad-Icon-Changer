@@ -1,35 +1,29 @@
 {
   "version": "1.0",
-  "timestamp": "2026-08-20T14:38:00.000Z",
-  "phase": "18",
-  "phase_name": "macosicons-cloud-gallery-agy-ai-synthesis-drawer-launchpad-doctor",
-  "phase_dir": ".planning/phases/18-macosicons-cloud-gallery-agy-ai-synthesis-drawer-launchpad-doctor",
-  "plan": 1,
-  "task": 6,
-  "total_tasks": 6,
-  "status": "milestone_completed",
-  "milestone": "v4.0",
-  "milestone_name": "Modern Desktop UI Overhaul & Liquid Studio Experience",
+  "timestamp": "2026-08-21T00:57:00.000Z",
+  "milestone": "v5.0",
+  "milestone_name": "Streamlined Icon Manager & Desktop Accessibility Overhaul",
+  "status": "shipped_and_paused",
   "completed_tasks": [
-    {"id": 1, "name": "Phase 13: macOS Sequoia Window Shell & Multi-View Navigation", "status": "done", "commit": "25e672e"},
-    {"id": 2, "name": "Phase 14: Liquid Dark Glass Design System & Doppelrand Geometry", "status": "done", "commit": "67254df"},
-    {"id": 3, "name": "Phase 15: App Explorer Grid & Instant Fuzzy Filtering", "status": "done", "commit": "b392ccb"},
-    {"id": 4, "name": "Phase 16: High-DPI Squircle Canvas Studio & Asset Export", "status": "done", "commit": "b392ccb"},
-    {"id": 5, "name": "Phase 17: 1-Click Injection Engine & Batch Workbench", "status": "done", "commit": "aeb84c6"},
-    {"id": 6, "name": "Phase 18: macOSIcons Cloud Gallery, AGY AI & Launchpad Doctor", "status": "done", "commit": "e198763"}
+    {"id": 1, "name": "Subsystem & Dependency Purge (Phase 19)", "status": "done", "commit": "96c0082"},
+    {"id": 2, "name": "Streamlined 3-View Navigation & Shell Routing (Phase 20)", "status": "done", "commit": "8380ef7"},
+    {"id": 3, "name": "Desktop Accessibility & Native Momentum Scroll Engine (Phase 21)", "status": "done", "commit": "63a42c1"},
+    {"id": 4, "name": "Contextual Hover Action Menus & Fixed Body Portals (Phase 22)", "status": "done", "commit": "d2ed339"},
+    {"id": 5, "name": "Core Icon Workflows & Community Integration Polish (Phase 23)", "status": "done", "commit": "1fd0d83"},
+    {"id": 6, "name": "Quality Assurance, UI Audit & 100% Test Suite Verification (Phase 24)", "status": "done", "commit": "dbe9a99"},
+    {"id": 7, "name": "Milestone v5.0 Completion, Archival, Tagging & GitHub Release", "status": "done", "commit": "4f2c2ae"}
   ],
   "remaining_tasks": [],
   "blockers": [],
   "async_jobs": [],
   "human_actions_pending": [],
   "decisions": [
-    {"decision": "Adopted pure Vanilla TS + Tailwind CSS v4 OOP BaseComponent lifecycle", "rationale": "Zero virtual DOM overhead, 60fps/120fps smooth performance, deterministic Nanostores cleanup", "phase": "13"},
-    {"decision": "Pure Monochrome Minimal palette (Apple Pro Display XDR style)", "rationale": "Deep obsidian backdrop (#09090b), zinc accents, Doppelrand double-bezel cards", "phase": "14"},
-    {"decision": "3-Pass 1024x1024 Retina Canvas Compositing", "rationale": "Pass 1 unclipped shadow -> Pass 2 clipped Gabriel Lamé superellipse (n=4.5) -> Pass 3 specular border", "phase": "16"},
-    {"decision": "Single atomic killall Dock for batch operations", "rationale": "Intermediate writes use refresh: false to eliminate macOS Window Server crash loops", "phase": "17"},
-    {"decision": "Mandatory LRU cache auto-purge on application exit", "rationale": "Prevents memory bloat and cleans temporary download blobs upon beforeunload", "phase": "18"}
+    {"decision": "Purged AGY AI Generator & Canvas Studio", "rationale": "Non-functional and out-of-scope; streamlined app purely for 1-click & batch macosicons.com management", "phase": "19"},
+    {"decision": "Decommissioned Lenis for Native CSS Momentum Scroll", "rationale": "Lenis hijacked window wheel events and broke child container scrolling; native CSS momentum scroll is lag-free 120 FPS", "phase": "21"},
+    {"decision": "Fixed Body Portal Architecture", "rationale": "Mounts overlays and tooltips directly to document.body (#portal-root) with auto-flipping, preventing overflow clipping", "phase": "22"},
+    {"decision": "Atomic Single Dock Restart", "rationale": "Single Dock refresh upon batch queue completion eliminates screen flickering", "phase": "23"}
   ],
   "uncommitted_files": [],
-  "next_action": "/gsd:complete-milestone v4.0 or start next milestone planning",
-  "context_notes": "Milestone v4.0 is 100% complete and verified. Full application packaged into dist/bundle/mac-arm64/Launchpad Icon Studio.app, Launchpad Icon Studio-v4.0.0-mac-arm64.zip, and Launchpad Icon Studio-3.0.0-arm64.dmg."
+  "next_action": "Run /gsd-new-milestone when ready to start the next feature cycle",
+  "context_notes": "Milestone v5.0 is 100% shipped, archived, tagged, and published to GitHub Releases (v5.0.0). Local dev cache and binary build files are clean."
 }
