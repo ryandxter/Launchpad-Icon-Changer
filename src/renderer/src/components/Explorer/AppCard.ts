@@ -4,12 +4,14 @@ import { InjectionService } from '@/services/injectionService';
 import { $selectedAppPaths, toggleAppSelection } from '@/stores/appStore';
 import { setActiveView } from '@/stores/uiStore';
 import { DropzoneController } from '@/utils/dragGuard';
+import { Icons, lucideSvg } from '@/utils/icons';
+import { attachTooltip } from '@/utils/tooltip';
 import type { MacApp, ExplorerLayoutMode } from '@/types/app';
 
 /**
  * AppCard Component
  * High-performance application card supporting Grid (80px squircle) and List (48px squircle) modes,
- * hover quick-actions (Studio, Cloud Search, Restore Factory, Finder reveal), status pills,
+ * hover quick-actions (Cloud Search, Restore Factory, Finder reveal), status pills,
  * native sandboxed Finder drag-and-drop ingestion, and reactive multi-selection states.
  */
 export class AppCard extends BaseComponent {
@@ -22,6 +24,7 @@ export class AppCard extends BaseComponent {
   private restoreBtn: HTMLElement | null = null;
   private dropzoneController = new DropzoneController();
   private cleanupDropzone?: () => void;
+  private tooltipCleanups: (() => void)[] = [];
 
   constructor(app: MacApp, mode: ExplorerLayoutMode = 'grid', onClick?: (e: MouseEvent) => void) {
     super();
@@ -44,7 +47,6 @@ export class AppCard extends BaseComponent {
     const card = document.createElement('div');
     this.cardElement = card;
     card.setAttribute('data-app-path', this.app.path);
-    card.style.contain = 'paint layout';
 
     if (this.mode === 'grid') {
       this.renderGridMode(card, isSelected);
@@ -97,44 +99,51 @@ export class AppCard extends BaseComponent {
     };
     iconContainer.appendChild(img);
 
-    // Hover Quick-Actions Overlay
+    // Hover Quick-Actions Overlay (3 compact buttons <= 80px width)
     const hoverOverlay = document.createElement('div');
     hoverOverlay.className =
-      'absolute inset-0 bg-black/70 backdrop-blur-md rounded-[22.5%] opacity-0 group-hover:opacity-100 transition-all duration-200 flex items-center justify-center gap-1.5 p-1.5 z-10 scale-95 group-hover:scale-100';
+      'absolute inset-0 bg-black/70 backdrop-blur-md rounded-[22.5%] opacity-0 group-hover:opacity-100 transition-all duration-200 flex flex-row flex-nowrap shrink-0 items-center justify-center gap-1 p-0.5 z-10 scale-95 group-hover:scale-100';
 
-    // 1. Edit in Studio
-    const btnStudio = this.createActionButton('palette', 'Edit in Studio', (e) => {
-      e.stopPropagation();
-      $selectedAppPaths.set(new Set([this.app.path]));
-      setActiveView('studio');
-    });
+    // 1. Cloud Search
+    const btnCloud = this.createActionButton(
+      lucideSvg(Icons.Download, { size: 13, strokeWidth: 2 }),
+      'Search macOSIcons',
+      (e) => {
+        e.stopPropagation();
+        $selectedAppPaths.set(new Set([this.app.path]));
+        setActiveView('gallery');
+      }
+    );
+    this.tooltipCleanups.push(attachTooltip(btnCloud, 'Search macOSIcons', { placement: 'top' }));
 
-    // 2. Cloud Search
-    const btnCloud = this.createActionButton('travel_explore', 'Search macOSIcons', (e) => {
-      e.stopPropagation();
-      $selectedAppPaths.set(new Set([this.app.path]));
-      setActiveView('gallery');
-    });
-
-    // 3. Restore Factory (hidden if native)
-    const btnRestore = this.createActionButton('undo', 'Restore Factory Icon', (e) => {
-      e.stopPropagation();
-      this.handleRestore();
-    });
+    // 2. Restore Factory (hidden if native)
+    const btnRestore = this.createActionButton(
+      lucideSvg(Icons.RotateCcw, { size: 13, strokeWidth: 2 }),
+      'Restore Factory Icon',
+      (e) => {
+        e.stopPropagation();
+        this.handleRestore();
+      }
+    );
     this.restoreBtn = btnRestore;
     if (!this.app.has_custom_icon) {
       btnRestore.classList.add('hidden');
     }
+    this.tooltipCleanups.push(attachTooltip(btnRestore, 'Restore Factory Icon', { placement: 'top' }));
 
-    // 4. Reveal in Finder
-    const btnFinder = this.createActionButton('folder_open', 'Reveal in Finder', (e) => {
-      e.stopPropagation();
-      if (window.electronAPI?.showItemInFolder) {
-        window.electronAPI.showItemInFolder(this.app.path);
+    // 3. Reveal in Finder
+    const btnFinder = this.createActionButton(
+      lucideSvg(Icons.Folder, { size: 13, strokeWidth: 2 }),
+      'Reveal in Finder',
+      (e) => {
+        e.stopPropagation();
+        if (window.electronAPI?.showItemInFolder) {
+          window.electronAPI.showItemInFolder(this.app.path);
+        }
       }
-    });
+    );
+    this.tooltipCleanups.push(attachTooltip(btnFinder, 'Reveal in Finder', { placement: 'top' }));
 
-    hoverOverlay.appendChild(btnStudio);
     hoverOverlay.appendChild(btnCloud);
     hoverOverlay.appendChild(btnRestore);
     hoverOverlay.appendChild(btnFinder);
@@ -224,37 +233,45 @@ export class AppCard extends BaseComponent {
 
     // Right Column: Action Strip
     const rightCol = document.createElement('div');
-    rightCol.className = 'flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity shrink-0';
+    rightCol.className = 'flex items-center gap-1 shrink-0 flex-nowrap opacity-80 group-hover:opacity-100 transition-opacity';
 
-    const btnStudio = this.createActionButton('palette', 'Edit in Studio', (e) => {
-      e.stopPropagation();
-      $selectedAppPaths.set(new Set([this.app.path]));
-      setActiveView('studio');
-    });
+    const btnCloud = this.createActionButton(
+      lucideSvg(Icons.Download, { size: 13, strokeWidth: 2 }),
+      'Search macOSIcons',
+      (e) => {
+        e.stopPropagation();
+        $selectedAppPaths.set(new Set([this.app.path]));
+        setActiveView('gallery');
+      }
+    );
+    this.tooltipCleanups.push(attachTooltip(btnCloud, 'Search macOSIcons', { placement: 'top' }));
 
-    const btnCloud = this.createActionButton('travel_explore', 'Search macOSIcons', (e) => {
-      e.stopPropagation();
-      $selectedAppPaths.set(new Set([this.app.path]));
-      setActiveView('gallery');
-    });
-
-    const btnRestore = this.createActionButton('undo', 'Restore Factory Icon', (e) => {
-      e.stopPropagation();
-      this.handleRestore();
-    });
+    const btnRestore = this.createActionButton(
+      lucideSvg(Icons.RotateCcw, { size: 13, strokeWidth: 2 }),
+      'Restore Factory Icon',
+      (e) => {
+        e.stopPropagation();
+        this.handleRestore();
+      }
+    );
     this.restoreBtn = btnRestore;
     if (!this.app.has_custom_icon) {
       btnRestore.classList.add('hidden');
     }
+    this.tooltipCleanups.push(attachTooltip(btnRestore, 'Restore Factory Icon', { placement: 'top' }));
 
-    const btnFinder = this.createActionButton('folder_open', 'Reveal in Finder', (e) => {
-      e.stopPropagation();
-      if (window.electronAPI?.showItemInFolder) {
-        window.electronAPI.showItemInFolder(this.app.path);
+    const btnFinder = this.createActionButton(
+      lucideSvg(Icons.Folder, { size: 13, strokeWidth: 2 }),
+      'Reveal in Finder',
+      (e) => {
+        e.stopPropagation();
+        if (window.electronAPI?.showItemInFolder) {
+          window.electronAPI.showItemInFolder(this.app.path);
+        }
       }
-    });
+    );
+    this.tooltipCleanups.push(attachTooltip(btnFinder, 'Reveal in Finder', { placement: 'top' }));
 
-    rightCol.appendChild(btnStudio);
     rightCol.appendChild(btnCloud);
     rightCol.appendChild(btnRestore);
     rightCol.appendChild(btnFinder);
@@ -306,16 +323,17 @@ export class AppCard extends BaseComponent {
   }
 
   private createActionButton(
-    icon: string,
+    iconSvg: string,
     title: string,
     onClick: (e: MouseEvent) => void
   ): HTMLElement {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.title = title;
+    btn.setAttribute('aria-label', title);
     btn.className =
-      'w-7 h-7 rounded-lg bg-white/15 hover:bg-white text-white hover:text-black flex items-center justify-center transition-all shadow-sm cursor-pointer';
-    btn.innerHTML = `<span class="material-symbols-outlined text-[15px]">${icon}</span>`;
+      'w-6 h-6 rounded-md bg-white/15 hover:bg-white text-white hover:text-black flex items-center justify-center transition-all shadow-sm cursor-pointer shrink-0';
+    btn.innerHTML = iconSvg;
     this.addEventListener(btn, 'click', onClick as EventListener);
     return btn;
   }
@@ -476,6 +494,10 @@ export class AppCard extends BaseComponent {
       this.cleanupDropzone();
       this.cleanupDropzone = undefined;
     }
+    for (const cleanup of this.tooltipCleanups) {
+      cleanup();
+    }
+    this.tooltipCleanups = [];
     this.cardElement = null;
     this.checkboxElement = null;
     this.restoreBtn = null;

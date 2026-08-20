@@ -37,7 +37,6 @@ export class AppGrid extends BaseComponent {
     const gridContainer = document.createElement('div');
     gridContainer.id = 'app-grid-container';
     gridContainer.className = 'w-full h-full overflow-y-auto p-4 md:p-6 no-scrollbar';
-    gridContainer.style.contain = 'paint layout';
 
     this.container = gridContainer;
 

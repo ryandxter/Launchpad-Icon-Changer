@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AppCard } from '@/components/Explorer/AppCard';
 import { BaseComponent } from '@/components/Common/BaseComponent';
+import { InjectionService } from '@/services/injectionService';
 import { $selectedAppPaths, deselectAll, setApps } from '@/stores/appStore';
 import { $activeView, setActiveView } from '@/stores/uiStore';
 import type { MacApp } from '@/types/app';
@@ -54,6 +55,14 @@ describe('AppCard Component', () => {
     card.destroy();
   });
 
+  it('should not apply CSS contain: paint layout on card element', () => {
+    const card = new AppCard(mockAppCustomRunning, 'grid');
+    const el = card.render();
+    expect(el.style.contain).not.toContain('paint');
+    expect(el.style.contain).not.toContain('layout');
+    card.destroy();
+  });
+
   it('should render 80px squircle container and status badges in Grid mode', () => {
     const card = new AppCard(mockAppCustomRunning, 'grid');
     const el = card.render();
@@ -78,6 +87,52 @@ describe('AppCard Component', () => {
     const textContent = el.textContent || '';
     expect(textContent).toContain('Custom');
     expect(textContent).toContain('Running');
+
+    card.destroy();
+  });
+
+  it('should render streamlined 3-button quick action overlay (<=80px) in Grid mode', () => {
+    const card = new AppCard(mockAppCustomRunning, 'grid');
+    const el = card.render();
+    document.body.appendChild(el);
+
+    const squircle = el.querySelector('.w-20.h-20');
+    expect(squircle).not.toBeNull();
+
+    const hoverOverlay = squircle?.querySelector('.absolute.inset-0');
+    expect(hoverOverlay).not.toBeNull();
+    expect(hoverOverlay?.classList.contains('flex-nowrap')).toBe(true);
+    expect(hoverOverlay?.classList.contains('shrink-0')).toBe(true);
+
+    const buttons = hoverOverlay?.querySelectorAll('button') || [];
+    expect(buttons.length).toBe(3);
+
+    // All buttons should have w-6 h-6 (24px)
+    buttons.forEach((btn) => {
+      expect(btn.classList.contains('w-6')).toBe(true);
+      expect(btn.classList.contains('h-6')).toBe(true);
+    });
+
+    const searchBtn = hoverOverlay?.querySelector('button[title="Search macOSIcons"]');
+    const restoreBtn = hoverOverlay?.querySelector('button[title="Restore Factory Icon"]');
+    const finderBtn = hoverOverlay?.querySelector('button[title="Reveal in Finder"]');
+
+    expect(searchBtn).not.toBeNull();
+    expect(restoreBtn).not.toBeNull();
+    expect(finderBtn).not.toBeNull();
+    expect(restoreBtn?.classList.contains('hidden')).toBe(false);
+
+    card.destroy();
+  });
+
+  it('should hide Restore Factory Icon button when app has native icon', () => {
+    const card = new AppCard(mockAppNativeSystem, 'grid');
+    const el = card.render();
+    document.body.appendChild(el);
+
+    const restoreBtn = el.querySelector('button[title="Restore Factory Icon"]');
+    expect(restoreBtn).not.toBeNull();
+    expect(restoreBtn?.classList.contains('hidden')).toBe(true);
 
     card.destroy();
   });
@@ -112,7 +167,7 @@ describe('AppCard Component', () => {
     card.destroy();
   });
 
-  it('should trigger Finder reveal when clicking folder_open quick action', () => {
+  it('should trigger Finder reveal when clicking Reveal in Finder quick action', () => {
     const card = new AppCard(mockAppCustomRunning, 'grid');
     const el = card.render();
     document.body.appendChild(el);
@@ -122,21 +177,6 @@ describe('AppCard Component', () => {
 
     finderBtn.click();
     expect(window.electronAPI?.showItemInFolder).toHaveBeenCalledWith(mockAppCustomRunning.path);
-
-    card.destroy();
-  });
-
-  it('should switch to Canvas Studio view when clicking Edit in Studio quick action', () => {
-    const card = new AppCard(mockAppCustomRunning, 'grid');
-    const el = card.render();
-    document.body.appendChild(el);
-
-    const studioBtn = el.querySelector('button[title="Edit in Studio"]') as HTMLButtonElement;
-    expect(studioBtn).not.toBeNull();
-
-    studioBtn.click();
-    expect($activeView.get()).toBe('studio');
-    expect($selectedAppPaths.get().has(mockAppCustomRunning.path)).toBe(true);
 
     card.destroy();
   });
@@ -154,6 +194,23 @@ describe('AppCard Component', () => {
     expect($selectedAppPaths.get().has(mockAppCustomRunning.path)).toBe(true);
 
     card.destroy();
+  });
+
+  it('should trigger restoreIcon when clicking Restore Factory Icon quick action', async () => {
+    const restoreSpy = vi.spyOn(InjectionService, 'restoreIcon').mockResolvedValue({ success: true });
+
+    const card = new AppCard(mockAppCustomRunning, 'grid');
+    const el = card.render();
+    document.body.appendChild(el);
+
+    const restoreBtn = el.querySelector('button[title="Restore Factory Icon"]') as HTMLButtonElement;
+    expect(restoreBtn).not.toBeNull();
+
+    restoreBtn.click();
+    expect(restoreSpy).toHaveBeenCalledWith(mockAppCustomRunning.path, mockAppCustomRunning.name, true);
+
+    card.destroy();
+    restoreSpy.mockRestore();
   });
 
   it('should reactively update visual selection state when $selectedAppPaths changes', () => {
@@ -203,7 +260,7 @@ describe('AppCard Component', () => {
     card.destroy();
   });
 
-  it('should clean up subscriptions and remove DOM node on destroy()', () => {
+  it('should clean up subscriptions, tooltips, and remove DOM node on destroy()', () => {
     const card = new AppCard(mockAppCustomRunning, 'grid');
     const el = card.render();
     document.body.appendChild(el);

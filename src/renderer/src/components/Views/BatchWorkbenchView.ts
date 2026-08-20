@@ -12,6 +12,8 @@ import { searchMacosiconsApi, type MacosiconHit } from '@/api/macosiconsApi';
 import { getAppIconUrl } from '@/api/appsApi';
 import { showToast } from '@/stores/toastStore';
 import { DropzoneController } from '@/utils/dragGuard';
+import { mountToPortal } from '@/utils/portal';
+import { attachTooltip } from '@/utils/tooltip';
 import type { MacApp, BatchCandidateRow } from '@/types/app';
 
 /**
@@ -25,7 +27,9 @@ export class BatchWorkbenchView extends BaseComponent {
   private dropzoneController = new DropzoneController();
   private cleanupDropzone?: () => void;
   private swapModalEl: HTMLElement | null = null;
+  private unmountSwapModal?: () => void;
   private activeSwapAppPath: string | null = null;
+  private tooltipCleanups: (() => void)[] = [];
 
   constructor() {
     super();
@@ -74,6 +78,7 @@ export class BatchWorkbenchView extends BaseComponent {
       'px-3 py-1.5 rounded-lg border border-glass-border bg-surface-container-lowest text-xs text-on-surface-variant hover:text-primary transition-colors cursor-pointer';
     clearBtn.textContent = 'Deselect All';
     this.addEventListener(clearBtn, 'click', () => deselectAll());
+    this.tooltipCleanups.push(attachTooltip(clearBtn, 'Deselect All', { placement: 'bottom' }));
 
     // Auto-Match Community Button
     const autoFetchBtn = document.createElement('button');
@@ -85,6 +90,9 @@ export class BatchWorkbenchView extends BaseComponent {
       <span>Auto-Match Community</span>
     `;
     this.addEventListener(autoFetchBtn, 'click', () => this.handleAutoMatch());
+    this.tooltipCleanups.push(
+      attachTooltip(autoFetchBtn, 'Auto-match icons from macosicons.com', { placement: 'bottom' })
+    );
 
     // Inject All Matched Button
     const injectAllBtn = document.createElement('button');
@@ -96,6 +104,9 @@ export class BatchWorkbenchView extends BaseComponent {
       <span>Inject All Matched</span>
     `;
     this.addEventListener(injectAllBtn, 'click', () => this.handleExecuteBatch());
+    this.tooltipCleanups.push(
+      attachTooltip(injectAllBtn, 'Inject replacement icons for matched apps', { placement: 'bottom' })
+    );
 
     actionsArea.appendChild(clearBtn);
     actionsArea.appendChild(autoFetchBtn);
@@ -262,7 +273,9 @@ export class BatchWorkbenchView extends BaseComponent {
     const tableWrapper = document.createElement('div');
     tableWrapper.id = 'batch-table-container';
     tableWrapper.className =
-      'w-full flex-1 overflow-y-auto overflow-x-hidden min-h-0 flex flex-col gap-2 no-scrollbar pr-1';
+      'w-full flex-1 overflow-y-auto overflow-x-hidden min-h-0 flex flex-col gap-2 custom-scrollbar overscroll-contain pr-1 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary/30';
+    tableWrapper.setAttribute('tabindex', '0');
+    tableWrapper.setAttribute('aria-label', 'Batch Applications Queue');
 
     // Header Row
     const tableHeader = document.createElement('div');
@@ -400,6 +413,7 @@ export class BatchWorkbenchView extends BaseComponent {
       e.stopPropagation();
       this.openSwapPopover(appPath, row);
     });
+    this.tooltipCleanups.push(attachTooltip(swapBtn, 'Change candidate icon', { placement: 'top' }));
 
     // Skip / Include Toggle Button
     const skipBtn = document.createElement('button');
@@ -424,6 +438,11 @@ export class BatchWorkbenchView extends BaseComponent {
         this.renderTableContent(contentArea, actionsArea, titleArea);
       }
     });
+    this.tooltipCleanups.push(
+      attachTooltip(skipBtn, () => (row.isSkipped ? 'Include in batch' : 'Skip from batch'), {
+        placement: 'top',
+      })
+    );
 
     // Remove from selection
     const removeBtn = document.createElement('button');
@@ -436,6 +455,7 @@ export class BatchWorkbenchView extends BaseComponent {
       e.stopPropagation();
       toggleAppSelection(appPath);
     });
+    this.tooltipCleanups.push(attachTooltip(removeBtn, 'Remove from Workbench', { placement: 'top' }));
 
     actionsCol.appendChild(swapBtn);
     actionsCol.appendChild(skipBtn);
@@ -553,14 +573,19 @@ export class BatchWorkbenchView extends BaseComponent {
 
   private async openSwapPopover(appPath: string, row: BatchCandidateRow): Promise<void> {
     this.activeSwapAppPath = appPath;
+    if (this.unmountSwapModal) {
+      this.unmountSwapModal();
+      this.unmountSwapModal = undefined;
+    }
     if (this.swapModalEl) {
       this.swapModalEl.remove();
+      this.swapModalEl = null;
     }
 
     const modal = document.createElement('div');
     this.swapModalEl = modal;
     modal.className =
-      'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in';
+      'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in pointer-events-auto';
     modal.innerHTML = `
       <div class="bg-surface-container-lowest border border-glass-border rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-4">
         <div class="flex items-center justify-between border-b border-glass-border pb-3">
@@ -572,18 +597,37 @@ export class BatchWorkbenchView extends BaseComponent {
             <span class="material-symbols-outlined text-[18px]">close</span>
           </button>
         </div>
-        <div class="swap-hits-list flex flex-col gap-2 max-h-72 overflow-y-auto pr-1 no-scrollbar">
+        <div class="swap-hits-list flex flex-col gap-2 max-h-72 overflow-y-auto pr-1 custom-scrollbar overscroll-contain">
           <div class="text-center py-6 text-xs text-on-surface-variant animate-pulse">Loading alternative community icons...</div>
         </div>
       </div>
     `;
 
-    modal.querySelector('.close-swap-modal')?.addEventListener('click', () => modal.remove());
+    const closeModal = () => {
+      window.removeEventListener('keydown', onEscape);
+      if (this.unmountSwapModal) {
+        this.unmountSwapModal();
+        this.unmountSwapModal = undefined;
+      }
+      if (this.swapModalEl) {
+        this.swapModalEl.remove();
+        this.swapModalEl = null;
+      }
+    };
+
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeModal();
+      }
+    };
+
+    window.addEventListener('keydown', onEscape);
+    modal.querySelector('.close-swap-modal')?.addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.remove();
+      if (e.target === modal) closeModal();
     });
 
-    document.body.appendChild(modal);
+    this.unmountSwapModal = mountToPortal(modal, { zIndex: 9999 });
 
     try {
       const hits = await searchMacosiconsApi(row.app.name);
@@ -617,7 +661,7 @@ export class BatchWorkbenchView extends BaseComponent {
           row.matchedHit = hit;
           row.customIconDataUrl = undefined;
           row.matchStatus = 'matched';
-          modal.remove();
+          closeModal();
 
           const contentArea = this.container?.querySelector('#batch-view-content') as HTMLElement;
           const actionsArea = this.container?.querySelector('#batch-actions-strip') as HTMLElement;
@@ -650,10 +694,18 @@ export class BatchWorkbenchView extends BaseComponent {
       this.cleanupDropzone();
       this.cleanupDropzone = undefined;
     }
+    if (this.unmountSwapModal) {
+      this.unmountSwapModal();
+      this.unmountSwapModal = undefined;
+    }
     if (this.swapModalEl) {
       this.swapModalEl.remove();
       this.swapModalEl = null;
     }
+    for (const cleanup of this.tooltipCleanups) {
+      cleanup();
+    }
+    this.tooltipCleanups = [];
     this.candidateRows.clear();
     super.destroy();
   }

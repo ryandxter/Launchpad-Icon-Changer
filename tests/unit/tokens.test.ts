@@ -41,7 +41,7 @@ describe('Design Tokens & Doppelrand Geometry CSS', () => {
     expect(tokensCss).toContain('.doppel-card-interactive {');
     expect(tokensCss).toContain('.doppel-pill {');
     expect(tokensCss).toContain('.doppel-input {');
-    expect(tokensCss).toContain('contain: paint layout;');
+    expect(tokensCss).toContain('contain: paint;');
     expect(tokensCss).toContain('box-shadow: var(--shadow-inset-sheen), var(--shadow-glass);');
   });
 
