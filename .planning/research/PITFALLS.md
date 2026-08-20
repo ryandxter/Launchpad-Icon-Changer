@@ -1,332 +1,387 @@
-# Pitfalls Research: Milestone v4.0 Modern Desktop UI Overhaul & Liquid Studio Experience
+# Pitfalls Research: Milestone v5.0 Streamlined Icon Manager & Desktop Accessibility Overhaul
 
-**Domain:** macOS Electron Desktop UI / Liquid Glassmorphism / Canvas Studio / Native Icon Injection
-**Researched:** 2026-08-20
-**Confidence:** HIGH
+**Domain:** macOS Electron Desktop Application / Cocoa NSWorkspace & Swift Sidecar / Subsystem Deprecation / Desktop Accessibility & CSS Scrolling Engine  
+**Researched:** 2026-08-20  
+**Confidence:** HIGH  
 
 ---
 
 ## Critical Pitfalls
 
-### Pitfall 1: Multi-Layer CSS `backdrop-filter` Compounding & Transparent Window GPU Thrashing
+### Pitfall 1: Dangling Backend Import Dependencies & PyInstaller Packaging Ruptures during AGY Subsystem Deletion
 
 **What goes wrong:**
-Electron with `transparent: true` and `vibrancy: 'under-window'` combined with nested HTML elements utilizing CSS `backdrop-filter: blur(40px)` or `backdrop-filter: blur(50px)` causes severe framerate drops (plummeting to 15–20 fps during window resizing or list scrolling), excessive GPU memory consumption (600MB–1.5GB VRAM), and visual flickering/shearing on macOS Sequoia Retina displays.
+Deleting `core/agy_engine.py` without updating dependent files causes fatal runtime crashes on backend server boot (`ModuleNotFoundError: No module named 'core.agy_engine'`), breaks PyInstaller executable builds (`launchpad_ico.spec` hiddenimports resolution failure), and produces cascading test failures across `tests/test_lucide_icons.py`, `tests/test_studio_server.py`, and `tests/test_packaging.py`.
 
 **Why it happens:**
-Chromium's Skia rendering engine performs multi-pass Gaussian blur rasterization across every distinct stacking context. When transparent vibrancy is enabled on macOS, every paint invalidation recalculates both the macOS Window Server compositor layers and web render layers. Nesting multiple frosted glass cards inside a scrollable glass container forces the compositor to re-sample and re-blur the background for dozens of moving elements per frame.
+`AGYIconEngine` is referenced across multiple backend layers:
+1. `mac_icon_studio.py`: line 57 (`from core.agy_engine import AGYIconEngine`), line 334 (`["/api/generate-ai", "/api/agy/generate"]`), and lines 629–650 (`handle_ai_generate`).
+2. `launchpad_ico.spec`: line 57 (`'core.agy_engine'` in `hiddenimports`).
+3. `tests/test_lucide_icons.py`: line 17 (`from core.agy_engine import AGYIconEngine`) and prompt injection tests (`test_agy_engine_lucide_prompt_injection`, `test_agy_engine_generate_icon_spec_lucide`).
+4. `tests/test_studio_server.py`: lines 217 & 274 (monkeypatching `core.agy_engine.AGYIconEngine.generate_icon_asset`).
+5. `tests/test_agy_engine.py`: 40 dedicated unit tests.
 
 **How to avoid:**
-- Limit `backdrop-filter: blur(...)` strictly to top-level fixed/sticky shell chrome (such as the collapsible sidebar and top navigation/toolbar).
-- Never apply `backdrop-filter` to repeating list or grid items (like `AppCard` or cloud gallery cards). Instead, style inner cards using semi-transparent solid background fills (e.g., `rgba(22, 36, 27, 0.75)` or `--bg-card`) with crisp double-bezel borders (`--border-hairline` and `inset 0 1px 1px 0 rgba(...)`).
-- Enforce CSS isolation and GPU containment: add `contain: paint` and `contain: layout` to scrollable containers and cards.
-- On low-power mode or high-frequency scrolling, reduce blur radius tokens from `50px` to `20px` or temporarily disable backdrop filters during active scroll events.
+Execute the backend deprecation in a strict atomic sequence:
+1. Remove AI generation routes (`/api/generate-ai`, `/api/agy/generate`) and `handle_ai_generate` handler from `mac_icon_studio.py`.
+2. Remove `from core.agy_engine import AGYIconEngine` from `mac_icon_studio.py` and update startup log message (line 911).
+3. Remove `'core.agy_engine'` from `hiddenimports` in `launchpad_ico.spec`.
+4. Delete `tests/test_agy_engine.py`.
+5. Refactor `tests/test_lucide_icons.py` and `tests/test_studio_server.py` to remove `AGYIconEngine` imports and tests.
+6. Safely remove `core/agy_engine.py`.
+7. Run `pytest` to verify 100% of remaining backend tests pass.
 
 **Warning signs:**
-- Activity Monitor shows `Google Chrome Helper (GPU)` consuming >80% GPU during app window resizing.
-- App list scroll feels jittery or drops below 60fps on 4K/5K external Retina displays.
-- Fan speed ramps up when idling on the 3-column studio layout.
+- `pytest` collection error: `ModuleNotFoundError: No module named 'core.agy_engine'`.
+- PyInstaller sidecar build script (`./scripts/build_app.sh`) fails during `Analysis` stage.
+- Python server exits with code 1 upon spawn by Electron sidecar supervisor.
 
 **Phase to address:**
-Phase DESK-01 (macOS Sequoia Shell & Sidebar Layout) & Phase DESK-02 (Liquid Glass Design Tokens & Doppelrand Geometry).
+Phase PURG-01 (Backend Engine & AI Route Deprecation).
 
 ---
 
-### Pitfall 2: Frameless Drag Region (`-webkit-app-region: drag`) Hijacking Interactive Controls in Sidebar & Titlebar
+### Pitfall 2: Dangling Store Subscriptions, Broken Router Links, and Dead UI Triggers after Canvas Studio & AI Purge
 
 **What goes wrong:**
-Buttons, search inputs, tabs, modal close controls, and sliders placed inside or adjacent to `-webkit-app-region: drag` headers become unclickable, swallow mouse hover/click events, block text selection, or trigger unexpected window dragging and window maximizing on double-click.
+Removing `components/Studio/*` and `components/AI/*` leaves dangling store references (`canvasStore`, `aiStore`), broken router links (`setActiveView('studio')`), unhandled modal triggers (`openModal('ai-drawer')`), and TypeScript compilation errors across 12+ remaining renderer components. Clicking "Edit in Studio" or "Customize in Studio" on an app card will either crash the renderer or navigate into an empty blank view.
 
 **Why it happens:**
-In Electron on macOS, `-webkit-app-region: drag` intercepts OS-level mouse events before Chromium dispatches DOM events. Any interactive child element located within a draggable area MUST explicitly have `-webkit-app-region: no-drag` applied. Furthermore, macOS Sequoia enforces strict window tiling and traffic light hit-testing zones (`trafficLightPosition: { x: 18, y: 18 }`), causing misaligned drag bounds to overlap traffic lights or make sidebar navigation links completely dead.
+The Studio and AI generator subsystems were deeply integrated into navigation, card hover actions, modals, inspectors, and shortcut handlers:
+- `MacShell.ts`: imports, renders, and manages `AgyGeneratorModal`.
+- `RightInspector.ts`: imports and renders `AgyGeneratorDrawer`.
+- `AppCard.ts`: hover overlay includes `btnStudio` ("Edit in Studio") triggering `setActiveView('studio')`.
+- `AppExplorerView.ts`: constructor takes `canvasGetter` callback and stores it on `this.canvasGetter`.
+- `BatchWorkbenchView.ts`: constructor takes `canvasGetter` and provides `handleApplyStudioArtwork()`.
+- `MacosiconsGallery.ts`: card action includes "Send to Studio Canvas" calling `updateCanvasState` and `setActiveView('studio')`.
+- `IconPreviewModal.ts`: footer includes `btn-send-to-studio-canvas` button.
+- `DockSimulator.ts`: subscribes to `$canvasState`, imports `drawSuperellipse`, and mirrors active studio artwork.
+- `AppMetaInspector.ts`: includes `btn-inspector-customize` ("Customize in Studio") button.
+- `NavSidebar.ts`: contains "STUDIO & CREATION" section with "Squircle Canvas" and "AGY AI Generator" items.
+- `MainViewportRouter.ts`: imports `CanvasStudioView`, registers `'studio'` in the views map, and wires up `studio.getCanvas()`.
+- `HeaderBar.ts`: breadcrumbs mapping includes `studio: 'Squircle Canvas Studio'`.
+- `AppContainer.ts`: ⌘2 shortcut is mapped to `setActiveView('studio')`.
+- `uiStore.ts`: `StudioView` union type contains `'studio'`, `ModalType` contains `'ai-drawer'` and `'lucide-picker'`.
 
 **How to avoid:**
-- Isolate draggable areas to dedicated, non-interactive drag strips or empty header padding rather than wrapping entire component trees in `app-drag-region`.
-- Add `.app-no-drag` (`-webkit-app-region: no-drag`) to all interactive elements: buttons, search inputs, category filter pills, sidebar nav items, sliders, and color pickers.
-- Maintain a strict 84px left padding clearance (`traffic-light-clearance`) on top-left bars to prevent DOM overlays from intercepting native close/minimize/maximize traffic light clicks.
-- Avoid applying `drag` to scrollable containers or flex children that dynamically expand.
+1. Update `uiStore.ts` to redefine `StudioView` as `'explorer' | 'gallery' | 'batch'` and remove `'ai-drawer'` and `'lucide-picker'` from `ModalType`.
+2. Cleanly delete all deprecated files:
+   - `src/renderer/src/components/Studio/` (`AngleDial.ts`, `CanvasToolbar.ts`, `GradientEditor.ts`, `LucidePickerModal.ts`, `SquircleCanvas.ts`, `StudioWorkspace.ts`)
+   - `src/renderer/src/components/AI/` (`AgyGeneratorDrawer.ts`)
+   - `src/renderer/src/components/Modals/AgyGeneratorModal.ts`
+   - `src/renderer/src/components/Views/CanvasStudioView.ts`
+   - `src/renderer/src/stores/canvasStore.ts`
+   - `src/renderer/src/stores/aiStore.ts`
+   - `src/renderer/src/api/aiApi.ts`
+   - `src/renderer/src/services/exportService.ts`
+   - `src/renderer/src/utils/snippetGenerators.ts`
+   - `src/renderer/src/types/canvas.ts`, `src/renderer/src/types/lucide.ts`
+   - `src/renderer/public/lucide-icons.json` (626 KB static asset)
+   - `generate_lucide_dataset.py`
+3. Refactor all consumer components:
+   - `MacShell.ts`: Remove `agyGeneratorModal` imports, instances, and getter.
+   - `RightInspector.ts`: Remove `agyDrawer` and `#agy-ai-generator-panel`.
+   - `AppCard.ts`: Replace "Edit in Studio" action with direct Cloud Search or Finder Reveal.
+   - `AppExplorerView.ts` & `BatchWorkbenchView.ts`: Remove `canvasGetter` constructor argument and "Apply Studio Artwork" button.
+   - `MacosiconsGallery.ts` & `IconPreviewModal.ts`: Remove "Send to Studio" button.
+   - `DockSimulator.ts`: Remove `$canvasState` dependency and mirror selected app icon instead.
+   - `AppMetaInspector.ts`: Remove "Customize in Studio" button.
+   - `NavSidebar.ts`: Streamline sidebar into 3 focused sections: Library (All/Custom/Running), Workbench (macOSIcons Cloud, Batch Workbench), System (Launchpad Doctor, API Playground).
+   - `MainViewportRouter.ts`: Mount only 3 views (`explorer`, `gallery`, `batch`).
+   - `AppContainer.ts`: Remap shortcuts (⌘1 Explorer, ⌘2 Cloud Gallery, ⌘3 Batch Workbench).
+4. Run `npm run test` and `npx tsc --noEmit` to verify zero dangling references.
 
 **Warning signs:**
-- Inability to focus or type in the app search input.
-- Double-clicking a tab or button maximizes/restores the window instead of executing the button action.
-- Cursor fails to change to pointer over buttons in the header area.
+- TypeScript build fails with `Cannot find module '@/stores/canvasStore'`.
+- Clicking card quick actions logs uncaught promise rejections.
+- Sidebar contains dead navigation items.
 
 **Phase to address:**
-Phase DESK-01 (macOS Sequoia Shell & Sidebar Layout).
+Phase PURG-02 (Canvas Customizer & AI Frontend Deprecation) & Phase STRM-01 (Streamlined Navigation & View Routing).
 
 ---
 
-### Pitfall 3: Canvas High-DPI / Retina Blur, Superellipse Path Inaccuracy, and Drop Shadow Clipping Artifacts
+### Pitfall 3: Lenis Momentum Scroll Interception Swallowing Mouse Wheel Events on Inner Overflow Containers
 
 **What goes wrong:**
-1. Icons rendered on the canvas appear blurry or pixelated when displayed on Retina screens or exported to `.png` / `.icns`.
-2. The squircle drop shadow is completely cropped off with a hard rectangular border, or bleeds dark rectangular fills under semi-transparent glass backgrounds.
-3. The continuous superellipse shape looks like a generic CSS rounded rectangle or displays sharp corner kinks due to incorrect mathematical exponents ($n=4.5$ vs Apple's standard continuous curvature) or insufficient trigonometric step resolution.
+Mouse wheel scrolling does not work or feels unresponsive/stuck inside `#app-explorer-viewport`, `MacosiconsGallery`, `BatchWorkbenchView`, `RightInspector`, and modal dialogs. Users cannot scroll through installed applications using a standard physical mouse wheel.
 
 **Why it happens:**
-- HTML5 Canvas `width` and `height` attributes govern internal backing store pixel dimensions, while CSS `width` and `height` govern display layout dimensions. Without setting backing store dimensions to high resolution (1024×1024 master backing store) and matching device pixel ratios, the canvas rasterizes at standard 1x and upscales.
-- When `ctx.clip()` is applied on a superellipse path, calling `ctx.shadowColor` and `ctx.shadowBlur` inside the clipped region clips out the shadow because the shadow falls *outside* the path boundaries. Conversely, drawing an unclipped shadow on the canvas background without masking leaves a solid dark footprint beneath translucent materials.
-- Apple’s continuous squircle requires a parametric Lamé curve formulation ($|x/a|^n + |y/b|^n = 1$) where $x(t) = a \cdot \text{sgn}(\cos t)|\cos t|^{2/n}$ and $y(t) = b \cdot \text{sgn}(\sin t)|\sin t|^{2/n}$, evaluated across at least 128–256 steps.
+1. `src/renderer/src/services/motionEngine.ts` initializes `new Lenis()` on `window`.
+2. In the desktop Electron shell, `html, body` has `overflow: hidden; height: 100vh;` and `#app` has `h-full overflow-hidden`.
+3. `window` has `scrollHeight == clientHeight` and never scrolls. Instead, all scrolling occurs inside inner flex children with `overflow-y: auto`.
+4. Lenis attaches global wheel event listeners on `window` and intercepts wheel events, attempting to scroll `window` instead of allowing Chromium to dispatch native wheel events to the hovered/focused inner overflow containers.
+5. In macOS Electron, Chromium already provides hardware-accelerated momentum scrolling with inertia physics on trackpads and mouse wheels. Running Lenis on top of a multi-pane desktop application creates a severe conflict that swallows wheel events.
 
 **How to avoid:**
-- Maintain a fixed 1024×1024 high-resolution internal backing store (`canvas.width = 1024; canvas.height = 1024;`) and scale via CSS (`w-64 h-64 md:w-80 md:h-80 object-contain`) for crisp Retina fidelity.
-- Execute rendering in a strict multi-pass sequence:
-  - **Pass 1 (Shadow):** On unclipped context, draw superellipse path with `shadowColor`, `shadowBlur`, `shadowOffsetY`, and soft fill.
-  - **Pass 2 (Content Clip):** `ctx.save()`, create `Path2D` superellipse, `ctx.clip()`, draw background fill (gradient/glass), draw specular top sheen highlight, draw vector SVG glyph (`Path2D(state.iconSvgPath)`), then `ctx.restore()`.
-  - **Pass 3 (Specular Bezel):** On unclipped context, stroke superellipse path with semi-transparent specular border gradient.
-- Cache `Path2D` instances using data hash checks to prevent re-computing trigonometric curves on every frame.
+- Decommission `MotionEngine` / Lenis scroll interception from `src/renderer/src/main.ts`.
+- Rely entirely on native macOS Chromium scrolling:
+  - Add standard CSS: `overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;`.
+  - Provide sleek, non-intrusive macOS overlay scrollbars (`scrollbar-gutter: stable;` or custom subtle glass thumbs) rather than `no-scrollbar` so users have visual scroll feedback.
+  - Implement smooth programmatic scrolling using native `element.scrollTo({ behavior: 'smooth' })`.
 
 **Warning signs:**
-- Exported PNG files from canvas look blurry at 512×512 or 1024×1024.
-- Hard black lines or rectangular shadow cuts at the canvas edges.
-- Canvas render latency >16ms during live gradient slider adjustments.
+- Spinning the mouse wheel over `AppGrid` does not move the scroll position.
+- Scrolling only works when dragging the invisible scrollbar or using arrow keys.
+- Trackpad scrolling works but physical USB/Bluetooth mouse wheel is dead.
 
 **Phase to address:**
-Phase DESK-04 (Enhanced Canvas & Customizer Studio).
+Phase A11Y-01 (Mouse Wheel Scroll Engine & Desktop Accessibility).
 
 ---
 
-### Pitfall 4: Electron Sandboxed Drag-and-Drop File Path Resolution & Default Page Navigation Swallowing
+### Pitfall 4: Frameless Window Drag Regions (`-webkit-app-region: drag`) Swallowing Mouse Clicks & Wheel Events
 
 **What goes wrong:**
-- Dragging an image (`.png`, `.icns`, or `.app`) onto the app window causes Electron to immediately navigate away from the application to display the raw file (e.g. `file:///Users/username/icon.png`), terminating the UI session and losing state.
-- In sandboxed Electron (`sandbox: true`, `contextIsolation: true`), accessing `e.dataTransfer.files[0].path` returns an empty string `""` or undefined, causing native Python injection and image loading to silently fail.
+HeaderBar buttons (sidebar toggle, search pill, theme toggle, dock refresh, inspector toggle), breadcrumbs, and search inputs become unclickable or trigger whole-window dragging. Mouse wheel events over the top 52px of the app are intercepted by the macOS Window Server, preventing scroll initiation near the top border.
 
 **Why it happens:**
-- The default web browser behavior for unhandled file drops on `window` or `document` is navigation to the dropped file URI.
-- Chromium sandbox security deprecates direct `File.path` access on renderer `File` objects. In Electron 39+, native absolute file paths MUST be obtained via Electron’s `webUtils.getPathForFile(file)` inside the preload script.
+In Chromium/Electron on macOS, `-webkit-app-region: drag` hands mouse event routing directly to the OS window manager. Any interactive child element placed inside a draggable container MUST have `-webkit-app-region: no-drag` (`.app-no-drag`). If an interactive control or its pseudo-elements/icons lack `app-no-drag`, or if `pointer-events: none` is used inside a drag region, clicks and wheel events are consumed by the OS window manager.
 
 **How to avoid:**
-- Register global event listeners on `window` to prevent default drag-and-drop navigation:
-  ```typescript
-  window.addEventListener('dragover', (e) => e.preventDefault(), false);
-  window.addEventListener('drop', (e) => e.preventDefault(), false);
-  ```
-- Expose `getPathForFile: (file: File) => webUtils.getPathForFile(file)` in preload via `contextBridge.exposeInMainWorld('electronAPI', ...)`.
-- In dropzone handlers, read `window.electronAPI.getPathForFile(file)` for native backend operations, and fallback to `FileReader.readAsDataURL(file)` for in-memory canvas preview rendering.
-- Implement robust drag enter/leave counters to prevent drag highlights from flickering when hovering over nested child DOM elements.
+- Restrict `-webkit-app-region: drag` strictly to non-interactive header whitespace.
+- Add `.app-no-drag` (`-webkit-app-region: no-drag`) to all buttons, input fields, breadcrumb spans, segmented controls, and badges inside `HeaderBar.ts`.
+- Ensure all interactive elements have explicit click hitboxes (`min-w-[32px] min-h-[32px]`) and `cursor-pointer`.
+- Maintain strict 84px left padding (`traffic-light-clearance`) to avoid overlapping native macOS traffic light window controls ({ x: 18, y: 18 }).
 
 **Warning signs:**
-- Dropping an icon replaces the entire UI with the image file.
-- Console error: `Cannot read properties of undefined (reading 'path')` or empty string sent to backend API.
-- Dropzone highlight ring remains stuck active after drag leaves the window.
+- Clicking the search input drags the window instead of placing the text cursor.
+- Double-clicking the theme button toggles window maximization instead of switching dark/light mode.
+- Mouse wheel does not register when hovering within the top 52px of the viewport.
 
 **Phase to address:**
-Phase DESK-05 (Streamlined 1-Click & Batch Icon Changer Flow).
+Phase A11Y-01 (Mouse Wheel Scroll Engine & Desktop Accessibility).
 
 ---
 
-### Pitfall 5: Vanilla TypeScript Event Listener Leaks & NanoStore Zombie Subscriptions on Dynamic Re-renders
+### Pitfall 5: Flexbox Parent Height Collapse & Missing `min-h-0` Breaking Nested Scroll Containers
 
 **What goes wrong:**
-Memory consumption continuously increases as the user searches apps, changes filter pills, switches tabs, or updates canvas settings (rising from 70MB to >700MB in 15 minutes). Multiple duplicate network requests or IPC calls fire for a single button click (e.g., clicking "Inject" once triggers 6 simultaneous injection API calls).
+Application lists or grids (`AppGrid`, `BatchWorkbenchView`, `MacosiconsGallery`) fail to scroll; instead, elements expand indefinitely beyond the bottom of the screen, pushing footers and batch bars off-screen, or generating ugly double scrollbars on the root body.
 
 **Why it happens:**
-In pure Vanilla TypeScript (without React or Svelte lifecycle management), component instances (`new AppCard()`, `new AppGrid()`) register DOM event listeners (`addEventListener`) and store subscriptions (`$store.subscribe()`). When parent containers clear the DOM with `container.innerHTML = ''` and instantiate new component instances, the previous event listeners and store subscription callbacks remain alive in memory, retaining detached DOM trees and accumulating duplicate trigger handlers.
+In CSS Flexbox, flex items default to `min-height: auto`. When a column flex container (`flex flex-col`) contains an `overflow-y: auto` child, but any intermediate flex ancestor lacks `min-h-0` (or fixed `height: 100%`), the flex container will NOT constrain its height to the parent viewport. Instead, it expands to fit the full `scrollHeight` of all cards, completely bypassing `overflow-y: auto`.
 
 **How to avoid:**
-- Enforce a formal component lifecycle contract on all UI components:
-  ```typescript
-  export interface UIComponent {
-    render(): HTMLElement;
-    destroy(): void;
-  }
-  ```
-- Track all store subscription teardown functions in an internal array: `private unsubs: Array<() => void> = []`.
-- Always invoke `.destroy()` on child instances before re-rendering or clearing container DOM elements.
-- Clean up global window events (`open-api-playground`, `open-maintenance-hub`, resize, keydown) in a centralized teardown registry (`window.__STUDIO_CLEANUP_FN__`).
+Enforce strict `min-h-0` and `min-w-0` on every flex container in the DOM hierarchy:
+1. `MacShell` root: `w-screen h-screen flex flex-col overflow-hidden`
+2. Middle row (`#mac-shell-viewport`): `w-full h-[calc(100vh-52px)] flex flex-row min-h-0 overflow-hidden`
+3. `MainViewportRouter`: `flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden`
+4. `AppExplorerView` / `BatchWorkbenchView` / `MacosiconsGallery`: `w-full h-full flex flex-col min-h-0 min-w-0 overflow-hidden`
+5. Scrollable Viewport: `flex-1 overflow-y-auto min-h-0 relative`
 
 **Warning signs:**
-- Multiple toast alerts appear simultaneously for a single action.
-- Chrome DevTools Memory Heap Snapshot shows hundreds of detached `HTMLDivElement` and `CanvasRenderingContext2D` instances.
-- UI sluggishness increases proportionally with the number of search queries executed.
+- Page content overflows below the bottom edge of the screen without a scrollbar appearing.
+- The `FloatingBatchBar` or bottom action buttons are pushed completely off-screen on screens with 50+ apps.
+- `document.body` shows a scrollbar despite `overflow: hidden`.
 
 **Phase to address:**
-Phase DESK-01 (macOS Sequoia Shell & Sidebar Layout) & Phase DESK-03 (Revamped App Explorer Grid).
+Phase A11Y-01 (Mouse Wheel Scroll Engine & Desktop Accessibility).
 
 ---
 
-### Pitfall 6: Sequential macOS Dock / Launchpad Cache Thrashing During Batch Icon Injection
+### Pitfall 6: CSS `contain: paint` and `overflow: hidden` Clipping Floating Hover Menus and Action Popovers
 
 **What goes wrong:**
-Executing batch icon injection across 10–50 applications causes the macOS Dock to restart repeatedly in a violent crash loop (`killall Dock`), freezes the macOS Window Server, corrupts the Launchpad SQLite database icon table, and leaves apps displaying blank white sheets or stale factory icons.
+Floating action menus, tooltips, popovers (such as Candidate Swap in Batch Workbench, App Pickers in Cloud Gallery, or quick action menus) are abruptly clipped or sliced in half at card boundaries.
 
 **Why it happens:**
-Each single-app icon injection via Cocoa `NSWorkspace.setIcon:forFile:` typically requests an icon services cache flush (`killall Dock && killall Finder`). In a loop of 50 apps, triggering 50 sequential Dock restarts locks the macOS Window Server, interrupts ongoing icon cache serialization, and triggers macOS permission throttling.
+1. `tokens.css:177, 188` defines `.doppel-card` and `.doppel-card-interactive` with `contain: paint layout;`.
+2. `AppCard.ts:47` explicitly executes `card.style.contain = 'paint layout';`.
+3. `AppExplorerView.ts:86` applies `style.contain = 'paint layout';` to `#app-viewport-content`.
+4. In CSS, `contain: paint` specifies that no child element can be rendered outside the bounding box of the element (acting like `overflow: hidden`).
+5. Any floating tooltip, dropdown menu, or badge positioned partially outside the card boundary gets clipped by the browser compositor.
 
 **How to avoid:**
-- Decouple asset injection from Dock cache flushing: in batch mode, inject all selected applications with `refresh: false` flag.
-- Execute exactly ONE atomic system cache flush (`refresh: true` or `killall Dock`) after the entire batch completes.
-- Add progressive throttling (e.g. 50ms delay between app injections) to allow filesystem metadata and extended attributes (`com.apple.ResourceFork`) to settle.
-- Provide a clear progress modal with cancel capability and atomic rollback logs.
+- Remove `contain: paint` from `.doppel-card`, `.doppel-card-interactive`, and `AppCard`. Use `contain: layout` if layout isolation is needed, but never `paint` on containers that host floating menus or elevated hover states.
+- For floating popovers and dropdowns (like candidate swap or app picker), render them as top-level modal overlays (`fixed inset-0 z-50`) appended to `document.body` rather than inline children inside overflow-clipped card containers.
+- Add `hover:z-20` on hovered cards so elevated card shadows and hover borders cleanly overlap adjacent sibling cards in the grid.
 
 **Warning signs:**
-- Dock blinks repeatedly 10–20 times during batch execution.
-- Launchpad icons become generic blank white sheets.
-- Background Python process receives `BrokenPipeError` or socket timeout from Cocoa bridge.
+- Tooltips or action dropdowns appear with the right or bottom side cut off.
+- Action menus look clipped when hovering cards on the bottom or right edges of the grid.
+- Hover shadows show rectangular hard clipping edges.
 
 **Phase to address:**
-Phase DESK-05 (Streamlined 1-Click & Batch Icon Changer Flow).
+Phase A11Y-02 (Contextual Floating Action Menus & Clipping Fixes).
 
 ---
 
-### Pitfall 7: Base64 Canvas Serialization Bottlenecks & IPC / REST Memory Spikes
+### Pitfall 7: Action Button Flex Shrinking & Button Squishing inside 80px Card Containers
 
 **What goes wrong:**
-Passing 1024×1024 high-DPI canvas graphics as Base64 data URLs (`data:image/png;base64,...`) across Electron IPC or the Python REST server causes 3MB–10MB JSON payloads per frame, resulting in noticeable UI thread freezing (100–300ms jank) during slider adjustments or batch processing.
+Hover quick-action buttons inside the 80×80 squircle icon container in `AppCard` are squished into narrow distorted ovals (<16px wide), making them illegible, unclickable, and prone to mis-clicks.
 
 **Why it happens:**
-`canvas.toDataURL('image/png')` is a synchronous operation executed on the main UI thread. For a 1024×1024 canvas, encoding raw RGBA pixels into PNG and serializing to a Base64 string creates heavy V8 garbage collection churn and blocks DOM interaction.
+In `AppCard.ts:101-141`, 4 action buttons (`w-7 h-7`, 28px width each) with `gap-1.5` are placed in a horizontal flex container inside an 80px squircle box ($4 \times 28\text{px} + 3 \times 6\text{px} = 130\text{px} > 80\text{px}$). Because flex items shrink by default without wrapping, the browser shrinks all buttons down to ~14px wide ovals.
 
 **How to avoid:**
-- For real-time canvas mirroring (e.g., in the Live Dock Simulator), never use `toDataURL()`. Draw directly from source state or mirror canvas context using `ctx.drawImage()` or shared parametric math.
-- For backend injection and export, generate Base64 only on final action trigger (debounced or on button click), not on continuous slider `input` events.
-- For large batch injections from canvas, generate the Base64 string once and distribute it to all selected apps rather than calling `toDataURL()` in a loop.
+- With Canvas Studio removed, reduce the card hover actions to 2 or 3 core operations:
+  1. Search macOSIcons (`travel_explore`)
+  2. Restore Factory Icon (`undo` - visible only if custom)
+  3. Reveal in Finder (`folder_open`)
+- Use a structured 2×2 grid layout (`grid grid-cols-2 gap-1.5 p-2`) or centered action row with `shrink-0` on each button.
+- Ensure all button hit targets meet WCAG 2.2 target size guidelines (minimum 28×28px).
+- In List Mode, ensure text metadata blocks have `min-w-0 flex-1 truncate` so long app names never push the right-side action strip off-screen.
 
 **Warning signs:**
-- Sluggish or lagging slider movement when adjusting gradient angles, sheen, or curvature.
-- Chrome DevTools Performance profile shows long tasks (>100ms) spent in `HTMLCanvasElement.toDataURL`.
-- Memory spikes during batch injection operations.
+- Hovering an app card displays compressed, pill-like button distortions.
+- Clicking "Search macOSIcons" accidentally triggers "Restore" due to overlapping hitboxes.
+- Long application names (e.g. "Visual Studio Code - Insiders.app") wrap awkwardly and displace list items.
 
 **Phase to address:**
-Phase DESK-04 (Enhanced Canvas & Customizer Studio) & Phase DESK-05 (Batch Icon Changer Flow).
+Phase A11Y-02 (Contextual Floating Action Menus & Clipping Fixes).
 
 ---
 
-### Pitfall 8: macOS Sequoia Window Vibrancy Incompatibility & White/Black Flash on Launch
+### Pitfall 8: Vitest & Pytest Regression Gaps during Subsystem Purge
 
 **What goes wrong:**
-- When the Electron app launches, the window flashes bright white or opaque black for 200–500ms before renderer stylesheets are loaded, destroying the dark glass aesthetic.
-- Window corner radii appear square or visually glitch against the native macOS Sequoia rounded desktop.
-- Text anti-aliasing against transparent glass backdrops appears blurry, washed out, or suffers from color fringing (Subpixel Font Rendering glitch).
+Tests pass locally in cached environments but fail during full clean test runs or CI. Removing studio and AI components without cleanly updating integration tests breaks 10+ test files in Vitest and Pytest.
 
 **Why it happens:**
-- Setting `backgroundColor: '#00000000'` with `vibrancy: 'under-window'` creates a transparent Cocoa window. If `show: true` is triggered before Vite finishes bundling/loading CSS tokens, the unstyled webview flash is exposed.
-- Transparent Chromium surfaces disable subpixel anti-aliasing by default, causing thin font weights on dark glass backgrounds.
+Over 20 test files in `tests/` and `tests/unit/` reference AI generation, studio canvas stores, or customizer tools:
+- Pytest: `test_agy_engine.py` (40 tests), `test_lucide_icons.py` (2 tests), `test_studio_server.py` (2 tests).
+- Vitest: `agyGeneratorModal.test.ts`, `aiStore.test.ts`, `angleDial.test.ts`, `canvasStore.test.ts`, `canvasToolbar.test.ts`, `gradientEditor.test.ts`, `lucidePickerModal.test.ts`, `squircleCanvas.test.ts`, `studioWorkspace.test.ts`, `exportService.test.ts`, `e2eIntegrationFlows.test.ts`, `rightInspector.test.ts`, `appCard.test.ts`, `mainViewportRouter.test.ts`, `navSidebar.test.ts`, `uiStore.test.ts`, `dockSimulator.test.ts`, `appExplorerView.test.ts`, `batchWorkbenchView.test.ts`, `macosiconsGallery.test.ts`, `iconPreviewModal.test.ts`.
 
 **How to avoid:**
-- Configure `BrowserWindow` with `show: false`, `backgroundColor: '#00000000'`, `vibrancy: 'under-window'`, and `visualEffectState: 'active'`. Show the window only on the `ready-to-show` event.
-- Inline critical dark theme tokens and baseline background styles (`background-color: transparent; color-scheme: dark;`) directly in `<head>` inside `index.html` to eliminate Flash of Unstyled Content (FOUC).
-- Enforce `-webkit-font-smoothing: antialiased` and `text-rendering: optimizeLegibility` globally across all typography tokens.
+1. Maintain a strict 2-stage verification protocol: run `npm run test` and `pytest` before and after every phase.
+2. Delete the 10 deprecated Vitest test files corresponding to deleted Studio/AI components.
+3. Update remaining test files (`e2eIntegrationFlows.test.ts`, `rightInspector.test.ts`, `appCard.test.ts`, `mainViewportRouter.test.ts`, `navSidebar.test.ts`, `uiStore.test.ts`, `dockSimulator.test.ts`, `appExplorerView.test.ts`, `batchWorkbenchView.test.ts`, `macosiconsGallery.test.ts`, `iconPreviewModal.test.ts`) to remove references to studio/AI.
+4. Delete `tests/test_agy_engine.py` and update `tests/test_lucide_icons.py` and `tests/test_studio_server.py`.
+5. Ensure 100% of remaining tests pass with 0 errors.
 
 **Warning signs:**
-- White or black rectangle visible for a split second when opening the app.
-- Text rendered on dark glass looks smudged or has jagged edges.
-- Window corners appear rectangular rather than smoothly rounded.
+- Vitest reports `Failed to resolve import "@/stores/canvasStore"`.
+- Pytest reports `ModuleNotFoundError: No module named 'core.agy_engine'`.
+- Test suite duration spikes due to unhandled promise rejections.
 
 **Phase to address:**
-Phase DESK-01 (macOS Sequoia Shell & Sidebar Layout) & Phase DESK-02 (Liquid Glass Design Tokens).
+Phase QUAL-01 (Comprehensive Code Review & 100% Test Verification).
 
 ---
 
 ## Technical Debt Patterns
 
+Shortcuts that seem reasonable during subsystem deletion but create long-term stability and maintenance problems.
+
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
 |---|---|---|---|
-| **Direct `innerHTML = ''` without `destroy()`** | Fast dynamic DOM replacement in Vanilla TS | Memory leaks, zombie event listeners, duplicate network/IPC calls | **Never** — always invoke `.destroy()` on child instances |
-| **`canvas.toDataURL()` on every slider tick** | Simple reactive data binding | UI thread freezing, GC churn, 100ms+ input latency | **Never** — use parametric canvas redraws; export on commit |
-| **Flushing Dock cache (`killall Dock`) per app in loop** | Reuses single-app injection endpoint | Dock crash loop, window server freeze, corrupted cache | **Never** — batch injections must flush once atomically |
-| **Hardcoding 1x canvas dimensions (512x512)** | Simpler canvas coordinate math | Blurry, low-res icons on Retina/4K displays and Big Sur+ icons | **Never** — use 1024x1024 master backing store |
-| **Polling backend health with unmanaged `setInterval`** | Quick status check implementation | Background timer leak, CPU drain when window is hidden/minimized | Acceptable only in initial prototype; must clean up on unmount |
-| **Using `e.dataTransfer.files[0].path` in renderer** | Standard web API usage | Fails in sandboxed Electron 39+ (returns empty string) | **Never** — must use `electronAPI.getPathForFile(file)` |
+| **Leaving stub/noop methods for Studio/AI** | Avoids modifying consumer components | Dead code accumulation, confusing IDE autocompletion, phantom API endpoints | NEVER — completely purge deprecated subsystems |
+| **Using `overflow: hidden` everywhere to fix scroll clipping** | Quickly hides scrollbar leaks | Breaks scrolling completely on nested containers, traps content off-screen | NEVER — use explicit flex bounding (`min-h-0`, `flex-1`, `overflow-y: auto`) |
+| **Leaving `contain: paint` on interactive cards** | Marginal paint isolation micro-optimization | Clips floating menus, tooltips, and elevated box shadows | Only on non-interactive static leaf elements |
+| **Skipping test cleanup by commenting out assertions** | Faster phase completion | Erroneous false positives, untested regressions, dead assertions | NEVER — delete obsolete test files and update assertions cleanly |
+| **Hiding scrollbars with `display: none` (`no-scrollbar`) without custom indicator** | Cleaner visual aesthetics | Users have zero visual feedback on scroll position or whether a view is scrollable | Only when custom scroll indicator or clear scrollable affordance is present |
 
 ---
 
 ## Integration Gotchas
 
+Common mistakes when managing Cocoa, Python sidecar, macOSIcons API, and Electron IPC.
+
 | Integration | Common Mistake | Correct Approach |
 |---|---|---|
-| **macosicons.com REST API** | Requesting raw search without debounce, causing HTTP 429 rate limits or unhandled CORS in dev mode | Debounce search inputs by 300ms, use Vite dev server proxy for CORS bypass, and prioritize multi-resolution `.icns` downloads with `.png` fallback |
-| **Cocoa NSWorkspace Bridge (`core/bridge.py`)** | Attempting icon injection on System Integrity Protection (SIP) protected apps (e.g. `/System/Applications/Finder.app`) | Check write permissions on target `.app` bundle first; display informative user toast for SIP-protected system bundles |
-| **Python Sidecar Process Supervisor** | Hardcoding fixed port 3000 causing `EADDRINUSE` conflicts if prior instance was force-closed | Dynamic port negotiation via `port-service.ts`, passing allocated port via CLI flags, and polling `/api/health` before UI handshake |
-| **Google Antigravity (AGY) AI Engine** | Passing unformatted non-square image generation prompts without squircle cropping | Wrap generated AI artwork in standard 1024x1024 continuous superellipse mask with subtle drop shadow before injecting |
-| **Electron Context Bridge IPC** | Passing non-serializable objects (DOM nodes, functions) over `ipcRenderer.invoke` | Pass only plain JSON-serializable primitives and buffers; use typed channel contracts in `shared/ipc-config.ts` |
+| **Python Sidecar Routes** | Deleting Python backend route `/api/generate-ai` but leaving frontend calls in `RightInspector` | Simultaneously remove frontend API clients (`aiApi.ts`) and backend handler methods (`mac_icon_studio.py`) |
+| **macOS Frameless Window** | Applying `-webkit-app-region: drag` to whole header bar without `.app-no-drag` on buttons | Explicitly apply `.app-no-drag` to every button, input, pill, and breadcrumb |
+| **macOS Traffic Lights** | Placing header buttons within the top-left 0–80px zone | Maintain strict 84px left padding (`traffic-light-clearance`) on macOS frameless header |
+| **macOSIcons CDN Download** | Fetching `.icns` or preview images without handling offline/abort errors | Wrap API calls in `try/catch` with 10s timeout, LRU disk/memory caching, and user-facing toast feedback |
+| **Dock Cache Refresh** | Triggering `killall Dock` on every single batch item injection | Use `refresh=false` during per-item batch loops and fire 1 atomic Dock restart at the end of the batch |
 
 ---
 
 ## Performance Traps
 
+Patterns that work on small app counts (<20 apps) but degrade as library scale grows (200–800+ apps).
+
 | Trap | Symptoms | Prevention | When It Breaks |
 |---|---|---|---|
-| **Unvirtualized App List with 500+ Apps** | High memory usage, slow search filtering, DOM reflow lag | Use CSS `contain: paint`, debounced fuzzy search (Bitap/Fuse), and lazy image loading with fallback cache | Breaks at >250 installed apps |
-| **Multiple Nested `backdrop-filter` Blurs** | Framerate drops below 20fps during window resize and scroll | Apply backdrop blur only to top shell/sidebar; use solid translucent card backgrounds with double-bezel borders | Breaks immediately on 4K/Retina displays |
-| **Unthrottled Live Canvas Repaints** | Canvas inspector slider lag and high CPU utilization | Render to 1024x1024 canvas using cached `Path2D` instances; throttle mirror updates with `requestAnimationFrame` | Breaks during rapid slider dragging |
-| **Full Gallery DOM Rendering (10,000+ Icons)** | Browser tab memory crash (>1GB), unresponsive scrolling | Implement pagination (24–48 items per page), IntersectionObserver lazy loading, and recycle card elements | Breaks at >100 loaded gallery items |
-| **Multi-Megabyte Base64 IPC Floods** | UI thread stuttering, high IPC serialization latency | Generate Base64 only on user export/inject; transfer binary Uint8Array buffers where possible | Breaks when batching >10 custom icons |
+| **Lenis Global Scroll Interception** | Physical mouse wheel events dropped, trackpad scrolling stutters | Remove Lenis; use native Chromium hardware-accelerated scrolling | Any scrollable list (>15 apps) |
+| **Excessive `backdrop-filter: blur()`** | GPU usage >80%, framerate drops to 15–20 fps during scroll | Restrict blur to top-level fixed chrome; use semi-transparent solid fills for cards | >30 visible cards on Retina 4K/5K displays |
+| **Unbounded DOM Card Mounting** | Memory leak and laggy scroll on systems with 600+ apps | Optimize card DOM structure, use lightweight squircle SVG masks, lazy load icons (`loading="lazy"`) | >300 installed applications |
+| **Synchronous Icon File Reading** | Main thread freeze during batch asset loading | Asynchronous chunking (chunk size 4) via `BatchService.autoMatchApps` | >20 selected apps in batch workbench |
 
 ---
 
 ## Security Mistakes
 
+Domain-specific security risks in macOS Cocoa injection and Electron architecture.
+
 | Mistake | Risk | Prevention |
 |---|---|---|
-| **Renderer Direct File System Access** | Arbitrary file read/write vulnerability if webview content is compromised | Enforce `contextIsolation: true`, `sandbox: true`, and strictly expose whitelisted IPC channels in Preload |
-| **Unsanitized App Path Injection in Backend** | Command injection vulnerability if app paths contain shell metacharacters (`;&\|`) | Use Python `subprocess.run(['command', arg], shell=False)` without shell interpolation, and validate paths with `os.path.exists()` |
-| **Unvalidated AI Synthesis Prompts** | Prompt injection or excessive backend API billing | Sanitize prompt inputs, clamp max prompt length to 500 characters, and validate response image formats |
-| **Overwriting Application Bundles Without Backup** | Irreversible loss of original application factory icons | Store non-destructive `.icns` backups in `~/.launchpad-icon-changer/backups/` before applying modifications |
+| **Unsanitized File Drops** | Path traversal or script execution via malformed dropped file paths | Validate file extensions (`.app`, `.icns`, `.png`, `.jpg`) and verify path existence via `os.path.exists` |
+| **Unauthenticated Sidecar Endpoints** | Local processes making unauthorized icon injection requests | Enforce bearer token negotiation generated dynamically during sidecar startup handshake |
+| **Arbitrary Command Injection in Python Bridge** | Shell escaping bugs when passing app paths to Cocoa helper | Use `subprocess.run(["swift", helper_path, ...])` with argument arrays; NEVER use `shell=True` |
 
 ---
 
 ## UX Pitfalls
 
+Common user experience mistakes in macOS icon management and desktop ergonomics.
+
 | Pitfall | User Impact | Better Approach |
 |---|---|---|
-| **No Factory Icon Backup / Rollback** | Users cannot restore original application icons if they dislike the custom icon | Automatically backup factory icons on first injection and provide a 1-click "Restore Default" action on every app card |
-| **Dock Flashing Jarringly During Batch Operations** | Users perceive app as crashing or unstable | Show a clear batch progress dialog, notify that Dock will restart once at completion, and provide smooth feedback toasts |
-| **Ambiguous Drag-and-Drop Zones** | Users drop an image but don't know whether it applies to the studio canvas, a single app, or all apps | Highlight the specific hovered card with an active double-bezel glow ring (`ring-2 ring-primary`) and display dropzone text hints |
-| **Silent Failures on Protected System Apps** | User clicks "Inject", nothing happens, leaving user confused | Catch permission errors in Cocoa bridge, show an informative toast explaining macOS SIP restrictions, and guide user |
-| **Disorienting Collapsible Sidebar State** | Navigating between views in compact mode loses context | Retain clear active tab indicators, tooltips on collapsed icon buttons, and smooth transition physics |
+| **Unresponsive Mouse Wheel** | User cannot scroll through apps using mouse wheel, feeling like app is frozen | Native Chromium scrolling with `overflow-y: auto` and proper flex constraints |
+| **Clipped Hover Action Menus** | Quick actions or popovers get cut off at card boundaries | Remove `contain: paint` and render popovers via fixed body portal overlays |
+| **Crushed Action Buttons** | 4 buttons crammed in 80px squircle shrink to unclickable slivers | Streamline to 2–3 actions with `shrink-0` or structured 2×2 grid with 28×28px minimum hit targets |
+| **Missing Batch Progress Indicator** | User has no idea if batch auto-match or injection is progressing or stuck | Real-time progress bar with current app name, matched count, and cancel button |
+| **Unexpected Window Dragging** | Clicking a button or search bar accidentally drags the window across the screen | Strict `-webkit-app-region: no-drag` on all interactive controls |
 
 ---
 
 ## "Looks Done But Isn't" Checklist
 
-- [ ] **Retina Backing Store:** Verify canvas is crisp at 200% scaling on Apple Silicon Retina displays without pixelation.
-- [ ] **Drag-and-Drop Global Guard:** Verify that dropping an image file anywhere outside dropzones does NOT navigate Electron away from the app.
-- [ ] **Memory Stability on App Search:** Verify memory remains steady under 120MB after typing 30 rapid search queries in AppGrid.
-- [ ] **Sidebar Drag Clearance:** Verify window can be dragged smoothly by empty sidebar header space while all buttons/search inputs remain 100% clickable.
-- [ ] **Single Atomic Dock Restart in Batch:** Verify that batch-injecting 5 apps only causes the macOS Dock to restart once at the end.
-- [ ] **Clean App Startup:** Verify zero white or black flash when the window first appears on macOS Sequoia dark mode.
-- [ ] **Process Teardown on Cmd+Q:** Verify that the background Python sidecar server process exits immediately when closing or quitting Electron.
-- [ ] **Continuous Superellipse Geometry:** Verify icon corners follow Apple's true continuous superellipse ($n=4.5$) rather than generic CSS rounded rectangles.
+Things that appear complete in quick smoke tests but contain critical hidden bugs.
+
+- [ ] **AGY AI Purge:** Verify `core/agy_engine.py` is deleted AND `launchpad_ico.spec` no longer lists `core.agy_engine` in `hiddenimports`.
+- [ ] **Pytest 100% Pass:** Verify `pytest` runs with 0 errors, 0 warnings, and 0 missing module references.
+- [ ] **TypeScript Build Clean:** Verify `npm run build` and `npx tsc --noEmit` succeed with 0 errors.
+- [ ] **Mouse Wheel Scrolling:** Test physical mouse wheel scrolling over App Explorer grid, macOSIcons cloud gallery, Batch Workbench table, and Right Inspector panel.
+- [ ] **Header Button Drag Immunity:** Click, double-click, and drag directly on the search input, theme toggle, and dock refresh buttons to verify they never trigger window drag.
+- [ ] **Card Hover Action Ergonomics:** Hover over cards in Grid mode and List mode to verify buttons are strictly 28×28px+, non-distorted, and fully clickable.
+- [ ] **Candidate Swap Popover:** In Batch Workbench, click "Swap Candidate Match" to verify popover opens above all layers without being clipped by table overflow.
+- [ ] **Traffic Light Clearance:** Verify top-left window traffic lights ({ x: 18, y: 18 }) have at least 84px clearance and are not overlapped by sidebar or header elements.
 
 ---
 
 ## Recovery Strategies
 
+When pitfalls occur despite prevention, how to recover swiftly.
+
 | Pitfall | Recovery Cost | Recovery Steps |
 |---|---|---|
-| **Backdrop Blur Lag on Low-Spec Mac** | LOW | Detect framerate drops via `requestAnimationFrame` delta; automatically toggle low-power mode class `.reduce-glass-blur` to disable backdrop filters. |
-| **Accidental Overwrite of System Icon** | MEDIUM | Trigger native restore endpoint `POST /api/restore` using cached factory icon asset from local backup repository. |
-| **Corrupted Launchpad SQLite Database** | MEDIUM | Use built-in Maintenance Hub (`POST /api/repair-launchpad`) to vacuum database, re-index records, and purge orphaned ghost tiles. |
-| **Sidecar Process Port Conflict on Startup** | LOW | Electron supervisor detects port collision, kills dead zombie process on port, or automatically renegotiates to next available ephemeral port. |
-| **Window Drag Region Blocking Controls** | LOW | Audit DOM hierarchy to ensure all interactive elements and parents possess `.app-no-drag` class with `user-select: none`. |
+| **Broken PyInstaller Build after Engine Deletion** | LOW | Edit `launchpad_ico.spec`, remove `'core.agy_engine'` from `hiddenimports`, and re-run `./scripts/build_app.sh`. |
+| **TypeScript Compilation Errors from Dangling Stores** | MEDIUM | Run `npx tsc --noEmit`, identify all files importing `canvasStore` / `aiStore`, and remove unused imports and handlers. |
+| **Mouse Wheel Scrolling Blocked in Viewports** | LOW | Remove `motionEngine.init()` from `main.ts`, check parent containers for `min-h-0`, and add `overflow-y: auto`. |
+| **Action Popover Clipped by Card Container** | LOW | Remove `contain: paint` from card CSS and mount popover to `document.body` with `fixed inset-0 z-50`. |
+| **Pytest Failing on Deleted Subsystems** | LOW | Delete `test_agy_engine.py`, update `test_lucide_icons.py` / `test_studio_server.py`, and run `pytest -v`. |
 
 ---
 
 ## Pitfall-to-Phase Mapping
 
+How roadmap phases prevent and verify against each pitfall.
+
 | Pitfall | Prevention Phase | Verification |
 |---|---|---|
-| **Backdrop Blur GPU Thrashing** | Phase DESK-01 / DESK-02 | Activity Monitor GPU usage <15% during continuous app list scrolling |
-| **Drag Region Hijacking Clicks** | Phase DESK-01 | All sidebar nav items, search inputs, and window controls respond instantly to clicks |
-| **Canvas Retina Blur & Shadow Clipping** | Phase DESK-04 | 1024x1024 exported PNGs have sharp vector lines and unclipped soft drop shadows |
-| **Drag-and-Drop File Navigation Swallowing** | Phase DESK-05 | Dropping images onto canvas and app cards updates icons without page reloads |
-| **Vanilla TS Memory Leaks** | Phase DESK-01 / DESK-03 | Heap snapshot shows zero detached DOM nodes after 50 app filter transitions |
-| **Batch Injection Dock Thrashing** | Phase DESK-05 | Batch-injecting 10 apps shows smooth progress bar and exactly 1 Dock restart |
-| **Base64 Serialization Bottlenecks** | Phase DESK-04 | Canvas inspector sliders maintain steady 60fps during live adjustments |
-| **macOS Sequoia Window Startup Flash** | Phase DESK-01 / DESK-02 | App opens with instantaneous transparent dark glass under-window vibrancy |
+| Dangling backend imports & PyInstaller build failure | Phase PURG-01 | `pytest` passes 100%; `launchpad_ico.spec` builds standalone binary with zero missing imports |
+| Dangling frontend store subscriptions & broken routes | Phase PURG-02 & STRM-01 | `npm run build` passes with zero errors; navigation operates smoothly across all 3 views |
+| Lenis momentum scroll blocking mouse wheel | Phase A11Y-01 | Physical mouse wheel and trackpad scroll smoothly across all containers and modals |
+| Header drag regions swallowing clicks | Phase A11Y-01 | Every button, input, and control in `HeaderBar` responds to click and focus without window drag |
+| Flexbox height collapse & missing `min-h-0` | Phase A11Y-01 | Scroll containers constrain height to viewport; no content leaks below window bounds |
+| `contain: paint` clipping floating menus | Phase A11Y-02 | Candidate swap popovers, tooltips, and action menus render above cards without clipping |
+| Button squishing inside 80px cards | Phase A11Y-02 | Card quick actions render at full 28×28px dimensions without oval distortion or overlap |
+| Vitest & Pytest regressions | Phase QUAL-01 | `npm run test` (Vitest) and `pytest` (Pytest) achieve 100% passing test suites |
 
 ---
 
 ## Sources
 
-- Apple Human Interface Guidelines (macOS Sequoia, AppKit `NSVisualEffectView`, App Icons continuous curvature)
-- Electron 39+ Documentation (Frameless Windows, Vibrancy, `webUtils.getPathForFile`, Context Isolation & Sandbox)
-- Chromium Graphics Architecture & Skia `backdrop-filter` GPU Compositing Specifications
-- macOS Launchpad Database Architecture & Cocoa `NSWorkspace.setIcon:forFile:` Reference
-- Tailwind CSS v4 Engine & Modern Vanilla TypeScript Component Architecture Guidelines
+- macOS Sequoia Human Interface Guidelines (Window Dragging & Traffic Light Placement)
+- Chromium & Electron Issue Tracker: `-webkit-app-region: drag` mouse event interception semantics
+- W3C CSS Containment Module Level 2 (`contain: paint` vs stacking context clipping)
+- WCAG 2.2 Target Size (Minimum) Level AA (24×24px minimum, 28×28px+ recommended)
+- Launchpad Icon Studio Milestone v4.0 code audit and test suite telemetry
 
 ---
-*Pitfalls research for: Launchpad Icon Studio & Changer Desktop UI Overhaul (Milestone v4.0)*
+*Pitfalls research for: Milestone v5.0 Streamlined Icon Manager & Desktop Accessibility Overhaul*  
 *Researched: 2026-08-20*

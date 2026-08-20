@@ -1,6 +1,6 @@
 # Architecture Research
 
-**Domain:** macOS Sequoia Desktop UI / Vanilla TypeScript + Tailwind CSS v4 + Nanostores Frontend Architecture  
+**Domain:** macOS Sequoia Desktop Application / Electron + Vanilla TypeScript + Nanostores + Python Cocoa Sidecar  
 **Researched:** 2026-08-20  
 **Confidence:** HIGH  
 
@@ -10,271 +10,399 @@
 
 ### System Overview
 
-Milestone v4.0 overhauls Launchpad Icon Studio from a static 3-column workbench into an adaptive, native macOS Sequoia 3-pane desktop studio. The architecture achieves zero-runtime framework bloat through pure **Vanilla TypeScript (OOP Component Model)**, **Nanostores** for micro-reactive state synchronization, and **Tailwind CSS v4** with Liquid Dark Glassmorphism design tokens.
+Milestone v5.0 refactors Launchpad Icon Studio from a multi-purpose creation canvas and AI synthesizer into a **streamlined, ultra-fast macOS application icon manager, batch injector, and Launchpad maintenance suite**.
+
+All generative AI subsystems (`core/agy_engine.py`, `/api/generate-ai`, AI drawer/modal components) and manual Canvas Studio tools (squircle editor, Lucide vector picker, gradient editor, canvas ICNS downsampler) are cleanly removed. The remaining system operates across three tightly integrated layers:
+1. **Electron Host & Native Shell Layer**: Handles frameless macOS Sequoia window geometry, native file dialogs, Finder drag-and-drop, and child process lifecycle management.
+2. **Presentation & State Layer (Vanilla TS + Tailwind v4 + Nanostores)**: High-performance, zero-framework UI with native macOS momentum scrolling, high-contrast monochrome design tokens, and atomic store reactivity.
+3. **Native macOS Cocoa Sidecar (`mac_icon_studio.py` + Swift Mach-O)**: Manages `NSWorkspace` icon injection, multi-resolution `.icns` priority downloads from macosicons.com, and SQLite Launchpad database repairs.
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                       macOS HOST & ELECTRON RUNTIME                                     │
-│  src/main/ (Node.js Process)  ◄─── IPC Bridge (contextBridge) ───►  src/preload/ (Isolated Bridge)      │
-└────────────────────────────────────────────────┬────────────────────────────────────────────────────────┘
-                                                 │
-                                                 ▼
-┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                  PRESENTATION LAYER: ELECTRON RENDERER                                  │
-│  src/renderer/                                                                                          │
-│  ┌───────────────────────────────────────────────────────────────────────────────────────────────────┐  │
-│  │                        macOS Sequoia Window Shell (`src/renderer/components/Shell/`)              │  │
-│  │  - Frameless HiddenInset Titlebar (84px Traffic Light Clearance + Window Drag Region)             │  │
-│  │  - Universal App Header (View Title, Global Search Trigger, Backend Health, Theme & Dock Sync)    │  │
-│  └───────────────────────────────────────────────────────────────────────────────────────────────────┘  │
-│  ┌─────────────────────────┬───────────────────────────────────────────┬─────────────────────────────┐  │
-│  │   Collapsible Sidebar   │        Primary Main Viewport Router       │    Companion Inspector      │  │
-│  │  (`components/Sidebar`) │         (`components/Views/`)             │   (`components/Inspector`) │  │
-│  │  ┌───────────────────┐  │  ┌─────────────────────────────────────┐  │  ┌────────────────────────┐ │  │
-│  │  │ Library Navigator │  │  │ AppExplorerView (Grid/List + Multi) │  │  │ App Metadata Inspector │ │  │
-│  │  │ - All Apps (48)   │  │  ├─────────────────────────────────────┤  │  ├────────────────────────┤ │  │
-│  │  │ - Custom (12)     │  │  │ CanvasStudioView (1024px Squircle)  │  │  │ Live macOS Dock Sim    │ │  │
-│  │  │ - Running (6)     │  │  ├─────────────────────────────────────┤  │  │ (Active Mirror + Phys) │ │  │
-│  │  ├───────────────────┤  │  │ CloudGalleryView (macosicons 10k+)  │  │  ├────────────────────────┤ │  │
-│  │  │ Studio & Tools    │  │  ├─────────────────────────────────────┤  │  │ AGY AI Quick Drawer    │ │  │
-│  │  ├───────────────────┤  │  │ BatchWorkbenchView (Auto-Inject)    │  │  │ (Prompt + Style Chips) │ │  │
-│  │  │ System Utilities  │  │  └─────────────────────────────────────┘  │  └────────────────────────┘ │  │
-│  │  └───────────────────┘  │                                           │                             │  │
-│  │  [ Collapse Toggle ]   │                                           │  [ Inspector Toggle ]       │  │
-│  └─────────────────────────┴───────────────────────────────────────────┴─────────────────────────────┘  │
-│  ┌───────────────────────────────────────────────────────────────────────────────────────────────────┐  │
-│  │                 Fluid Island Modals & Toast Portals (`components/Feedback/`, `Modals/`)           │  │
-│  │  - Lucide Vector Icon Picker Modal  - Launchpad DB Doctor  - API Playground  - Toast System       │  │
-│  └───────────────────────────────────────────────────────────────────────────────────────────────────┘  │
-├─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│                                   REACTIVE STATE & STORE MESH (Nanostores)                              │
-│  src/renderer/stores/                                                                                   │
-│  ┌─────────────────────────┬──────────────────────────┬────────────────────────┬─────────────────────┐  │
-│  │       `uiStore.ts`      │       `appStore.ts`      │     `canvasStore.ts`   │    `aiStore.ts`     │  │
-│  │ - $activeView           │ - $apps ($filteredApps)  │ - $canvasState (Atoms) │ - $aiState          │  │
-│  │ - $isSidebarCollapsed   │ - $selectedAppPaths      │ - updateCanvasState()  │ - setAIPrompt()     │  │
-│  │ - $isInspectorCollapsed │ - $appFilter / $search   │ - resetCanvasState()   │ - generateAIIcon()  │  │
-│  │ - $activeModal          │ - $batchProgress         │ - presets & stops      │ - setAIResult()     │  │
-│  └─────────────────────────┴──────────────────────────┴────────────────────────┴─────────────────────┘  │
-├─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│                                  SERVICES, MATH ENGINES & ASSET PIPELINES                               │
-│  src/renderer/services/ & utils/                                                                        │
-│  ┌───────────────────────────┐  ┌────────────────────────────┐  ┌───────────────────────────────────┐   │
-│  │   Squircle Math Engine    │  │     Export & Clipboard     │  │    MotionEngine (Lenis + RAF)     │   │
-│  │ - Superellipse (n=4.5)    │  │ - Canvas to PNG (1024/512) │  │ - Physics Smooth Scroll           │   │
-│  │ - Path2D Bezier Generator │  │ - ICNS Multi-DPI Packager  │  │ - Magnetic Hover & Card Stagger   │   │
-│  │ - Specular Sheen Gradients│  │ - Native Clipboard Sync    │  │ - 60fps RequestAnimationFrame     │   │
-│  └───────────────────────────┘  └────────────────────────────┘  └───────────────────────────────────┘   │
-├─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│                                   TRANSPORT & DAEMON SIDECAR LAYER                                      │
-│  src/renderer/api/ ──► HTTP Loopback (127.0.0.1:<PORT>) ──► Python 3 Cocoa Sidecar Daemon (NSWorkspace)│
-└─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                       macOS HOST & ELECTRON RUNTIME                                    │
+│  src/main/ (Node.js Main Process)  ◄── IPC Bridge (contextBridge) ──►  src/preload/ (Preload API)      │
+│  - Sidecar Process Supervisor (Python daemon lifecycle)                                                │
+│  - Native Dialogs, Finder Item Reveal, Drag-and-Drop Ingestion                                         │
+└───────────────────────────────────────────────────┬────────────────────────────────────────────────────┘
+                                                    │
+                                                    ▼
+┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                   PRESENTATION LAYER (ELECTRON RENDERER)                               │
+│  src/renderer/                                                                                         │
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐  │
+│  │                        macOS Sequoia Window Shell (`components/Shell/`)                          │  │
+│  │  - Frameless HiddenInset Titlebar (84px Traffic Light Clearance + Window Drag Region)            │  │
+│  │  - Universal HeaderBar (View Breadcrumbs, Search Trigger, Refresh Dock, Inspector Toggle)        │  │
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────┘  │
+│  ┌─────────────────────────┬──────────────────────────────────────────┬─────────────────────────────┐  │
+│  │   Collapsible Sidebar   │       Streamlined Viewport Router        │     Companion Inspector     │  │
+│  │  (`components/Sidebar`) │         (`components/Views/`)            │   (`components/Inspector`) │  │
+│  │  ┌───────────────────┐  │  ┌────────────────────────────────────┐  │  ┌────────────────────────┐ │  │
+│  │  │ Library           │  │  │ 1. AppExplorerView                 │  │  │ AppMetaInspector       │ │  │
+│  │  │ - All Apps (⌘1)   │  │  │    (Grid/List, Filter, Search,     │  │  │ - App Identity & Path  │ │  │
+│  │  │ - Custom Icons    │  │  │     FloatingBatchBar)              │  │  │ - Custom / Native Pill │ │  │
+│  │  │ - Running Apps    │  │  ├────────────────────────────────────┤  │  │ - Quick macOSIcons Link│ │  │
+│  │  ├───────────────────┤  │  │ 2. BatchWorkbenchView (⌘2)         │  │  │ - Restore Factory Icon │ │  │
+│  │  │ Workbench         │  │  │    (Target vs Candidate Table,     │  │  ├────────────────────────┤ │  │
+│  │  │ - Batch Apply (⌘2)│  │  │     Community Auto-Match, Inject)  │  │  │ IconTierPreview        │ │  │
+│  │  │ - Cloud (⌘3)      │  │  ├────────────────────────────────────┤  │  │ - 512 / 128 / 64 / 32px│ │  │
+│  │  ├───────────────────┤  │  │ 3. CloudGalleryView (⌘3)           │  │  │   Multi-Resolution DPI │ │  │
+│  │  │ System Tools      │  │  │    (10,000+ macosicons.com Grid,   │  │  └────────────────────────┘ │  │
+│  │  │ - Doctor Modal    │  │  │     Fuzzy Search, 1-Click Inject)  │  │                             │  │
+│  │  └───────────────────┘  │  └────────────────────────────────────┘  │  [ Collapse Inspector ]     │  │
+│  │  [ Collapse Sidebar ]   │                                          │                             │  │
+│  └─────────────────────────┴──────────────────────────────────────────┴─────────────────────────────┘  │
+│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐  │
+│  │                         Modals & Portals (`components/Modals/`, `Feedback/`)                     │  │
+│  │  - Launchpad Doctor Modal (`DoctorModal`)   - Multi-Res Icon Preview Modal (`IconPreviewModal`)  │  │
+│  │  - API Playground Drawer (`ApiPlaygroundDrawer`) - Fluid Toast Notification System (`ToastSystem`)│  │
+│  └──────────────────────────────────────────────────────────────────────────────────────────────────┘  │
+├────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│                                    REACTIVE STATE & STORE LAYER (Nanostores)                           │
+│  src/renderer/src/stores/                                                                              │
+│  ┌─────────────────────────┬──────────────────────────┬────────────────────────┬─────────────────────┐ │
+│  │       `uiStore.ts`      │       `appStore.ts`      │      `themeStore.ts`   │    `toastStore.ts`  │ │
+│  │ - $activeView           │ - $apps ($filteredApps)  │ - $themeMode           │ - $toasts           │ │
+│  │   ('explorer'|'batch'|  │ - $selectedAppPaths      │ - $resolvedTheme       │ - showToast()       │ │
+│  │    'gallery')           │ - $appFilter / $appSearch│ - initThemeListener()  │ - removeToast()     │ │
+│  │ - $isSidebarCollapsed   │ - $explorerLayout        │                        │                     │ │
+│  │ - $isInspectorCollapsed │ - $batchProgress         │                        │                     │ │
+│  │ - $activeModal          │ - loadApps() / select*   │                        │                     │ │
+│  └─────────────────────────┴──────────────────────────┴────────────────────────┴─────────────────────┘ │
+├────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│                                       BACKEND PYTHON COCOA SIDECAR                                     │
+│  mac_icon_studio.py (Threaded HTTP Server on Ephemeral Port)                                           │
+│  ┌─────────────────────────┬──────────────────────────┬────────────────────────┬─────────────────────┐ │
+│  │    Application Core     │   Cocoa Bridge Helper    │    macOSIcons Client   │   Launchpad SQLite  │ │
+│  │  - GET /api/apps        │  - POST /api/inject      │  - GET /api/macosicons/│  - POST /api/clean- │ │
+│  │  - GET /api/icon        │  - POST /api/restore     │    search              │    launchpad        │ │
+│  │  - GET /api/health      │  - POST /api/refresh-dock│  - POST /api/autofetch │  - SQLite orphaned  │ │
+│  │  - POST /api/shutdown   │  - Swift Mach-O Helper   │  - .icns Multi-DPI fetch│   record cleanup   │ │
+│  └─────────────────────────┴──────────────────────────┴────────────────────────┴─────────────────────┘ │
+└────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
 ### Component Responsibilities
 
-| Component / Layer | Responsibility | Typical Implementation |
-|---|---|---|
-| **`MacShell`** (`Shell/MacShell.ts`) | Orchestrates the top-level 3-pane responsive desktop grid, traffic light clearance, drag regions, and dynamic view swapping. | Container class mounting `NavSidebar`, `HeaderBar`, `MainViewportRouter`, and `RightInspector`. |
-| **`HeaderBar`** (`Shell/HeaderBar.ts`) | Window title bar with frameless draggable zone, active view breadcrumbs, quick global search shortcut (`⌘K`), backend health status indicator, and theme switcher. | Frosted glass bar with `-webkit-app-region: drag` and interactive `.app-no-drag` controls. |
-| **`NavSidebar`** (`Sidebar/NavSidebar.ts`) | macOS Sequoia collapsible navigation tree with categorized item groups (Library, Studio, Cloud, System), badge counters, and collapse animations. | Subscribes to `$activeView`, `$apps`, and `$isSidebarCollapsed`. Emits view transitions. |
-| **`MainViewportRouter`** (`Shell/MainViewportRouter.ts`) | Virtual view container that seamlessly mounts, caches, and transitions active workspace views based on `$activeView`. | Manages view instances (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) with lazy mounting and lifecycle cleanup. |
-| **`AppExplorerView`** (`Views/AppExplorerView.ts`) | Comprehensive installed application gallery featuring search debouncing, category filter pills, multi-selection, and compact `AppCard` items. | Subscribes to `$filteredApps`, `$selectedAppPaths`, and `$batchProgress`. Dispatches batch actions. |
-| **`CanvasStudioView`** (`Views/CanvasStudioView.ts`) | Hero 1024×1024 Retina squircle editor with live continuous superellipse canvas, visual gradient designer, Lucide vector glyph picker, and drop shadow controls. | Pairs `SquircleCanvas` (backing store 1024×1024) with `CanvasToolbar` controls panel. Subscribes to `$canvasState`. |
-| **`CloudGalleryView`** (`Views/CloudGalleryView.ts`) | 10,000+ community icon repository explorer from macosicons.com with instant search, category chips, 1-click injection, and studio import. | Paginated / lazy-loaded cloud card grid calling `macosiconsApi.ts` with direct NSWorkspace injection. |
-| **`BatchWorkbenchView`** (`Views/BatchWorkbenchView.ts`) | Specialized multi-app batch replacement studio with drag-and-drop file target zones, auto-fetch progress bars, and bulk cache invalidation. | Connects selected apps to `batchAutoFetchApi` and bulk `injectIconApi`. |
-| **`RightInspector`** (`Inspector/RightInspector.ts`) | Contextual companion sidebar hosting active app metadata inspector, live macOS simulated Dock with active canvas mirroring, and quick AGY AI generator widget. | Encapsulates `AppMetaInspector`, `DockSimulator`, and `AgyDrawerWidget` in a collapsible `<aside>` panel. |
-| **`DockSimulator`** (`Dock/DockSimulator.ts`) | Interactive macOS Dock simulator previewing icon scaling, continuous superellipse clipping, running status dot, and live canvas mirroring. | Canvas 2D mirror drawing squircle path with real-time RAF sync to `$canvasState`. |
-| **`AgyDrawerWidget`** (`AI/AgyDrawerWidget.ts`) | Google Antigravity AI synthesis card with prompt recommendations, style presets (3D Glass, Neumorphic, Cyberpunk), and direct app injection. | Subscribes to `$aiState`. Dispatches synthesis API requests and updates `$canvasState`. |
-| **`ToastSystem`** (`Feedback/ToastSystem.ts`) | Non-blocking floating liquid glass notification portal displaying success, error, warning, and progress status with action triggers. | Subscribes to `$toasts` atom and renders animated cards into an overlay portal. |
-| **`MaintenanceHub`** (`System/MaintenanceHub.ts`) | Modal dialog for Launchpad SQLite database analysis, ghost/orphaned icon purge, and system icon cache flushing. | Triggers SQLite maintenance API endpoints and provides live diagnostic telemetry. |
+| Component | Responsibility | Implementation |
+|-----------|----------------|----------------|
+| **`MacShell`** | Mounts 3-pane responsive grid, ambient lighting backdrop, and modal containers. | Pure Vanilla TS OOP component registered to `#app`. |
+| **`NavSidebar`** | 3-section navigation (Library, Workbench, System) with badge counters and collapse state. | Nanostores subscription to `$activeView`, `$isSidebarCollapsed`, `$apps`. |
+| **`MainViewportRouter`** | Switches active view between Explorer, Batch, and Cloud Gallery. | Cached DOM nodes toggled via CSS classes (`opacity-100` / `hidden`). |
+| **`AppExplorerView`** | Filterable app catalog, search debouncer, layout toggles (Grid/List), and batch triggers. | Responsive grid rendering `AppCard` instances with virtualized selection. |
+| **`AppCard`** | Displays 80px squircle app icon, name, category, status pills, and hover quick-actions. | Streamlined 2-3 action overlay (Cloud Search, Restore, Reveal in Finder). |
+| **`FloatingBatchBar`** | Slides up when $\ge 1$ apps selected to perform bulk Auto-Match or Restore. | Bottom-anchored floating glass capsule. |
+| **`BatchWorkbenchView`** | Multi-app comparison table with candidate swapping, skip toggling, and bulk injection. | Side-by-side Target vs Candidate layout with parallel fetching. |
+| **`CloudGalleryView`** | Search 10,000+ community icons from macosicons.com with LRU thumbnail caching. | Grid layout with category chips and 1-Click injection. |
+| **`DoctorModal`** | Diagnostic scorecard scanning Launchpad SQLite database and repairing anomalies. | Fullscreen accessible modal dialog. |
+| **`RightInspector`** | Contextual metadata inspector and multi-resolution icon preview for selected app. | Collapsible right sidebar reacting to `$selectedAppPaths`. |
 
 ---
 
 ## Recommended Project Structure
 
 ```
-src/renderer/src/
-├── api/                        # Universal typed REST API client layer
-│   ├── aiApi.ts                # AGY AI synthesis endpoints
-│   ├── appsApi.ts              # Installed application discovery & icons
-│   ├── client.ts               # Base fetch wrapper & dynamic port negotiator
-│   ├── injectApi.ts            # NSWorkspace injection & factory restore
-│   ├── macosiconsApi.ts        # macosicons.com cloud search & ICNS download
-│   └── systemApi.ts            # Launchpad DB repair & dock cache flush
-├── components/                 # Modular Vanilla TS component classes
-│   ├── AI/                     # AI generation panels & prompt widgets
-│   │   ├── AgyDrawerWidget.ts  # Compact inspector AI widget
-│   │   └── AgyFullModal.ts     # Expanded high-res AI generator modal
-│   ├── Common/                 # Reusable UI primitives
-│   │   ├── BaseComponent.ts    # Abstract base component with lifecycle & unsub tracking
-│   │   ├── ColorPicker.ts      # Custom hex & swatch color input
-│   │   ├── DropZone.ts         # Native file drag-and-drop dropzone
-│   │   ├── RangeSlider.ts      # Tactile range slider with numeric badge
-│   │   └── SegmentedControl.ts # macOS-style pill/segmented view switchers
-│   ├── Dock/                   # Live macOS Dock simulator
-│   │   ├── DockItem.ts         # Individual dock tile with hover physics
-│   │   └── DockSimulator.ts    # Dock shelf with real-time squircle canvas mirror
-│   ├── Explorer/               # Installed application explorer
-│   │   ├── AppCard.ts          # Individual app card with status & quick actions
-│   │   ├── AppFilterBar.ts     # Category filter pills & search input
-│   │   └── AppGrid.ts          # Virtualized/staggered application list
-│   ├── Feedback/               # Non-blocking feedback & indicators
-│   │   ├── ProgressRing.ts     # Circular progress indicator
-│   │   ├── StatusBar.ts        # Bottom-edge sidecar health & memory meter
-│   │   └── ToastSystem.ts      # Reactive liquid glass toast portal
-│   ├── Gallery/                # macosicons.com cloud repository
-│   │   ├── CloudCard.ts        # Cloud icon preview card with 1-click install
-│   │   └── MacosiconsGallery.ts# Cloud search grid with debounced querying
-│   ├── Inspector/              # Right companion inspector column
-│   │   ├── AppMetaInspector.ts # Bundle ID, path, architecture & status view
-│   │   └── RightInspector.ts   # Collapsible inspector layout container
-│   ├── Modals/                 # High-z-index fluid dialogs
-│   │   ├── ApiPlaygroundModal.ts # Developer REST API tester
-│   │   ├── LucidePickerModal.ts# 500+ Lucide vector glyph browser
-│   │   └── MaintenanceModal.ts # Launchpad SQLite ghost cleaner
-│   ├── Shell/                  # Native macOS Sequoia window frame
-│   │   ├── AmbientBackdrop.ts  # GPU-accelerated radial mesh lighting
-│   │   ├── HeaderBar.ts        # Titlebar with drag region & traffic light clearance
-│   │   ├── MacShell.ts         # Top-level 3-pane studio coordinator
-│   │   └── MainViewportRouter.ts # Virtual view switcher for main canvas/grid
-│   ├── Sidebar/                # Native macOS collapsible sidebar
-│   │   ├── NavItem.ts          # Navigation leaf item with icon & badge
-│   │   ├── NavSection.ts       # Group header with collapsible children
-│   │   └── NavSidebar.ts       # Full navigation sidebar container
-│   ├── Studio/                 # Retina squircle customizer
-│   │   ├── CanvasToolbar.ts    # Gradients, angles, glass shine, and shadow sliders
-│   │   ├── PresetsBar.ts       # Curated Apple/Linear gradient palettes
-│   │   ├── SquircleCanvas.ts   # 1024×1024 Retina backing store renderer
-│   │   └── StudioWorkspace.ts  # Canvas studio view wrapper
-│   └── Views/                  # Dedicated primary workspace views
-│       ├── AppExplorerView.ts  # Application management screen
-│       ├── BatchWorkbenchView.ts # Multi-app batch changer screen
-│       ├── CanvasStudioView.ts # Full-screen squircle customizer screen
-│       └── CloudGalleryView.ts # macosicons.com search screen
-├── services/                   # Business logic & background workers
-│   ├── exportService.ts        # PNG/ICNS export & native clipboard writing
-│   ├── fuzzySearch.ts          # Fast client-side fuzzy searching (Fuse.js)
-│   ├── healthMonitor.ts        # Heartbeat polling for Python sidecar daemon
-│   └── motionEngine.ts         # Lenis smooth scroll & magnetic hover physics
-├── stores/                     # Atomic reactive state stores (Nanostores)
-│   ├── aiStore.ts              # AI prompt, style preset, synthesis state
-│   ├── appStore.ts             # Installed apps, selection set, search query, batch state
-│   ├── canvasStore.ts          # Squircle geometry, gradients, glyphs, shadows
-│   ├── themeStore.ts           # Auto/Dark/Light theme listener
-│   ├── toastStore.ts           # Toast notifications queue
-│   └── uiStore.ts              # Active view, sidebar/inspector collapse, active modal
-├── styles/                     # Tailwind CSS v4 design system & tokens
-│   ├── animations.css          # Kinetic spring easings & GPU transitions
-│   ├── theme.css               # Tailwind CSS v4 `@theme` configuration
-│   └── tokens.css              # Liquid Dark Glass, Doppelrand bezels, color vars
-├── types/                      # TypeScript domain models
-│   ├── api.ts                  # Backend REST request & response contracts
-│   ├── app.ts                  # MacApp, AppFilterType, BatchProgress
-│   ├── canvas.ts               # CanvasState, BackgroundType, GradientStop
-│   ├── lucide.ts               # Lucide icon metadata
-│   └── theme.ts                # ThemeMode & UI layout types
-└── utils/                      # Pure mathematical & DOM utility functions
-    ├── dom.ts                  # Element builder & class toggler helpers
-    ├── magnetic.ts             # Interactive cursor attraction physics
-    ├── scrollObserver.ts       # Viewport entry animation observers
-    └── squircleMath.ts         # Lamé curve superellipse generator ($n=4.5$)
+launchpad-ico/
+├── .planning/                     # GSD milestone specs, plans, and research
+│   └── research/
+│       └── ARCHITECTURE.md        # System architecture specification
+├── core/                          # Python backend Cocoa core modules
+│   ├── __init__.py
+│   ├── api_client.py              # macosicons.com REST API client & cache
+│   ├── bridge.py                  # PyObjC NSWorkspace icon bridge
+│   ├── config.py                  # Port, directory, and SSL configuration
+│   ├── mac_utils.py               # App scanning, cache flushing, SQLite DB cleanup
+│   ├── menu_bar.py                # Optional rumps/AppKit menubar status item
+│   ├── watchdog.py                # Process healthcheck & parent PID watchdog
+│   └── swift/
+│       └── launchpad_helper.swift # Native Swift Mach-O icon injector
+├── mac_icon_studio.py             # Sidecar HTTP server daemon (port negotiated)
+├── launchpad_ico.spec             # PyInstaller standalone sidecar spec
+├── src/
+│   ├── main/                      # Electron Main Process (Node.js)
+│   │   ├── index.ts               # App startup, window instantiation, IPC setup
+│   │   ├── menu.ts                # Native macOS application menu
+│   │   ├── ipc/                   # Typed IPC handlers (dialogs, system)
+│   │   │   ├── dialog-handlers.ts
+│   │   │   └── system-handlers.ts
+│   │   ├── services/              # Sidecar supervisor and port negotiation
+│   │   │   ├── binary-service.ts
+│   │   │   ├── port-service.ts
+│   │   │   └── sidecar-service.ts
+│   │   └── windows/
+│   │       └── main-window.ts     # BrowserWindow setup with traffic light clearance
+│   ├── preload/                   # Electron Preload Scripts
+│   │   └── index.ts               # contextBridge exposure of native APIs
+│   └── renderer/                  # Electron Renderer Process (Vanilla TS + Tailwind v4)
+│       ├── index.html             # Single-page shell with squircle SVG defs
+│       └── src/
+│           ├── api/               # REST API Client & Service endpoints
+│           │   ├── appsApi.ts     # Apps listing & icon extraction
+│           │   ├── client.ts      # Fetch wrapper with bearer auth & port discovery
+│           │   ├── injectApi.ts   # Icon injection, restore, and dock refresh
+│           │   ├── macosiconsApi.ts # Cloud gallery search & catalog fallback
+│           │   └── systemApi.ts   # Launchpad SQLite cleanup & server shutdown
+│           ├── components/
+│           │   ├── Common/        # BaseComponent lifecycle class
+│           │   │   └── BaseComponent.ts
+│           │   ├── Explorer/      # App Explorer grid & cards
+│           │   │   ├── AppCard.ts
+│           │   │   ├── AppGrid.ts
+│           │   │   └── FloatingBatchBar.ts
+│           │   ├── Feedback/      # Toast notification system
+│           │   │   └── ToastSystem.ts
+│           │   ├── Gallery/       # macosicons.com gallery browser
+│           │   │   └── MacosiconsGallery.ts
+│           │   ├── Inspector/     # Contextual Right Inspector
+│           │   │   ├── AppMetaInspector.ts
+│           │   │   └── RightInspector.ts
+│           │   ├── Modals/        # Accessible modal dialogs
+│           │   │   ├── DoctorModal.ts
+│           │   │   └── IconPreviewModal.ts
+│           │   ├── Playground/    # Interactive REST API playground
+│           │   │   └── ApiPlaygroundDrawer.ts
+│           │   ├── Shell/         # Window layout shell & routing
+│           │   │   ├── AmbientBackdrop.ts
+│           │   │   ├── AppContainer.ts
+│           │   │   ├── HeaderBar.ts
+│           │   │   ├── MacShell.ts
+│           │   │   └── MainViewportRouter.ts
+│           │   ├── Sidebar/       # Navigation sidebar
+│           │   │   └── NavSidebar.ts
+│           │   └── Views/         # Top-level view controllers
+│           │       ├── AppExplorerView.ts
+│           │       ├── BatchWorkbenchView.ts
+│           │       └── CloudGalleryView.ts
+│           ├── main.ts            # Renderer bootstrap entry point
+│           ├── services/          # Pure client services
+│           │   ├── batchService.ts
+│           │   ├── doctorService.ts
+│           │   ├── fuzzySearch.ts
+│           │   ├── healthMonitor.ts
+│           │   ├── injectionService.ts
+│           │   ├── lruCacheService.ts
+│           │   └── motionEngine.ts # Native smooth scroll & reduced-motion service
+│           ├── stores/            # Nanostores micro-reactive state
+│           │   ├── appStore.ts
+│           │   ├── themeStore.ts
+│           │   ├── toastStore.ts
+│           │   └── uiStore.ts
+│           ├── styles/            # Tailwind CSS v4 & design tokens
+│           │   ├── animations.css
+│           │   ├── theme.css
+│           │   └── tokens.css
+│           ├── types/             # TypeScript domain definitions
+│           │   ├── api.ts
+│           │   └── app.ts
+│           └── utils/             # Drag guard, debounce, magnetic physics
+│               ├── dragGuard.ts
+│               ├── magnetic.ts
+│               └── scrollObserver.ts
+└── tests/                         # Full Pytest and Vitest test suites
+    ├── unit/                      # Vitest UI & service unit tests
+    │   ├── appCard.test.ts
+    │   ├── appExplorerView.test.ts
+    │   ├── appStore.test.ts
+    │   ├── batchService.test.ts
+    │   ├── batchWorkbenchView.test.ts
+    │   ├── doctorModal.test.ts
+    │   ├── headerBar.test.ts
+    │   ├── injectionService.test.ts
+    │   ├── macShell.test.ts
+    │   ├── macosiconsGallery.test.ts
+    │   ├── motionEngine.test.ts
+    │   ├── navSidebar.test.ts
+    │   ├── rightInspector.test.ts
+    │   ├── themeStore.test.ts
+    │   ├── toastStore.test.ts
+    │   └── uiStore.test.ts
+    ├── test_api_client.py
+    ├── test_bridge.py
+    ├── test_cli.py
+    ├── test_config.py
+    ├── test_launchpad_db.py
+    ├── test_mac_utils.py
+    ├── test_macosicons_integration.py
+    └── test_studio_server.py
 ```
 
-### Structure Rationale
+### Complete File Deletion & Purge Inventory
 
-- **`components/Shell/` vs `components/Views/` Isolation:** Decouples window-level orchestration (sidebar collapse, titlebar drag area, companion inspector toggle) from individual screen workflows (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`).
-- **`components/Common/BaseComponent.ts` Foundation:** Implements a standardized component contract (`render()`, `mount()`, `destroy()`) with automatic subscription tracking in an `unsubs[]` array, completely eliminating memory leaks and zombie listeners in long-running desktop sessions.
-- **`components/Sidebar/` & `components/Inspector/` Modularization:** Enables independent collapse/expand state persistence, responsive resizing, and keyboard shortcut triggers (`⌘S` for sidebar, `⌘I` for inspector) without re-rendering the central workspace.
-- **Nanostores State Atomization (`stores/`):** Keeps state granular. When the user slides the gradient angle slider at 60fps, only `canvasStore.ts` emits to the canvas rendering loop without triggering re-renders in `appStore.ts` or `uiStore.ts`.
-- **Pure CSS + GPU Compositing (`styles/`):** Leverages Tailwind CSS v4 `@theme` tokens and CSS containment (`contain: layout style paint`) to keep animation and scrolling overhead on the GPU compositor thread.
+To complete Milestone v5.0, the following dead files and obsolete components MUST be deleted:
+
+#### 1. Backend AI & Studio Files to Delete
+- `core/agy_engine.py` (AI icon prompt formatting and generation engine)
+- `tests/test_agy_engine.py` (Pytest AI engine test suite)
+- `generate_lucide_dataset.py` (Lucide icons dataset generator)
+- `tests/test_lucide_icons.py` (Lucide catalog tests)
+- `assets/lucide-icons.json` & `src/renderer/public/lucide-icons.json` (Obsolete glyph dataset)
+
+#### 2. Frontend AI & Canvas Studio Files to Delete
+- `src/renderer/src/components/AI/AgyGeneratorDrawer.ts`
+- `src/renderer/src/components/Modals/AgyGeneratorModal.ts`
+- `src/renderer/src/components/Studio/AngleDial.ts`
+- `src/renderer/src/components/Studio/CanvasToolbar.ts`
+- `src/renderer/src/components/Studio/GradientEditor.ts`
+- `src/renderer/src/components/Studio/LucidePickerModal.ts`
+- `src/renderer/src/components/Studio/SquircleCanvas.ts`
+- `src/renderer/src/components/Studio/StudioWorkspace.ts`
+- `src/renderer/src/components/Views/CanvasStudioView.ts`
+- `src/renderer/src/components/Dock/DockSimulator.ts` (Mirror of squircle canvas)
+- `src/renderer/src/api/aiApi.ts`
+- `src/renderer/src/stores/aiStore.ts`
+- `src/renderer/src/stores/canvasStore.ts`
+- `src/renderer/src/services/exportService.ts`
+- `src/renderer/src/types/canvas.ts`
+- `src/renderer/src/utils/squircleMath.ts`
+
+#### 3. Test Suites to Delete
+- `tests/unit/agyGeneratorModal.test.ts`
+- `tests/unit/aiStore.test.ts`
+- `tests/unit/angleDial.test.ts`
+- `tests/unit/canvasStore.test.ts`
+- `tests/unit/canvasToolbar.test.ts`
+- `tests/unit/gradientEditor.test.ts`
+- `tests/unit/lucidePickerModal.test.ts`
+- `tests/unit/squircleCanvas.test.ts`
+- `tests/unit/squircleMath.test.ts`
+- `tests/unit/exportService.test.ts`
+
+#### 4. Obsolete Alias / Duplicate Files to Remove
+- `src/renderer/src/components/Navigation/` (Re-exports superseded by `Sidebar/` and `Shell/`)
+- `src/renderer/src/components/Router/` (Re-exports superseded by `Shell/MainViewportRouter.ts`)
+- `src/renderer/src/components/System/MaintenanceHub.ts` (Redundant with `DoctorModal.ts`)
 
 ---
 
 ## Architectural Patterns
 
-### Pattern 1: Base Component Lifecycle & Memory Isolation
+### Pattern 1: Native macOS Momentum Scroll Engine (Fixing Scroll Traps)
 
-**What:** An abstract base class that enforces uniform mounting, rendering, and automatic subscription teardown for all Vanilla TypeScript UI components.  
-**When to use:** Every UI component in the application that binds DOM event listeners or subscribes to Nanostores.  
-**Trade-offs:** Minimal boilerplate per class (~10 lines), but guarantees zero memory leaks, deterministic teardown during HMR, and clean separation of concerns.
+**What:** Replaces global `Lenis` window-level wheel interception with scoped, native macOS momentum scrolling.  
+**When to use:** In desktop Electron applications featuring multi-pane viewports (`overflow: hidden` on root window with independent `overflow-y: auto` sub-panes).  
+**Trade-offs:** Gives up simulated smooth momentum scrolling on the main window (which was non-scrollable anyway) in exchange for 100% reliable, zero-latency trackpad inertia and mouse wheel scrolling on all viewports, modals, and drawers.
 
-**Example:**
+**Root Cause Diagnosis:**
+Lenis was initialized globally on `window`:
 ```typescript
-// src/renderer/components/Common/BaseComponent.ts
-export abstract class BaseComponent {
-  protected container: HTMLElement | null = null;
-  protected unsubs: Array<() => void> = [];
+// Obsolete: Attaches non-passive 'wheel' listener to window
+this.lenis = new Lenis({ smoothWheel: true });
+```
+Because the Electron app root (`html, body, #app, #mac-shell-root`) is fixed at `100vh` with `overflow: hidden`, `window` has 0 scrollable distance. Lenis captured all `wheel` events, called `event.preventDefault()`, and tried to scroll `window`. Inner containers (`#app-explorer-viewport`, `#gallery-results-grid`, `#doctor-modal-card`) never received the default wheel events, freezing the UI.
 
-  /**
-   * Constructs and returns the component's root DOM element.
-   */
-  public abstract render(): HTMLElement;
+**Recommended Solution:**
+1. Decommission global `Lenis` instance from `MotionEngine`.
+2. Standardize all scrollable panes with macOS-native CSS scroll properties:
+   - `overflow-y: auto`
+   - `overscroll-behavior-y: contain` (prevents scroll chaining)
+   - `-webkit-overflow-scrolling: touch`
+3. Provide programmatic smooth scrolling via standard element APIs (`element.scrollTo({ behavior: 'smooth' })`).
 
-  /**
-   * Mounts the rendered component into a target container.
-   */
-  public mount(target: HTMLElement, position: 'append' | 'prepend' = 'append'): void {
-    if (!this.container) {
-      this.container = this.render();
+```typescript
+// src/renderer/src/services/motionEngine.ts
+export class MotionEngine {
+  private static instance: MotionEngine | null = null;
+
+  public static getInstance(): MotionEngine {
+    if (!MotionEngine.instance) {
+      MotionEngine.instance = new MotionEngine();
     }
-    if (!target.contains(this.container)) {
-      if (position === 'prepend' && target.firstChild) {
-        target.insertBefore(this.container, target.firstChild);
-      } else {
-        target.appendChild(this.container);
-      }
+    return MotionEngine.instance;
+  }
+
+  public isReducedMotion(): boolean {
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  }
+
+  public init(): void {
+    // Native macOS scrolling is handled directly by WebKit/Blink layout engine.
+    // Ensure document root prevents accidental window rubberbanding.
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.style.overscrollBehavior = 'none';
     }
   }
 
-  /**
-   * Subscribes to a Nanostore and automatically registers the unsub callback.
-   */
-  protected subscribe<T>(store: { subscribe: (cb: (val: T) => void) => () => void }, callback: (val: T) => void): void {
-    this.unsubs.push(store.subscribe(callback));
+  public scrollTo(target: string | HTMLElement, options?: { offset?: number; behavior?: ScrollBehavior }): void {
+    const el = typeof target === 'string' ? document.querySelector(target) : target;
+    if (!el) return;
+    const behavior = this.isReducedMotion() ? 'auto' : (options?.behavior ?? 'smooth');
+    el.scrollIntoView({ behavior, block: 'start' });
   }
 
-  /**
-   * Destroys DOM nodes and cleans up all active store subscriptions and listeners.
-   */
-  public destroy(): void {
-    for (const unsub of this.unsubs) {
-      try {
-        unsub();
-      } catch (err) {
-        console.warn('[BaseComponent] Teardown error:', err);
-      }
-    }
-    this.unsubs = [];
-
-    if (this.container && this.container.parentNode) {
-      this.container.parentNode.removeChild(this.container);
-    }
-    this.container = null;
-  }
+  public destroy(): void {}
 }
 ```
 
 ---
 
-### Pattern 2: Multi-View Virtual Router with Instance Caching
+### Pattern 2: Streamlined Card Quick-Actions & Floating Contextual Menus
 
-**What:** A lightweight client-side view switcher that transitions between the 4 core workspace views (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) using CSS visibility toggling and instance caching instead of continuous DOM destruction.  
-**When to use:** In `MainViewportRouter` to switch views when the user selects a sidebar node, navigation tab, or keyboard shortcut (`⌘1`..`⌘4`).  
-**Trade-offs:** Retains view DOM state (search query, scroll position, unsaved canvas settings) in memory for instant switching with zero layout recalculation overhead.
+**What:** Redesigns `AppCard` hover quick-actions to prevent action clipping inside 80px squircle thumbnails and eliminates CSS containment traps.  
+**When to use:** On grid cards with interactive hover actions, badges, or contextual dropdowns.  
+**Trade-offs:** Moves secondary actions to clean, unambiguous buttons while reserving the squircle thumbnail exclusively for icon presentation.
 
-**Example:**
+**Root Cause Diagnosis:**
+1. In `AppCard.ts` (grid mode), the squircle container was fixed at `w-20 h-20` (80px × 80px) with `rounded-[22.5%]` and `overflow-hidden`.
+2. 4 buttons of 28px width + 6px gaps = ~130px width. In an 80px container, they wrapped into 2 rows, where the corner buttons were clipped by the 22.5% squircle corner radius.
+3. Cards and viewports used `style="contain: paint layout;"`. `contain: paint` clips any element (tooltips, popovers, badges) extending beyond card boundaries.
+
+**Recommended Solution:**
+1. Streamline quick actions to 3 essential actions:
+   - **macOSIcons Cloud Search** (`travel_explore`): Opens Cloud Gallery pre-queried with app name.
+   - **Restore Factory Icon** (`undo`): Reverts to system original (visible only when `has_custom_icon` is true).
+   - **Reveal in Finder** (`folder_open`): Calls native IPC `showItemInFolder`.
+2. Format action buttons in an 80px-compatible horizontal pill or right-aligned top card capsule:
+   - 3 buttons at `w-6 h-6` (24px) + 4px gap = 80px total width, perfectly fitting inside the 80px squircle without wrapping.
+3. Remove `contain: paint` from containers hosting floating tooltips or use a fixed-position portal.
+
 ```typescript
-// src/renderer/components/Shell/MainViewportRouter.ts
-import { BaseComponent } from '../Common/BaseComponent';
-import { $activeView, type StudioView } from '@/stores/uiStore';
-import { AppExplorerView } from '../Views/AppExplorerView';
-import { CanvasStudioView } from '../Views/CanvasStudioView';
-import { CloudGalleryView } from '../Views/CloudGalleryView';
-import { BatchWorkbenchView } from '../Views/BatchWorkbenchView';
+// src/renderer/src/components/Explorer/AppCard.ts (Streamlined Hover Overlay)
+private renderHoverOverlay(iconContainer: HTMLElement): void {
+  const hoverOverlay = document.createElement('div');
+  hoverOverlay.className =
+    'absolute inset-0 bg-black/75 backdrop-blur-md rounded-[22.5%] opacity-0 group-hover:opacity-100 transition-all duration-200 flex items-center justify-center gap-1 p-1 z-10';
 
+  // 1. Search macOSIcons Cloud
+  const btnCloud = this.createActionButton('travel_explore', 'Search macOSIcons (⌘3)', (e) => {
+    e.stopPropagation();
+    $selectedAppPaths.set(new Set([this.app.path]));
+    setActiveView('gallery');
+  });
+
+  // 2. Restore Original (only visible if custom icon is present)
+  const btnRestore = this.createActionButton('undo', 'Restore Factory Icon', (e) => {
+    e.stopPropagation();
+    this.handleRestore();
+  });
+  if (!this.app.has_custom_icon) {
+    btnRestore.classList.add('hidden');
+  }
+
+  // 3. Reveal in Finder
+  const btnFinder = this.createActionButton('folder_open', 'Reveal in Finder', (e) => {
+    e.stopPropagation();
+    window.electronAPI?.showItemInFolder?.(this.app.path);
+  });
+
+  hoverOverlay.appendChild(btnCloud);
+  hoverOverlay.appendChild(btnRestore);
+  hoverOverlay.appendChild(btnFinder);
+  iconContainer.appendChild(hoverOverlay);
+}
+```
+
+---
+
+### Pattern 3: Atomic View Router with DOM Node Preservation
+
+**What:** Virtual router that instantiates the 3 core views once during shell mounting and toggles visibility via CSS classes (`opacity-100` vs `hidden`).  
+**When to use:** Desktop applications where maintaining scroll position, active input focus, and selection state across tab switches is critical.  
+**Trade-offs:** Uses slightly more memory than tearing down views on switch, but eliminates view re-rendering latency, layout thrashing, and lost user state.
+
+```typescript
+// src/renderer/src/components/Shell/MainViewportRouter.ts
 export class MainViewportRouter extends BaseComponent {
   private views: Map<StudioView, { instance: BaseComponent; element: HTMLElement }> = new Map();
 
@@ -283,190 +411,38 @@ export class MainViewportRouter extends BaseComponent {
     main.id = 'main-viewport-router';
     main.className = 'flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden relative select-none';
 
-    // 1. Initialize view instances
-    const explorer = new AppExplorerView();
-    const studio = new CanvasStudioView();
-    const gallery = new CloudGalleryView();
-    const batch = new BatchWorkbenchView();
+    // Instantiate only the 3 core view controllers
+    const explorer = this.registerChild(new AppExplorerView());
+    const batch = this.registerChild(new BatchWorkbenchView());
+    const gallery = this.registerChild(new CloudGalleryView());
 
     this.views.set('explorer', { instance: explorer, element: explorer.render() });
-    this.views.set('studio', { instance: studio, element: studio.render() });
-    this.views.set('gallery', { instance: gallery, element: gallery.render() });
     this.views.set('batch', { instance: batch, element: batch.render() });
+    this.views.set('gallery', { instance: gallery, element: gallery.render() });
 
     for (const [, { element }] of this.views) {
-      element.classList.add('hidden', 'w-full', 'h-full', 'transition-opacity', 'duration-200');
+      element.classList.add('hidden', 'w-full', 'h-full', 'transition-opacity', 'duration-150');
       main.appendChild(element);
     }
 
     this.container = main;
+    this.switchView($activeView.get());
 
-    // 2. Reactively switch views
-    this.subscribe($activeView, (currentView) => {
-      this.switchView(currentView);
-    });
-
+    this.subscribe($activeView, (view) => this.switchView(view));
     return main;
   }
 
-  private switchView(targetView: StudioView): void {
+  private switchView(target: StudioView): void {
     for (const [key, { element }] of this.views) {
-      if (key === targetView) {
+      if (key === target) {
         element.classList.remove('hidden');
-        requestAnimationFrame(() => {
-          element.classList.add('opacity-100');
-          element.classList.remove('opacity-0');
-        });
+        element.classList.add('opacity-100');
+        element.classList.remove('opacity-0');
       } else {
         element.classList.add('hidden', 'opacity-0');
         element.classList.remove('opacity-100');
       }
     }
-  }
-
-  public override destroy(): void {
-    for (const [, { instance }] of this.views) {
-      instance.destroy();
-    }
-    this.views.clear();
-    super.destroy();
-  }
-}
-```
-
----
-
-### Pattern 3: High-Frequency RAF-Throttled Canvas Sync & Dock Mirroring
-
-**What:** Decoupled canvas rendering engine that synchronizes continuous user input (sliders, color pickers, angles) with high-DPI 1024×1024 Canvas 2D and the live Dock simulator using `requestAnimationFrame` coalescing.  
-**When to use:** In `SquircleCanvas` and `DockSimulator` during drag, rotation, and gradient tuning.  
-**Trade-offs:** Eliminates main-thread bottlenecks and micro-stutters by collapsing 100+ raw slider events per second into exactly one canvas redraw per display frame (60fps / 120fps ProMotion).
-
-**Example:**
-```typescript
-// src/renderer/components/Studio/SquircleCanvas.ts (Excerpt)
-import { BaseComponent } from '../Common/BaseComponent';
-import { $canvasState } from '@/stores/canvasStore';
-import { drawSuperellipse } from '@/utils/squircleMath';
-import type { CanvasState } from '@/types/canvas';
-
-export class SquircleCanvas extends BaseComponent {
-  private canvas: HTMLCanvasElement | null = null;
-  private ctx: CanvasRenderingContext2D | null = null;
-  private rafId: number | null = null;
-  private pendingState: CanvasState | null = null;
-
-  public render(): HTMLElement {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'w-64 h-64 md:w-80 md:h-80 relative flex items-center justify-center';
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 1024; // Native Retina Backing Store
-    canvas.height = 1024;
-    canvas.className = 'w-full h-full object-contain';
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d', { alpha: true });
-
-    wrapper.appendChild(canvas);
-    this.container = wrapper;
-
-    // Reactively queue redraws
-    this.subscribe($canvasState, (state) => {
-      this.pendingState = state;
-      this.scheduleRedraw();
-    });
-
-    return wrapper;
-  }
-
-  private scheduleRedraw(): void {
-    if (this.rafId !== null) return;
-    this.rafId = requestAnimationFrame(() => {
-      if (this.pendingState) {
-        this.executeDraw(this.pendingState);
-      }
-      this.rafId = null;
-    });
-  }
-
-  private executeDraw(state: CanvasState): void {
-    if (!this.ctx || !this.canvas) return;
-    const ctx = this.ctx;
-    const w = this.canvas.width;
-    const h = this.canvas.height;
-    const cx = w / 2;
-    const cy = h / 2;
-    const r = 460;
-
-    ctx.clearRect(0, 0, w, h);
-
-    // 1. Draw Superellipse Drop Shadow
-    ctx.save();
-    ctx.shadowColor = state.shadowColor || 'rgba(0, 0, 0, 0.4)';
-    ctx.shadowBlur = (state.shadowBlur || 20) * 2;
-    ctx.shadowOffsetY = (state.shadowOffsetY || 12) * 2;
-    ctx.beginPath();
-    drawSuperellipse(ctx, cx, cy, r, state.squircleCurvature || 4.5);
-    ctx.fill();
-    ctx.restore();
-
-    // 2. Draw Clipped Content (Background + Vector Glyph + Specular Sheen)
-    ctx.save();
-    const clipPath = new Path2D();
-    drawSuperellipse(clipPath, cx, cy, r, state.squircleCurvature || 4.5);
-    ctx.clip(clipPath);
-
-    // 2a. Gradient Fill
-    if (state.bgType === 'solid') {
-      ctx.fillStyle = state.solidColor;
-      ctx.fillRect(0, 0, w, h);
-    } else {
-      const rad = (((state.gradientAngle ?? 135) - 90) * Math.PI) / 180;
-      const x0 = cx - Math.cos(rad) * r;
-      const y0 = cy - Math.sin(rad) * r;
-      const x1 = cx + Math.cos(rad) * r;
-      const y1 = cy + Math.sin(rad) * r;
-      const grad = ctx.createLinearGradient(x0, y0, x1, y1);
-      const stops = state.gradientStops?.length ? state.gradientStops : [{ offset: 0, color: '#4a7c59' }, { offset: 1, color: '#39656d' }];
-      for (const stop of stops) grad.addColorStop(stop.offset, stop.color);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    // 2b. Specular Sheen
-    const sheen = state.sheenIntensity ?? 0.3;
-    if (sheen > 0) {
-      const sheenGrad = ctx.createLinearGradient(cx, cy - r, cx, cy + r * 0.3);
-      sheenGrad.addColorStop(0, `rgba(255, 255, 255, ${sheen * 0.5})`);
-      sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = sheenGrad;
-      ctx.fillRect(0, 0, w, cy + r * 0.4);
-    }
-
-    // 2c. Render Vector Glyph
-    if (state.iconSvgPath) {
-      ctx.save();
-      ctx.translate(cx, cy);
-      const targetDim = (r * 2) * (state.iconSizeRatio || 0.48);
-      ctx.scale(targetDim / 24, targetDim / 24);
-      ctx.translate(-12, -12);
-      ctx.strokeStyle = state.iconColor || '#FFFFFF';
-      ctx.lineWidth = state.iconStrokeWidth || 2;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.stroke(new Path2D(state.iconSvgPath));
-      ctx.restore();
-    }
-
-    ctx.restore();
-  }
-
-  public override destroy(): void {
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
-    super.destroy();
   }
 }
 ```
@@ -478,132 +454,97 @@ export class SquircleCanvas extends BaseComponent {
 ### Request Flow
 
 ```
-[User Interaction: Click / Slider / Drag]
-      │
-      ▼
-[View / Component Event Handler]
-      │
-      ├───────────────────────────────┐
-      ▼                               ▼
-[Nanostores Action]         [Electron Preload Bridge]
-(e.g., `updateCanvasState`)  (e.g., `openFileDialog`)
-      │                               │
-      ▼                               ▼
-[Reactive State Mutation]   [Electron Main IPC Dispatcher]
-(Atoms: `$canvasState`)               │
-      │                               ▼
-      ├──────────────────────► [System Native Dialog / FS]
-      ▼
-[Computed Stores / Subscribers]
-(RAF Canvas Redraw / Dock Mirror / UI Badging)
-      │
-      ▼ (If Network / Sidecar Action)
-[Typed REST Client `api/client.ts`]
-      │ (HTTP 127.0.0.1:<PORT>)
-      ▼
-[Python Cocoa Daemon (`mac_icon_studio`)]
-      │
-      ▼
-[macOS AppKit / NSWorkspace / SQLite Launchpad DB]
+[User Action in Renderer]
+    │  (e.g., Click "Auto-Match" or "Inject Icon")
+    ▼
+[View / Component] ──► [Service Layer (InjectionService / BatchService)]
+                             │
+                             ▼
+                 [API Client (`/api/inject`)]
+                             │  HTTP POST (Authorization: Bearer <STUDIO_AUTH_TOKEN>)
+                             ▼
+             [Python Daemon (`mac_icon_studio.py`)]
+                             │
+            ┌────────────────┴────────────────┐
+            ▼                                 ▼
+[Cocoa Bridge (`core/bridge.py`)]   [macosicons Client (`core/api_client.py`)]
+  - Swift Mach-O Subprocess           - Multi-DPI .icns download
+  - NSWorkspace setIcon               - Local disk cache (~/.mac_icon_cache)
+            │                                 │
+            └────────────────┬────────────────┘
+                             ▼
+               [macOS Launchpad & Dock Cache]
+                 - killall Dock
+                 - touch /Applications/Target.app
+                             │
+                             ▼
+                     [HTTP 200 JSON]
+                             │
+                             ▼
+         [Nanostores Update (`appStore` & `toastStore`)]
+                             │
+                             ▼
+                [Renderer UI Live Refresh]
 ```
 
 ### State Management
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                       NANOSTORES MESH                                       │
-├────────────────────────────────┬────────────────────────────┬───────────────────────────────┤
-│          `uiStore.ts`          │        `appStore.ts`       │        `canvasStore.ts`       │
-│  - $activeView ('explorer')    │  - $apps: MacApp[]         │  - $canvasState: CanvasState  │
-│  - $isSidebarCollapsed: bool   │  - $selectedAppPaths: Set  │  - bgType: 'gradient-linear'  │
-│  - $isInspectorCollapsed: bool │  - $appFilter: 'all'       │  - gradientAngle: 135         │
-│  - $activeModal: string | null │  - $appSearch: string      │  - iconSvgPath: string        │
-│  - $isBackendOnline: bool      │  - $batchProgress: Object  │  - sheenIntensity: 0.35       │
-│                                │  - $filteredApps (Computed)│                               │
-│                                │  - $selectedCount(Computed)│                               │
-├────────────────────────────────┴────────────────────────────┴───────────────────────────────┤
-│                                     STORE ACTIONS (Mutators)                                │
-│  - setActiveView(view)         - setAppSearch(q)            - updateCanvasState(partial)    │
-│  - toggleSidebar()             - toggleAppSelection(path)   - setBgType(type)               │
-│  - toggleInspector()           - selectAllFiltered()        - setIcon(name, path)           │
-│  - openModal(id) / closeModal()- updateBatchProgress()      - resetCanvasState()            │
-└─────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                           Nanostores State Mesh                         │
+├──────────────────────────┬──────────────────────────┬───────────────────┤
+│       `uiStore.ts`       │       `appStore.ts`      │   `toastStore.ts` │
+│  - $activeView           │  - $apps                 │  - $toasts        │
+│  - $isSidebarCollapsed   │  - $filteredApps         │  - showToast()    │
+│  - $isInspectorCollapsed │  - $selectedAppPaths     │                   │
+│  - $activeModal          │  - $appFilter / $search  │                   │
+│  - $backendPort          │  - $batchProgress        │                   │
+└────────────┬─────────────┴────────────┬─────────────┴─────────┬─────────┘
+             │                          │                       │
+             ▼                          ▼                       ▼
+┌──────────────────────────┐┌──────────────────────────┐┌─────────────────┐
+│     `NavSidebar`         ││    `AppExplorerView`     ││   `ToastSystem` │
+│ - Highlights active item ││ - Renders filtered grid  ││ - Displays non- │
+│ - Collapses labels       ││ - Updates selection pills││   intrusive macOS│
+│ - Badges app counts      ││ - Shows FloatingBatchBar ││   action toasts │
+└──────────────────────────┘└──────────────────────────┘└─────────────────┘
 ```
-
-### Key Data Flows
-
-1. **1-Click & Batch Icon Injection Flow:**
-   - User selects one or more applications in `AppExplorerView` (populating `$selectedAppPaths`).
-   - User clicks **"Apply Studio Canvas"** or **"Batch Auto-Fetch"**.
-   - Handler reads current artwork from `SquircleCanvas.toDataURL('image/png')` or schedules batch queries to `macosiconsApi.ts`.
-   - Dispatches requests through `injectIconApi()` to `POST /api/inject`.
-   - Sidecar invokes Cocoa `NSWorkspace.shared.setIcon()` and clears the system icon service cache.
-   - Store updates `has_custom_icon: true` in `$apps` and displays a feedback toast via `showToast()`.
-
-2. **Real-time Squircle Rendering & Live Dock Mirroring:**
-   - User adjusts gradient angle, stop colors, or glass sheen sliders in `CanvasToolbar`.
-   - Event updates `$canvasState` atom.
-   - `SquircleCanvas` and `DockSimulator` receive updates and coalesce redraw requests via `requestAnimationFrame`.
-   - Both high-resolution viewport (1024×1024) and Dock shelf tile (96×96) render synchronously with zero frame drop.
-
-3. **Cloud & AI Icon Synthesis Flow:**
-   - User types a prompt or selects a suggestion in `AgyDrawerWidget`.
-   - `generateAIIconApi()` dispatches to `POST /api/ai/generate`.
-   - Python AGY engine synthesizes squircle artwork and returns base64 payload.
-   - `$aiState` updates result; user clicks **"To Canvas"** (loading state into `$canvasState`) or **"Direct Inject"** (writing to target macOS application).
 
 ---
 
 ## Scaling Considerations
 
-| Scale Dimension | Target Threshold | Architecture Solution |
-|---|---|---|
-| **Installed macOS Applications** | 50 – 500+ apps | Client-side search caching, virtualized DOM list rendering, CSS containment (`contain: paint`). |
-| **Canvas Backing Store Resolution** | 1024×1024 Retina (2x/3x DPI) | Canvas 2D Path2D path caching, RAF debouncing, offscreen canvas for PNG/ICNS export. |
-| **Cloud Repository Icons** | 10,000+ icons | Server-side debounced search (`300ms`), lazy-loading image thumbnails with fallback SVG placeholders. |
-| **Batch Injection Concurrency** | 1 – 50 apps simultaneously | Sequential promise pipeline with live progress telemetry (`$batchProgress`) and bulk Dock cache flush at completion. |
+| Scale | Architecture Adjustments |
+|-------|--------------------------|
+| **0–100 Apps** (Typical macOS setup) | Default in-memory filtering with 150ms debounced search. Zero virtualization needed; standard DOM rendering. |
+| **100–500 Apps** (Power users / Developers) | DOM node recycling in `AppGrid`, lazy image loading via `loading="lazy"`, LRU icon thumbnail caching. |
+| **10k+ Community Icons** (macosicons.com) | Server-side paginated queries, `LruCacheService` bounded to 50MB, fast fuzzy substring pre-filtering. |
 
 ### Scaling Priorities
 
-1. **First Bottleneck: DOM Element Bloat in Application Explorer**  
-   *Problem:* Rendering 500+ application cards with nested action buttons and icons simultaneously causes layout recalculation delays.  
-   *Fix:* Implement CSS `content-visibility: auto; contain-intrinsic-size: 80px;` and recycle `AppCard` instances to keep active DOM nodes under 100.
-
-2. **Second Bottleneck: Canvas 2D Redraw Thrashing on Continuous Sliders**  
-   *Problem:* Firing canvas redraws synchronously on raw `input` events floods the JavaScript execution queue and drops frames.  
-   *Fix:* Coalesce all store updates into an RAF-throttled dirty queue using `requestAnimationFrame`.
-
-3. **Third Bottleneck: Base64 String Memory Pressure in Batch Injections**  
-   *Problem:* Generating 50 high-resolution base64 PNG data URLs in memory causes temporary garbage collection spikes.  
-   *Fix:* Cleanly dispose of intermediate canvas objects and transfer images via blob URLs where feasible.
+1. **First Bottleneck:** Submitting 50+ icon injections simultaneously.  
+   *Fix:* Handled by `BatchService` worker queue with concurrency limit of 3 parallel Cocoa subprocesses to prevent macOS `NSWorkspace` lockups.
+2. **Second Bottleneck:** Rapid mouse scrolling over 1,000+ gallery cards.  
+   *Fix:* Memory-bounded `LruCacheService` storing base64 thumbnail strings in RAM with automatic eviction.
 
 ---
 
 ## Anti-Patterns
 
-### Anti-Pattern 1: Monolithic Full-Container Re-renders (`innerHTML = ''`)
+### Anti-Pattern 1: Running Global Smooth Scroll Interceptors in Multi-Pane Desktop Apps
+**What people do:** Installing `lenis` or `locomotive-scroll` on the global `window` object in an Electron or desktop app.  
+**Why it's wrong:** Desktop apps use a fixed viewport (`height: 100vh; overflow: hidden`). Lenis attaches a non-passive `wheel` event listener to `window` and calls `e.preventDefault()`, which permanently breaks mouse wheel scrolling on all inner scrollable containers.  
+**Do this instead:** Use native macOS momentum scrolling (`overflow-y: auto`, `-webkit-overflow-scrolling: touch`) on individual sub-panes.
 
-**What people do:** Calling `container.innerHTML = ''` and rebuilding the entire app tree whenever state (such as search query or active tab) changes.  
-**Why it's wrong:** Destroys scroll positions, interrupts input focus, breaks ongoing CSS animations, and triggers severe layout thrashing.  
-**Do this instead:** Maintain persistent view instances in `MainViewportRouter`, toggle visibility classes (`hidden`, `opacity-100`), and perform targeted DOM mutations on individual elements or cards.
+### Anti-Pattern 2: Placing Hover Quick-Actions in Overflow-Hidden Thumbnails
+**What people do:** Placing 4+ action buttons in an 80px squircle container with `rounded-[22.5%]` and `overflow: hidden`.  
+**Why it's wrong:** The combined width of the buttons exceeds 80px, causing them to wrap into 2 rows where corner buttons get clipped by the rounded squircle boundary.  
+**Do this instead:** Limit squircle hover overlays to $\le 3$ compact 24px buttons, or place floating contextual actions outside the thumbnail.
 
-### Anti-Pattern 2: Zombie Nanostore Subscriptions & Leaked Event Handlers
-
-**What people do:** Calling `$store.subscribe(...)` or `window.addEventListener(...)` inside component render methods without storing teardown handles.  
-**Why it's wrong:** When components unmount or re-render during HMR/view changes, orphan listeners accumulate in memory, causing memory leaks and duplicate action dispatches.  
-**Do this instead:** Inherit from `BaseComponent` and register all subscriptions through `this.subscribe(...)`, which guarantees deterministic cleanup in `destroy()`.
-
-### Anti-Pattern 3: Synchronous Heavy Canvas Operations on the Main Thread
-
-**What people do:** Exporting multi-resolution ICNS archives or generating 1024×1024 blobs directly on the main UI thread during user clicks.  
-**Why it's wrong:** Freezes the UI for 200–500ms, making the app feel unresponsive.  
-**Do this instead:** Execute image scaling asynchronously via `HTMLCanvasElement.toBlob()` or delegate multi-resolution ICNS conversion to the Python Cocoa sidecar daemon.
-
-### Anti-Pattern 4: Ad-hoc Global Window Event Sprawl
-
-**What people do:** Dispatching unstructured `window.dispatchEvent(new CustomEvent('...'))` across distant components for basic UI state sharing.  
-**Why it's wrong:** Destroys traceability, makes debugging state transitions difficult, and bypasses type checking.  
-**Do this instead:** Model all shared state as typed Nanostores atoms (`$activeModal`, `$selectedAppPaths`, `$activeView`) with strict TypeScript types.
+### Anti-Pattern 3: Combining `contain: paint` with Floating Popovers or Menus
+**What people do:** Applying `contain: paint layout` to card containers that have child tooltips, popover menus, or dropdowns.  
+**Why it's wrong:** `contain: paint` establishes a strict clipping boundary, cutting off any tooltip or popover that renders outside the card's bounding box.  
+**Do this instead:** Attach floating popovers and tooltips to a dedicated portal at the body level (or remove `contain: paint` from interactive card elements).
 
 ---
 
@@ -612,29 +553,26 @@ export class SquircleCanvas extends BaseComponent {
 ### External Services
 
 | Service | Integration Pattern | Notes |
-|---|---|---|
-| **macosicons.com REST API** | HTTPS calls via `api/macosiconsApi.ts` through loopback or direct fetch | Multi-resolution `.icns` asset priority, fallback preview URLs, automatic retry on timeout. |
-| **Google Antigravity (AGY) Engine** | Local Python Subprocess (`core/agy_engine.py`) | Communicates prompt parameters, style presets, and returns 1024×1024 icon payloads. |
+|---------|---------------------|-------|
+| **macosicons.com API** | REST API client (`core/api_client.py`) with fallback to local JSON catalog | Downloads multi-DPI `.icns` directly. Caches locally in `~/.mac_icon_cache`. |
 
 ### Internal Boundaries
 
-| Boundary | Communication Method | Notes |
-|---|---|---|
-| **Electron Main ↔ Preload Bridge** | `ipcRenderer.invoke` & `ipcMain.handle` (`IPC_CHANNELS`) | Strictly typed in `shared/ipc-config.ts`. Enforces `contextIsolation: true` and `sandbox: true`. |
-| **Preload Bridge ↔ Renderer** | `window.electronAPI` via `contextBridge.exposeInMainWorld` | Safe file path translation (`webUtils.getPathForFile`) and native save/open dialogs. |
-| **Renderer ↔ Python Sidecar Daemon** | Loopback HTTP REST (`http://127.0.0.1:<PORT>`) | Managed dynamically by `SidecarService` in Main; negotiated free port passed to UI via IPC. |
-| **UI Components ↔ State Stores** | Nanostores `.subscribe()`, `.get()`, `.set()` | Reactive pub/sub model with zero external runtime dependencies. |
+| Boundary | Communication | Notes |
+|----------|---------------|-------|
+| **Main Process ↔ Sidecar** | Process spawning via `child_process.spawn`, health polling over HTTP (`/api/health`), stdin EOF signal | Main process dynamically negotiates an ephemeral port and generates a 32-byte hex token. |
+| **Renderer ↔ Sidecar** | HTTP REST requests via `fetch()` with `X-Studio-Token` authentication header | All system operations (apps scan, inject, restore, SQLite clean) execute over this authenticated loopback API. |
+| **Renderer ↔ Main Process** | Electron `contextBridge` IPC (`electronAPI`) | Used exclusively for native macOS dialogs (`showOpenDialog`), Finder item reveal (`showItemInFolder`), and app quit. |
 
 ---
 
 ## Sources
 
-- **Apple Human Interface Guidelines (macOS Sequoia):** Window anatomy, sidebars, traffic light positioning, and continuous superellipse curves ($n=4.5$).
-- **Electron 39+ Architecture Documentation:** Multi-process model, `hiddenInset` titlebars, vibrancy, and `webUtils.getPathForFile` security standards.
-- **Nanostores Documentation:** Micro-state stores, atomic reactivity, and computed store optimization for Vanilla TypeScript.
-- **Tailwind CSS v4 Specification:** `@theme` token architecture, dynamic CSS variable bindings, and high-performance glassmorphism.
-- **Linear & Apple Desktop Design Standards:** Doppelrand double-bezel card borders, spatial rhythm, and kinetic spring physics.
+- Apple Human Interface Guidelines: macOS App Architecture & Layouts
+- Electron Process Architecture & Context Isolation Security Best Practices
+- Tailwind CSS v4 CSS-First Architecture & Theme Tokens
+- Nanostores Micro-State Architecture
 
 ---
-*Architecture research for: Milestone v4.0 Modern Desktop UI Overhaul & Liquid Studio Experience*  
-*Researched: 2026-08-20*
+*Architecture research for: Launchpad Icon Studio Milestone v5.0*  
+*Researched: 2026-08-20*  
