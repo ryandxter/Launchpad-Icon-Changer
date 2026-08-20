@@ -1,21 +1,22 @@
 # Project: Launchpad Icon Studio & Changer
 
 ## What This Is
-Launchpad Icon Studio is a premium standalone macOS desktop application and interactive studio for customizing application icons, repairing Launchpad database anomalies (ghost icons), purging system icon caches, and generating custom Big Sur/Sequoia squircle icons using the Google Antigravity (AGY) AI Engine.
+Launchpad Icon Studio is a fast, lightweight macOS desktop application dedicated to seamless per-app and batch application icon customization via macosicons.com & local assets, Launchpad database repair (fixing ghost and orphaned icons), and system icon cache purging.
 
 ## Core Value
-Seamless, reliable, and visually stunning macOS application icon injection, generation, and Launchpad customization with zero desktop glitching or cache corruption — delivered as a self-contained, independent macOS desktop application.
-## Current Milestone: v4.0 Modern Desktop UI Overhaul & Liquid Studio Experience
+Seamless, reliable, and accessible macOS application icon injection, batch replacement from macosicons.com, and Launchpad maintenance with zero desktop glitching, fluid mouse wheel scrolling, and clean desktop ergonomics.
 
-**Goal:** Overhaul the distributed macOS Electron app interface with a refined macOS Sequoia aesthetic, modern sidebar navigation, interactive icon customizer canvas, streamlined 1-click & batch injection workflows, and updated AI/Cloud drawers matching the Figma reference.
+## Current Milestone: v5.0 Streamlined Icon Manager & Desktop Accessibility Overhaul
+
+**Goal:** Remove non-functional AGY AI Generator and Canvas Icon Studio to focus purely on high-performance single-app and batch icon management with macosicons.com, while fixing all desktop mouse scrolling, clipping floating hover menus, and accessibility issues.
 
 **Target features:**
-- **Modern macOS Sequoia Shell & Sidebar Layout**: Native collapsible sidebar navigation, traffic-light integrated window frame, fluid responsive layout (Sidebar + App Explorer Grid + Canvas Inspector + Live Dock simulator).
-- **Refined Liquid Dark Glass Design System & Tokens**: Updated design tokens, typography, Doppelrand double-bezel card geometry, ambient glow lighting, and Spring/Lenis physics.
-- **Revamped Canvas & Icon Customizer Studio**: Interactive 512x512 squircle editor with live layer controls, custom gradients, icon glyph picker, drop shadow tuning, and real-time Dock preview.
-- **Streamlined 1-Click & Batch Icon Changer Workflow**: Intuitive multi-app selection, drag-and-drop icon replacement, instant rollback, and feedback toasts.
-- **Modernized macOSIcons Cloud Gallery & AGY AI Drawer**: High-fidelity modal/drawer UI for browsing 10,000+ community icons and AI icon synthesis.
-- **Lightweight Vanilla TS + Tailwind CSS v4 Architecture**: Zero-runtime framework bloat, fast HMR, and smooth 60fps animations.
+- **Remove AGY AI Generator Subsystem**: Completely purge AI generator frontend drawer/views, prompt generation, backend routes/engine (`core/agy_engine.py`), API endpoints, and associated tests.
+- **Remove Canvas Icon Customizer Studio**: Remove customizer canvas, 512x512 / 1024x1024 squircle editor, Lucide glyph picker, gradient tool, and related export tabs/stores.
+- **Core App Focus (Per-App & Batch Apply via macosicons.com)**: Streamline navigation and UI exclusively for App Explorer single-app replacement, batch apply workbench, and macOSIcons cloud gallery search & injection.
+- **Fix Contextual Floating Hover Menus**: Prevent action menus and tooltips from clipping or wrapping inside parent containers (`overflow: hidden` / stacking contexts).
+- **Fix Desktop Accessibility & Mouse Scroll Engine**: Resolve mouse wheel scroll failures across containers (investigating Lenis smooth scroll interception, overflow CSS, flex layouts, and focus traps), ensuring seamless keyboard and mouse wheel scrolling across all views.
+- **Comprehensive UI & Code Review**: Conduct thorough `/gsd-code-review` and `/gsd-ui-review` passes to guarantee zero dead code, WCAG accessibility compliance, and 100% passing test suites.
 
 ## Requirements
 
@@ -23,45 +24,43 @@ Seamless, reliable, and visually stunning macOS application icon injection, gene
 - [x] **CORE-01**: Native Swift helper & NSWorkspace icon injection with automatic cache refresh.
 - [x] **CORE-02**: macOSIcons REST API client with multi-resolution `.icns` priority downloading.
 - [x] **CORE-03**: SQLite 3 Launchpad database repair for orphaned and ghost icon records.
-- [x] **CORE-04**: Google Antigravity (AGY) AI icon synthesis engine integration.
 - [x] **CORE-05**: Menubar status item integration (rumps / AppKit / fallback).
-- [x] **CORE-06**: Comprehensive test suite (149 passing unit, integration, and UI parser tests).
-- [x] **UI-01**: Liquid Dark Glass design tokens, OLED backdrop, Doppelrand double-bezel card architecture, and ambient mesh lighting.
-- [x] **UI-02**: Modern Vite build configuration and bundling pipeline outputting clean static assets for backend serving.
-- [x] **UI-03**: Physics-based smooth scrolling (Lenis) and GPU-safe viewport entry animations.
-- [x] **UI-04**: Redesigned 512x512 squircle canvas editor with live gradient preview, layer controls, and real-time Dock simulator.
-- [x] **UI-05**: Modernized App list grid with fuzzy instant search, status badges, and 1-click batch injection.
-- [x] **UI-06**: Overhauled AI Generation & macOSIcons cloud search drawers with fluid island modals.
 - [x] **ELEC-01**: `electron-vite` scaffold with Main, Preload, and Renderer architecture matching macOS HIG and Liquid Glass styling.
 - [x] **ELEC-02**: Background Python process supervisor with dynamic port negotiation, healthcheck polling, and leak-proof shutdown.
 - [x] **ELEC-03**: PyInstaller spec and build script to produce a standalone darwin executable for `mac_icon_studio`.
 - [x] **ELEC-04**: Typed Electron IPC bridge for native macOS file dialogs, drag-and-drop, and system events.
 - [x] **ELEC-05**: `electron-builder` configuration for building DMG and `.app` bundles with ad-hoc signing scripts.
-- [x] **DESK-01**: Modern macOS Sequoia Shell with collapsible sidebar navigation, window controls integration, and responsive view containers. (`SHELL-01`, `SHELL-02`, `SHELL-03`, `SHELL-04` -> Phase 13 Complete ✓)
-- [x] **DESK-02**: Updated Liquid Glass design token system (colors, glass blur, borders, glow effects, typography) aligned with Figma reference. (`TOKN-01`, `TOKN-02`, `TOKN-03` -> Phase 14 Complete ✓)
-- [x] **DESK-03**: Revamped App Explorer grid with compact cards, multi-selection, quick-actions, and status indicators. (`EXPL-01`, `EXPL-02`, `EXPL-03` -> Phase 15 Complete ✓)
-- [x] **DESK-04**: Enhanced Canvas & Customizer Studio with squircle geometry controls, gradient/color pickers, icon scaling/shadows, and real-time Dock preview. (`STUD-01`, `STUD-02`, `STUD-03`, `STUD-04` -> Phase 16 Complete ✓)
-- [x] **DESK-05**: Streamlined 1-Click & Batch Icon Changer flow with drag-and-drop dropzones and feedback toasts. (`INJC-01`, `INJC-02`, `INJC-03` -> Phase 17 Complete ✓)
-- [x] **DESK-06**: Redesigned macOSIcons Cloud Gallery & AGY AI generator drawers with card layouts, tags, and direct injection. (`CLOD-01`, `CLOD-02`, `CLOD-03` -> Phase 18 Complete ✓)
+- [x] **DESK-01**: Modern macOS Sequoia Shell with collapsible sidebar navigation, window controls integration, and responsive view containers.
+- [x] **DESK-02**: Updated Liquid Glass design token system (colors, glass blur, borders, glow effects, typography) aligned with Figma reference.
+- [x] **DESK-03**: Revamped App Explorer grid with compact cards, multi-selection, quick-actions, and status indicators.
+- [x] **DESK-05**: Streamlined 1-Click & Batch Icon Changer flow with drag-and-drop dropzones and feedback toasts.
+- [x] **DESK-06**: Redesigned macOSIcons Cloud Gallery with card layouts, tags, and direct injection.
 
 ### Active
-- None (Milestone v4.0 Shipped ✓)
+- [ ] **PURG-01**: Complete removal of AGY AI Generator backend engine (`core/agy_engine.py`), API routes, frontend drawer components, store bindings, and AI test suites.
+- [ ] **PURG-02**: Complete removal of Canvas Icon Customizer Studio (squircle editor, gradient tools, layer controls, glyph picker, canvas preview/export stores).
+- [ ] **STRM-01**: Streamlined sidebar navigation and view routing focused exclusively on App Explorer, Batch Workbench, macOSIcons Cloud Search, and Launchpad Doctor.
+- [ ] **A11Y-01**: Fix mouse wheel scroll failures across all desktop views, containers, and modals (Lenis scroll interception, overflow containers, focus traps).
+- [ ] **A11Y-02**: Fix contextual floating hover action menus getting wrapped or clipped by overflow boundaries.
+- [ ] **QUAL-01**: Full `/gsd-ui-review` and `/gsd-code-review` verification pass with zero dead code and 100% passing test suites.
 
 ### Out of Scope
 - Windows / Linux porting (macOS-specific Cocoa and Launchpad APIs).
 - Online subscription / mandatory cloud login (all operations remain completely local).
 - Heavy frontend framework migration (maintaining pure Vanilla TS + Tailwind CSS v4 performance).
+- In-app custom icon creation/drawing studio (delegated to standard macOS design tools; app focuses on management & injection).
+- Local AI model generation (removed per product focus).
 
 ## Context
 - **Desktop Wrapper**: Electron 39+ with `electron-vite` and `electron-builder`, modeled after reference implementation in `/Users/chiio/VSCode/moonvert`.
-- **Backend**: Python 3.11+ REST API Server (`mac_icon_studio.py`), Cocoa NSWorkspace bridge (`core/bridge.py`), macOS utility functions (`core/mac_utils.py`), and AGY AI engine (`core/agy_engine.py`).
-- **Frontend Architecture**: Vite + TypeScript + Tailwind CSS v4 + Lenis smooth scroll + Canvas Studio.
+- **Backend**: Python 3.11+ REST API Server (`mac_icon_studio.py`), Cocoa NSWorkspace bridge (`core/bridge.py`), and macOS utility functions (`core/mac_utils.py`).
+- **Frontend Architecture**: Vite + TypeScript + Tailwind CSS v4 + native/smooth scroll + Nanostores.
 - **Design Guidelines**: macOS Sequoia Human Interface Guidelines + Liquid Dark Glass + Doppelrand double-bezel geometry + Figma Design Reference.
 
 ## Constraints
 - **Compatibility**: macOS 12+ (Monterey, Ventura, Sonoma, Sequoia) on Apple Silicon (arm64) & Intel (x64).
 - **Zero Orphaned Processes**: Python backend daemon MUST cleanly terminate when the Electron app window is closed or quit.
-- **Preserve Existing Web Engine**: Web UI must function both when run standalone in Electron and when served locally.
+- **Accessibility & Scroll Ergonomics**: Native mouse wheel scrolling must work on every scrollable container without keyboard dependency.
 
 ## Key Decisions
 | Decision | Rationale | Outcome |
@@ -71,7 +70,8 @@ Seamless, reliable, and visually stunning macOS application icon injection, gene
 | PyInstaller Binary Sidecar | Eliminates requirement for end users to install Python or pip dependencies | ✓ Validated |
 | Native ICNS Priority | Highest quality multi-DPI asset preservation for macOS system icons | ✓ Validated |
 | Liquid Glass & Doppelrand | Delivers Awwwards-tier Apple/Linear agency aesthetics matching modern macOS Sequoia | ✓ Validated |
-| Vanilla TS + Tailwind CSS v4 | High-performance zero-runtime UI layer for responsive desktop rendering | ✓ Validated |
+| Focus on Icon Management | Removing AI and Canvas studio streamlines bundle size, maintenance, and focuses on core value | Proposed (v5.0) |
+| Native Scroll Ergonomics | Eliminate scroll traps and mouse wheel blocking across desktop app views | Proposed (v5.0) |
 
 ## Evolution
 
@@ -84,11 +84,12 @@ This document evolves at phase transitions and milestone boundaries.
 4. Decisions to log? → Add to Key Decisions
 5. "What This Is" still accurate? → Update if drifted
 
-**After each milestone** (via `/gsd:complete-milestone`):
+**After each milestone** (via `/gsd-complete-milestone`):
 1. Full review of all sections
 2. Core Value check — still the right priority?
 3. Audit Out of Scope — reasons still valid?
 4. Update Context with current state
 
 ---
-*Last updated: 2026-08-20 after milestone v4.0 initialization*
+*Last updated: 2026-08-20 after milestone v5.0 initialization*
+
