@@ -1,418 +1,332 @@
-# Pitfalls Research: Python Cocoa Backend & Electron Desktop App Architecture
+# Pitfalls Research: Milestone v4.0 Modern Desktop UI Overhaul & Liquid Studio Experience
 
-**Domain:** macOS Desktop Utility Architecture (Electron 39+, Python 3.11+ Cocoa Sidecar, PyInstaller, AppKit/NSWorkspace, Gatekeeper, Ad-Hoc Signing)  
-**Milestone:** v3.0 — Standalone Electron Desktop App & Native macOS Architecture  
-**Researched:** 2026-08-15  
-**Confidence:** HIGH (Grounded in macOS Sequoia API constraints, PyObjC Cocoa runtime, PyInstaller frozen mechanics, and verified Electron sidecar patterns from `moonvert`)
-
----
-
-## Executive Summary
-
-Wrapping a Python Cocoa/AppKit backend (`mac_icon_studio.py` + `core/`) inside an Electron desktop application on macOS presents unique cross-runtime architectural challenges. Unlike standard pure-Node or pure-Python applications, a hybrid **Electron-Vite + Python Sidecar** architecture spans two separate runtime environments (Chromium/Node.js and CPython/Mach-O) interacting with native macOS system APIs (`NSWorkspace`, Launchpad SQLite databases, icon services cache, and Swift helpers).
-
-This document details the **6 critical pitfall domains**, failure modes, root causes, concrete code-level prevention strategies, and roadmap phase alignments required to ensure zero orphaned processes, leak-proof security, instantaneous startup, and flawless macOS Gatekeeper compliance.
+**Domain:** macOS Electron Desktop UI / Liquid Glassmorphism / Canvas Studio / Native Icon Injection
+**Researched:** 2026-08-20
+**Confidence:** HIGH
 
 ---
 
-## Critical Pitfalls Matrix
+## Critical Pitfalls
 
-| Pitfall ID | Risk Domain | Severity | Primary Failure Mode | Mitigation Strategy | Phase |
-|---|---|---|---|---|---|
-| **PIT-01** | Process Supervision | **CRITICAL** | Orphaned Python processes lock listening ports on Electron crash or `SIGKILL`. | Dual-layer supervision: `stdin` EOF watcher + parent PID polling in Python; tree-kill in Node. | Phase 2 |
-| **PIT-02** | Network & Security | **CRITICAL** | Port collision on `8999` and cross-origin hijacking via local browser tabs. | Dynamic ephemeral port assignment (`--port 0`) + cryptographic bearer token (`X-Studio-Token`). | Phase 2 |
-| **PIT-03** | macOS Security & Code Signing | **HIGH** | Gatekeeper termination (`SIGKILL 137`), App Translocation, or missing JIT entitlements. | Ad-hoc signing pipeline with Hardened Runtime entitlements (`allow-jit`, `disable-library-validation`). | Phase 5 |
-| **PIT-04** | Cocoa / AppKit Threading | **HIGH** | Main thread blocking in child process, `rumps` menubar conflicts, and runtime `swift` CLI prompts. | Headless sidecar mode (disable `rumps`), precompiled Swift Mach-O binary, and SQLite busy timeouts. | Phase 3 |
-| **PIT-05** | Packaging & Asset Resolution | **HIGH** | `_MEIPASS` path errors, ASAR execution failure, and slow cold starts from `--onefile`. | PyInstaller `--onedir` in `extraResources` + `process.resourcesPath` dynamic resolver. | Phase 4 |
-| **PIT-06** | File Permissions & TCC | **MEDIUM** | Write failures on `/Applications/*.app` and Launchpad DB lock during Dock refresh. | Pre-flight write check, graceful permission dialogs, atomic SQLite transactions, and Dock restart sequencing. | Phase 3 |
+### Pitfall 1: Multi-Layer CSS `backdrop-filter` Compounding & Transparent Window GPU Thrashing
 
----
+**What goes wrong:**
+Electron with `transparent: true` and `vibrancy: 'under-window'` combined with nested HTML elements utilizing CSS `backdrop-filter: blur(40px)` or `backdrop-filter: blur(50px)` causes severe framerate drops (plummeting to 15–20 fps during window resizing or list scrolling), excessive GPU memory consumption (600MB–1.5GB VRAM), and visual flickering/shearing on macOS Sequoia Retina displays.
 
-## Detailed Pitfall Analyses
+**Why it happens:**
+Chromium's Skia rendering engine performs multi-pass Gaussian blur rasterization across every distinct stacking context. When transparent vibrancy is enabled on macOS, every paint invalidation recalculates both the macOS Window Server compositor layers and web render layers. Nesting multiple frosted glass cards inside a scrollable glass container forces the compositor to re-sample and re-blur the background for dozens of moving elements per frame.
 
-### 1. Zombie / Orphaned Python Processes (Process Supervision)
+**How to avoid:**
+- Limit `backdrop-filter: blur(...)` strictly to top-level fixed/sticky shell chrome (such as the collapsible sidebar and top navigation/toolbar).
+- Never apply `backdrop-filter` to repeating list or grid items (like `AppCard` or cloud gallery cards). Instead, style inner cards using semi-transparent solid background fills (e.g., `rgba(22, 36, 27, 0.75)` or `--bg-card`) with crisp double-bezel borders (`--border-hairline` and `inset 0 1px 1px 0 rgba(...)`).
+- Enforce CSS isolation and GPU containment: add `contain: paint` and `contain: layout` to scrollable containers and cards.
+- On low-power mode or high-frequency scrolling, reduce blur radius tokens from `50px` to `20px` or temporarily disable backdrop filters during active scroll events.
 
-#### What Goes Wrong
-When Electron is closed normally, standard lifecycle hooks (`app.on('before-quit')`, `window.on('close')`) allow Node.js to terminate child processes. However, if Electron:
-1. Crashes abruptly due to a native module error, OOM, or Chromium `SIGSEGV` / `SIGABRT`.
-2. Is force-quit by the user via Activity Monitor, Force Quit dialog, or Terminal (`kill -9 <electron_pid>`).
-3. Is suspended or killed during macOS OS shutdown / restart.
+**Warning signs:**
+- Activity Monitor shows `Google Chrome Helper (GPU)` consuming >80% GPU during app window resizing.
+- App list scroll feels jittery or drops below 60fps on 4K/5K external Retina displays.
+- Fan speed ramps up when idling on the 3-column studio layout.
 
-In these scenarios, Node.js lifecycle hooks **never execute**. The spawned Python child process is adopted by macOS `launchd` (PID 1) and continues running invisibly in the background. The orphaned Python process retains exclusive binding on the HTTP port and maintains file locks on cache directories. When the user relaunches Electron, the new instance fails with `EADDRINUSE` or binds to an alternate port while the stale daemon consumes CPU/RAM indefinitely.
-
-#### Why It Happens
-On POSIX operating systems (including macOS), child processes are not automatically reaped when their parent terminates abnormally unless explicit kernel or IPC communication mechanisms monitor the lifecycle. Spawning Python via `child_process.spawn()` without parent-death detection guarantees process leakage on abnormal termination.
-
-#### Concrete Prevention Strategies
-
-```
-┌────────────────────────────────────────────────────────┐
-│                   Electron Main Process                │
-│                                                        │
-│   • Spawns Python with stdio: ['pipe', 'pipe', 'pipe'] │
-│   • Passes parent PID via CLI arg: --parent-pid <PID>   │
-│   • On quit: sends SIGTERM -> 2s timeout -> SIGKILL    │
-└───────────────────────────┬────────────────────────────┘
-                            │ (stdin pipe / OS PID)
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│              Python Sidecar Daemon (mac_icon_studio)   │
-│                                                        │
-│   1. Watchdog Thread 1: Read sys.stdin.read(1)         │
-│      -> Electron crash closes stdin -> EOF -> Exit(0)  │
-│                                                        │
-│   2. Watchdog Thread 2: Poll os.kill(parent_pid, 0)    │
-│      -> If parent PID == 1 or throws -> Exit(0)        │
-└────────────────────────────────────────────────────────┘
-```
-
-1. **Python `stdin` EOF Watchdog (Fastest Detection):**
-   When Electron spawns Python with piped standard input (`stdio: ['pipe', 'pipe', 'pipe']`), the OS pipe remains open as long as the Electron process lives. If Electron dies for any reason (even `kill -9`), the kernel immediately closes the write end of the pipe, causing `sys.stdin.read(1)` to return empty string (EOF).
-   ```python
-   def start_stdin_death_monitor():
-       def _monitor():
-           try:
-               while True:
-                   chunk = sys.stdin.read(1)
-                   if not chunk:  # EOF reached -> Parent died
-                       break
-           except Exception:
-               pass
-           finally:
-               os._exit(0)
-       
-       thread = threading.Thread(target=_monitor, daemon=True)
-       thread.start()
-   ```
-
-2. **Parent PID Polling Watchdog (Secondary Defense):**
-   Pass Electron's PID via `--parent-pid <pid>` and poll every 1,000ms. If `os.getppid() == 1` (re-parented to `launchd`) or `os.kill(parent_pid, 0)` raises `ProcessLookupError` / `PermissionError`, terminate immediately.
-   ```python
-   def start_parent_pid_monitor(parent_pid: int):
-       def _monitor():
-           while True:
-               time.sleep(1.0)
-               if os.getppid() == 1:
-                   os._exit(0)
-               try:
-                   os.kill(parent_pid, 0)
-               except OSError:
-                   os._exit(0)
-       
-       thread = threading.Thread(target=_monitor, daemon=True)
-       thread.start()
-   ```
-
-3. **Node.js Process Tree Kill & Pre-flight Cleanup:**
-   - In Electron main process, track the child process PID.
-   - On startup, check if any stale daemon is occupying the port or running under the app's bundle identifier, and purge before starting a new instance.
-   - On clean exit, issue HTTP `POST /api/shutdown`, wait 1,500ms, then call `treeKill(child.pid, 'SIGTERM')` with a fallback to `SIGKILL`.
-
-**Phase to Address:** Phase 2 (Python Sidecar Process Supervisor & Secure IPC Bridge).
+**Phase to address:**
+Phase DESK-01 (macOS Sequoia Shell & Sidebar Layout) & Phase DESK-02 (Liquid Glass Design Tokens & Doppelrand Geometry).
 
 ---
 
-### 2. Port Collisions & CORS / Local Origin Security
+### Pitfall 2: Frameless Drag Region (`-webkit-app-region: drag`) Hijacking Interactive Controls in Sidebar & Titlebar
 
-#### What Goes Wrong
-1. **Port Collisions:** Hardcoding `PORT = 8999` in `core/config.py` causes startup failures if another developer utility, local web server, or previous instance is running on port 8999.
-2. **Localhost CSRF / Origin Hijacking:** If the Python HTTP server binds to `127.0.0.1:8999` without authentication, any malicious script executing inside a standard web browser (Safari/Chrome) visited by the user can make background `POST` requests to `http://127.0.0.1:8999/api/inject` or `/api/clean-ghost-icons`, triggering unauthorized system modifications, cache flushing, or Launchpad database tampering.
+**What goes wrong:**
+Buttons, search inputs, tabs, modal close controls, and sliders placed inside or adjacent to `-webkit-app-region: drag` headers become unclickable, swallow mouse hover/click events, block text selection, or trigger unexpected window dragging and window maximizing on double-click.
 
-#### Why It Happens
-`127.0.0.1` binds locally to all loopback consumers on the Mac. Standard browser CORS protections only prevent reading cross-origin responses unless preflighted; "simple" `POST` requests or `GET` endpoints with query parameters can still trigger side-effects on unauthenticated local servers (DNS Rebinding & Cross-Site Port Scanning).
+**Why it happens:**
+In Electron on macOS, `-webkit-app-region: drag` intercepts OS-level mouse events before Chromium dispatches DOM events. Any interactive child element located within a draggable area MUST explicitly have `-webkit-app-region: no-drag` applied. Furthermore, macOS Sequoia enforces strict window tiling and traffic light hit-testing zones (`trafficLightPosition: { x: 18, y: 18 }`), causing misaligned drag bounds to overlap traffic lights or make sidebar navigation links completely dead.
 
-#### Concrete Prevention Strategies
+**How to avoid:**
+- Isolate draggable areas to dedicated, non-interactive drag strips or empty header padding rather than wrapping entire component trees in `app-drag-region`.
+- Add `.app-no-drag` (`-webkit-app-region: no-drag`) to all interactive elements: buttons, search inputs, category filter pills, sidebar nav items, sliders, and color pickers.
+- Maintain a strict 84px left padding clearance (`traffic-light-clearance`) on top-left bars to prevent DOM overlays from intercepting native close/minimize/maximize traffic light clicks.
+- Avoid applying `drag` to scrollable containers or flex children that dynamically expand.
 
-1. **Dynamic Ephemeral Port Discovery:**
-   - Instead of static port `8999`, Electron requests port `0` (or finds an available port using `net.createServer()`).
-   - Python binds with `server_address = ('127.0.0.1', 0)` and extracts the OS-assigned port:
-     ```python
-     server = HTTPServer(('127.0.0.1', 0), StudioHandler)
-     assigned_port = server.server_address[1]
-     # Print structured handshake JSON to stdout for Electron main process
-     print(json.dumps({"event": "ready", "port": assigned_port, "token": auth_token}), flush=True)
-     ```
-   - Electron reads `stdout`, parses the JSON handshake, and routes all renderer requests to `http://127.0.0.1:${assigned_port}`.
+**Warning signs:**
+- Inability to focus or type in the app search input.
+- Double-clicking a tab or button maximizes/restores the window instead of executing the button action.
+- Cursor fails to change to pointer over buttons in the header area.
 
-2. **Cryptographic Bearer Token Validation:**
-   - Electron generates a random 256-bit hexadecimal string via `crypto.randomBytes(32).toString('hex')`.
-   - Electron passes `--auth-token <token>` to Python at spawn.
-   - Python `StudioHandler` checks incoming requests:
-     ```python
-     auth_header = self.headers.get("X-Studio-Token")
-     if not auth_header or not secrets.compare_digest(auth_header, expected_token):
-         self.send_response(403)
-         self.end_headers()
-         self.wfile.write(b'{"error": "Unauthorized local access"}')
-         return
-     ```
-   - The token is only known to Electron's Main and Preload contexts; external browsers cannot guess it.
-
-3. **Strict Host Header Verification:**
-   - Reject any incoming request whose `Host` header is not strictly `127.0.0.1:<port>` or `localhost:<port>` to eliminate DNS rebinding attacks.
-
-4. **Electron webPreferences Isolation:**
-   - Configure `BrowserWindow` with:
-     ```typescript
-     webPreferences: {
-       preload: path.join(__dirname, '../preload/index.mjs'),
-       contextIsolation: true,
-       nodeIntegration: false,
-       sandbox: true,
-       webSecurity: true
-     }
-     ```
-   - Intercept navigation and window creation (`setWindowOpenHandler`) to prevent renderer from opening untrusted external URLs in the app shell.
-
-**Phase to Address:** Phase 2 (Python Sidecar Process Supervisor & Secure IPC Bridge).
+**Phase to address:**
+Phase DESK-01 (macOS Sequoia Shell & Sidebar Layout).
 
 ---
 
-### 3. macOS Gatekeeper, Permissions, App Translocation & Ad-Hoc Signing
+### Pitfall 3: Canvas High-DPI / Retina Blur, Superellipse Path Inaccuracy, and Drop Shadow Clipping Artifacts
 
-#### What Goes Wrong
-1. **Apple Silicon Crash (`SIGKILL 137`):** On macOS Apple Silicon (arm64), binaries without a valid code signature or with corrupted internal dylibs are killed immediately on launch by the macOS kernel with `SIGKILL (code 137)`.
-2. **App Translocation (Quarantine Isolation):** When a user downloads a `.zip` or `.dmg` from GitHub or the web, macOS applies the `com.apple.quarantine` extended attribute. If run from `~/Downloads`, Gatekeeper executes the `.app` from a read-only randomized mount point (`/private/var/folders/.../AppTranslocation/.../`). Any attempt by Python or Electron to write to `process.resourcesPath` or local directories fails with `EROFS` / `Read-only file system`.
-3. **Hardened Runtime Entitlements Conflicts:** If Hardened Runtime is enabled without specific JIT and memory flags, CPython and PyObjC dynamic libraries will crash when allocating executable memory.
+**What goes wrong:**
+1. Icons rendered on the canvas appear blurry or pixelated when displayed on Retina screens or exported to `.png` / `.icns`.
+2. The squircle drop shadow is completely cropped off with a hard rectangular border, or bleeds dark rectangular fills under semi-transparent glass backgrounds.
+3. The continuous superellipse shape looks like a generic CSS rounded rectangle or displays sharp corner kinks due to incorrect mathematical exponents ($n=4.5$ vs Apple's standard continuous curvature) or insufficient trigonometric step resolution.
 
-#### Why It Happens
-macOS Sequoia and Sonoma strictly enforce System Integrity Protection (SIP), Gatekeeper, and Hardened Runtime restrictions. Bundled binary engines (Python Mach-O, PyObjC dylibs, Swift helper) must satisfy runtime signing invariants.
+**Why it happens:**
+- HTML5 Canvas `width` and `height` attributes govern internal backing store pixel dimensions, while CSS `width` and `height` govern display layout dimensions. Without setting backing store dimensions to high resolution (1024×1024 master backing store) and matching device pixel ratios, the canvas rasterizes at standard 1x and upscales.
+- When `ctx.clip()` is applied on a superellipse path, calling `ctx.shadowColor` and `ctx.shadowBlur` inside the clipped region clips out the shadow because the shadow falls *outside* the path boundaries. Conversely, drawing an unclipped shadow on the canvas background without masking leaves a solid dark footprint beneath translucent materials.
+- Apple’s continuous squircle requires a parametric Lamé curve formulation ($|x/a|^n + |y/b|^n = 1$) where $x(t) = a \cdot \text{sgn}(\cos t)|\cos t|^{2/n}$ and $y(t) = b \cdot \text{sgn}(\sin t)|\sin t|^{2/n}$, evaluated across at least 128–256 steps.
 
-#### Concrete Prevention Strategies
+**How to avoid:**
+- Maintain a fixed 1024×1024 high-resolution internal backing store (`canvas.width = 1024; canvas.height = 1024;`) and scale via CSS (`w-64 h-64 md:w-80 md:h-80 object-contain`) for crisp Retina fidelity.
+- Execute rendering in a strict multi-pass sequence:
+  - **Pass 1 (Shadow):** On unclipped context, draw superellipse path with `shadowColor`, `shadowBlur`, `shadowOffsetY`, and soft fill.
+  - **Pass 2 (Content Clip):** `ctx.save()`, create `Path2D` superellipse, `ctx.clip()`, draw background fill (gradient/glass), draw specular top sheen highlight, draw vector SVG glyph (`Path2D(state.iconSvgPath)`), then `ctx.restore()`.
+  - **Pass 3 (Specular Bezel):** On unclipped context, stroke superellipse path with semi-transparent specular border gradient.
+- Cache `Path2D` instances using data hash checks to prevent re-computing trigonometric curves on every frame.
 
-1. **Inside-Out Ad-Hoc Code Signing Protocol:**
-   Code signing must sign nested binaries before signing the outer `.app` container bundle.
-   ```bash
-   # 1. Strip quarantine and extended attributes
-   xattr -cr "$APP_PATH"
+**Warning signs:**
+- Exported PNG files from canvas look blurry at 512×512 or 1024×1024.
+- Hard black lines or rectangular shadow cuts at the canvas edges.
+- Canvas render latency >16ms during live gradient slider adjustments.
 
-   # 2. Sign nested Python standalone binaries and Swift helpers
-   if [ -f "$APP_PATH/Contents/Resources/python/mac_icon_studio" ]; then
-       codesign --force --options runtime --entitlements "$ENTITLEMENTS" --sign - "$APP_PATH/Contents/Resources/python/mac_icon_studio"
-   fi
-   if [ -f "$APP_PATH/Contents/Resources/bin/launchpad_helper" ]; then
-       codesign --force --options runtime --sign - "$APP_PATH/Contents/Resources/bin/launchpad_helper"
-   fi
-
-   # 3. Sign all embedded frameworks and native dylibs
-   find "$APP_PATH/Contents/Frameworks" -type f \( -name "*.dylib" -o -name "*.so" -o -name "*.node" \) -exec codesign --force --options runtime --sign - {} + 2>/dev/null || true
-
-   # 4. Sign main application bundle with hardened runtime entitlements
-   codesign --force --deep --options runtime --entitlements "$ENTITLEMENTS" --sign - "$APP_PATH"
-
-   # 5. Strict verification
-   codesign --verify --deep --strict --verbose=2 "$APP_PATH"
-   ```
-
-2. **Required Entitlements Configuration (`entitlements.mac.plist`):**
-   ```xml
-   <?xml version="1.0" encoding="UTF-8"?>
-   <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-   <plist version="1.0">
-   <dict>
-       <key>com.apple.security.cs.allow-jit</key>
-       <true/>
-       <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
-       <true/>
-       <key>com.apple.security.cs.disable-library-validation</key>
-       <true/>
-       <key>com.apple.security.cs.allow-dyld-environment-variables</key>
-       <true/>
-   </dict>
-   </plist>
-   ```
-
-3. **Storage Relocation Strategy (Defeating App Translocation):**
-   - Direct all dynamic writes, icon caches, and logs to `app.getPath('userData')` (e.g. `~/Library/Application Support/Launchpad Icon Studio/`) or `~/.mac_icon_cache`.
-   - Never write to `process.resourcesPath`, `__dirname`, or the application bundle root.
-
-**Phase to Address:** Phase 5 (Electron-Builder Packaging, Hardened Runtime & Distribution).
+**Phase to address:**
+Phase DESK-04 (Enhanced Canvas & Customizer Studio).
 
 ---
 
-### 4. Cocoa / AppKit Threading Issues & Python Child Process Execution
+### Pitfall 4: Electron Sandboxed Drag-and-Drop File Path Resolution & Default Page Navigation Swallowing
 
-#### What Goes Wrong
-1. **AppKit Main Thread Violation:** Cocoa UI components (`NSApplication`, `NSMenu`, `rumps` menubar status item) must be initialized and pumped strictly on the OS main thread (thread 0). In a hybrid app, Electron's Main Process already owns macOS thread 0 and manages the native window, dock icon, and menubar. If the spawned Python sidecar also attempts to run `rumps.App.run()` or `NSApplication.sharedApplication().run()`, the processes collide, create duplicate dock icons, or throw `NSInternalInconsistencyException`.
-2. **Swift Helper Runtime Compilation Failure:** Currently, `core/bridge.py` writes Swift code to `/tmp/launchpad_icon_helper.swift` and invokes `swift /tmp/...` using `subprocess.run(["swift", ...])`. On end-user Macs that do not have Xcode or Xcode Command Line Tools installed, running the `swift` interpreter command fails with error `command not found: swift` or triggers a disruptive macOS popup prompting the user to install developer tools.
-3. **Launchpad SQLite Database Locks:** `core/mac_utils.py` directly queries and modifies `com.apple.dock.launchpad/db/db`. If macOS Dock is simultaneously updating or reading the database, SQLite raises `sqlite3.OperationalError: database is locked`.
+**What goes wrong:**
+- Dragging an image (`.png`, `.icns`, or `.app`) onto the app window causes Electron to immediately navigate away from the application to display the raw file (e.g. `file:///Users/username/icon.png`), terminating the UI session and losing state.
+- In sandboxed Electron (`sandbox: true`, `contextIsolation: true`), accessing `e.dataTransfer.files[0].path` returns an empty string `""` or undefined, causing native Python injection and image loading to silently fail.
 
-#### Why It Happens
-`mac_icon_studio.py` was originally structured for standalone CLI / menubar usage where Python owned the menubar. In an Electron desktop app, Electron is the parent GUI host. Additionally, interpreted Swift scripting relies on the developer toolchain, which is not present on standard consumer Macs.
+**Why it happens:**
+- The default web browser behavior for unhandled file drops on `window` or `document` is navigation to the dropped file URI.
+- Chromium sandbox security deprecates direct `File.path` access on renderer `File` objects. In Electron 39+, native absolute file paths MUST be obtained via Electron’s `webUtils.getPathForFile(file)` inside the preload script.
 
-#### Concrete Prevention Strategies
+**How to avoid:**
+- Register global event listeners on `window` to prevent default drag-and-drop navigation:
+  ```typescript
+  window.addEventListener('dragover', (e) => e.preventDefault(), false);
+  window.addEventListener('drop', (e) => e.preventDefault(), false);
+  ```
+- Expose `getPathForFile: (file: File) => webUtils.getPathForFile(file)` in preload via `contextBridge.exposeInMainWorld('electronAPI', ...)`.
+- In dropzone handlers, read `window.electronAPI.getPathForFile(file)` for native backend operations, and fallback to `FileReader.readAsDataURL(file)` for in-memory canvas preview rendering.
+- Implement robust drag enter/leave counters to prevent drag highlights from flickering when hovering over nested child DOM elements.
 
-1. **Headless Python Sidecar Mode (`--headless`):**
-   Add a `--headless` / `--sidecar` CLI flag to `mac_icon_studio.py`. When launched by Electron:
-   - Completely bypass `core.menu_bar.run_menu_bar_app()`.
-   - Do not initialize `rumps` or `PyObjCTools.AppHelper.runEventLoop()`.
-   - Run only the lightweight `HTTPServer` on a background worker thread or main thread with clean signal handlers.
-   - Electron Main Process provides the native macOS Menubar Tray (`new Tray(...)`) and Dock menu using native Electron APIs.
+**Warning signs:**
+- Dropping an icon replaces the entire UI with the image file.
+- Console error: `Cannot read properties of undefined (reading 'path')` or empty string sent to backend API.
+- Dropzone highlight ring remains stuck active after drag leaves the window.
 
-2. **Precompiled Swift Mach-O Binary (`launchpad_helper`):**
-   - Replace on-the-fly Swift script execution with a pre-compiled native Mach-O binary compiled during build time:
-     ```bash
-     swiftc -O -target arm64-apple-macos12.0 -o dist/bin/darwin-arm64/launchpad_helper core/swift/launchpad_icon_helper.swift
-     swiftc -O -target x86_64-apple-macos12.0 -o dist/bin/darwin-x64/launchpad_helper core/swift/launchpad_icon_helper.swift
-     lipo -create -output dist/bin/launchpad_helper dist/bin/darwin-arm64/launchpad_helper dist/bin/darwin-x64/launchpad_helper
-     ```
-   - `core/bridge.py` executes the compiled binary directly (`dist/bin/launchpad_helper get_icon ...`), eliminating the runtime `swift` CLI dependency.
-
-3. **SQLite Busy Handler & WAL Awareness:**
-   - Configure SQLite connections in `core/mac_utils.py` with explicit timeout and pragmas:
-     ```python
-     conn = sqlite3.connect(db_path, timeout=10.0)
-     conn.execute("PRAGMA busy_timeout = 10000;")
-     conn.execute("PRAGMA journal_mode = WAL;")
-     ```
-   - Perform Launchpad repairs in atomic transactions (`BEGIN IMMEDIATE`) and issue `killall Dock` after closing database connections to trigger Dock's clean cache rebuild.
-
-**Phase to Address:** Phase 3 (Native Swift Mach-O Helper & Headless Cocoa Engine).
+**Phase to address:**
+Phase DESK-05 (Streamlined 1-Click & Batch Icon Changer Flow).
 
 ---
 
-### 5. Packaging Gotchas: PyInstaller Bundling & Electron-Builder Resource Paths
+### Pitfall 5: Vanilla TypeScript Event Listener Leaks & NanoStore Zombie Subscriptions on Dynamic Re-renders
 
-#### What Goes Wrong
-1. **`_MEIPASS` vs `__dirname` Resolution Failures:** PyInstaller extracts its runtime files into a temporary directory (`sys._MEIPASS` under `/tmp/_MEIxxxxxx`), whereas Electron's main process runs from an ASAR package (`app.asar`) or `process.resourcesPath`. Code referencing `os.path.dirname(__file__)` or relative paths fails in frozen production mode.
-2. **ASAR Archive Binary Execution Failure:** Node.js cannot directly `spawn()` executable binaries that are packaged inside `app.asar` because the macOS kernel cannot execute binaries directly from within a virtual archive format.
-3. **Slow Cold Starts with PyInstaller `--onefile`:** Compiling `mac_icon_studio` with `--onefile` compresses the Python interpreter, standard library, and PyObjC dylibs into a single binary. On every application launch, PyInstaller decompresses ~60MB of libraries to `/tmp/`, causing a 2 to 4 second startup delay and leaving temporary directories if killed.
-4. **Missing PyObjC / SSL Hidden Imports:** Dynamic C extensions (`_ctypes`, `objc._objc`, `AppKit`, `certifi`) are often missed by PyInstaller's static dependency analysis, leading to runtime `ImportError` or `ssl.SSLCertVerificationError` when contacting the macOSIcons API.
+**What goes wrong:**
+Memory consumption continuously increases as the user searches apps, changes filter pills, switches tabs, or updates canvas settings (rising from 70MB to >700MB in 15 minutes). Multiple duplicate network requests or IPC calls fire for a single button click (e.g., clicking "Inject" once triggers 6 simultaneous injection API calls).
 
-#### Why It Happens
-PyInstaller's `--onefile` extraction mechanics and Electron's ASAR virtual filesystem require explicit path abstraction layers and build configuration rules.
+**Why it happens:**
+In pure Vanilla TypeScript (without React or Svelte lifecycle management), component instances (`new AppCard()`, `new AppGrid()`) register DOM event listeners (`addEventListener`) and store subscriptions (`$store.subscribe()`). When parent containers clear the DOM with `container.innerHTML = ''` and instantiate new component instances, the previous event listeners and store subscription callbacks remain alive in memory, retaining detached DOM trees and accumulating duplicate trigger handlers.
 
-#### Concrete Prevention Strategies
+**How to avoid:**
+- Enforce a formal component lifecycle contract on all UI components:
+  ```typescript
+  export interface UIComponent {
+    render(): HTMLElement;
+    destroy(): void;
+  }
+  ```
+- Track all store subscription teardown functions in an internal array: `private unsubs: Array<() => void> = []`.
+- Always invoke `.destroy()` on child instances before re-rendering or clearing container DOM elements.
+- Clean up global window events (`open-api-playground`, `open-maintenance-hub`, resize, keydown) in a centralized teardown registry (`window.__STUDIO_CLEANUP_FN__`).
 
-1. **PyInstaller `--onedir` Directory Compilation:**
-   - Use PyInstaller `--onedir` (matching `moonvert/pyinstaller.spec` architecture) instead of `--onefile`.
-   - Produces an unpacked executable directory (`dist/python/darwin/mac_icon_studio`) that starts in < 80ms with zero extraction overhead.
+**Warning signs:**
+- Multiple toast alerts appear simultaneously for a single action.
+- Chrome DevTools Memory Heap Snapshot shows hundreds of detached `HTMLDivElement` and `CanvasRenderingContext2D` instances.
+- UI sluggishness increases proportionally with the number of search queries executed.
 
-2. **Electron-Builder `extraResources` & ASAR Unpack:**
-   - Configure `electron-builder.ts` to place the Python binary in `extraResources` outside `app.asar`:
-     ```typescript
-     extraResources: [
-       {
-         from: 'dist/python/darwin',
-         to: 'python',
-         filter: ['**/*']
-       },
-       {
-         from: 'dist/bin',
-         to: 'bin',
-         filter: ['**/*']
-       }
-     ]
-     ```
-
-3. **Dual-Mode Binary Path Resolver:**
-   Implement a path resolution helper in Electron Main (`src/main/services/binary-service.ts`):
-   ```typescript
-   import { app } from 'electron';
-   import path from 'node:path';
-
-   export function getPythonBinaryPath(): { execPath: string; isBundled: boolean } {
-     if (app.isPackaged) {
-       return {
-         execPath: path.join(process.resourcesPath, 'python', 'mac_icon_studio'),
-         isBundled: true
-       };
-     }
-     // In development: use local virtualenv python
-     return {
-       execPath: path.join(app.getAppPath(), '.venv', 'bin', 'python'),
-       isBundled: false
-     };
-   }
-   ```
-
-4. **PyInstaller Explicit `hiddenimports` & SSL Certifi Hook:**
-   Configure `launchpad_ico.spec` with full hidden imports:
-   ```python
-   hiddenimports = [
-       'core',
-       'core.bridge',
-       'core.mac_utils',
-       'core.agy_engine',
-       'core.api_client',
-       'core.config',
-       'AppKit',
-       'Foundation',
-       'objc',
-       'sqlite3',
-       'certifi',
-       'dotenv',
-       'secrets',
-   ]
-   # Include certifi CA bundle in datas to ensure SSL verification succeeds
-   import certifi
-   datas = [
-       (certifi.where(), 'certifi')
-   ]
-   ```
-
-**Phase to Address:** Phase 4 (Standalone PyInstaller Compilation & Bundle Pipeline).
+**Phase to address:**
+Phase DESK-01 (macOS Sequoia Shell & Sidebar Layout) & Phase DESK-03 (Revamped App Explorer Grid).
 
 ---
 
-### 6. File Permissions, TCC & System Protection Guardrails
+### Pitfall 6: Sequential macOS Dock / Launchpad Cache Thrashing During Batch Icon Injection
 
-#### What Goes Wrong
-1. **System Protected Paths (SIP):** Users attempting to customize icons for Apple built-in apps (e.g. `/System/Applications/Safari.app`, `/System/Applications/Notes.app`) will fail because macOS System Integrity Protection (SIP) locks the system volume as cryptographically sealed snapshot (`APFS Sealed System Volume`). Modifying these icons results in `Operation not permitted` (errno 1) and can crash the backend if unhandled.
-2. **Permission Escalation Lockups:** Non-system third-party applications in `/Applications` owned by `root:admin` (e.g. installed via installer packages) require write permission. Attempting `chmod u+w` on an unowned app fails silently or triggers permission errors.
+**What goes wrong:**
+Executing batch icon injection across 10–50 applications causes the macOS Dock to restart repeatedly in a violent crash loop (`killall Dock`), freezes the macOS Window Server, corrupts the Launchpad SQLite database icon table, and leaves apps displaying blank white sheets or stale factory icons.
 
-#### Concrete Prevention Strategies
+**Why it happens:**
+Each single-app icon injection via Cocoa `NSWorkspace.setIcon:forFile:` typically requests an icon services cache flush (`killall Dock && killall Finder`). In a loop of 50 apps, triggering 50 sequential Dock restarts locks the macOS Window Server, interrupts ongoing icon cache serialization, and triggers macOS permission throttling.
 
-1. **Pre-flight System Protection Checks:**
-   - `core/mac_utils.py` already includes `SYSTEM_PROTECTED_PREFIXES` check.
-   - Electron UI must visually disable or flag system apps with a clear badge: *"System Protected (macOS SIP)* and inform the user why system apps cannot be directly customized.
+**How to avoid:**
+- Decouple asset injection from Dock cache flushing: in batch mode, inject all selected applications with `refresh: false` flag.
+- Execute exactly ONE atomic system cache flush (`refresh: true` or `killall Dock`) after the entire batch completes.
+- Add progressive throttling (e.g. 50ms delay between app injections) to allow filesystem metadata and extended attributes (`com.apple.ResourceFork`) to settle.
+- Provide a clear progress modal with cancel capability and atomic rollback logs.
 
-2. **Graceful Permission Error Handling:**
-   - If an application bundle is not writable, `core/mac_utils.py` attempts safe `os.access(path, os.W_OK)`.
-   - If write access is denied, return a structured JSON error response (`{"error": "PERMISSION_DENIED", "path": app_path}`) rather than raising an uncaught exception, allowing the Electron UI to show an actionable toast explaining how to grant permissions.
+**Warning signs:**
+- Dock blinks repeatedly 10–20 times during batch execution.
+- Launchpad icons become generic blank white sheets.
+- Background Python process receives `BrokenPipeError` or socket timeout from Cocoa bridge.
 
-**Phase to Address:** Phase 3 (Native Swift Mach-O Helper & Headless Cocoa Engine).
-
----
-
-## Roadmap Phase Alignment & Prevention Schedule
-
-```
-┌────────────────────────────────────────────────────────────────────────────┐
-│                    Milestone v3.0 Prevention Schedule                      │
-├────────────────────────────────────────────────────────────────────────────┤
-│ Phase 1: Electron-Vite Desktop Scaffold & Native Glass Architecture       │
-│   • Eliminate ASAR path conflicts & webPreferences security misconfig       │
-│   • Prevent GPU compositor layer explosion in Electron webContents          │
-├────────────────────────────────────────────────────────────────────────────┤
-│ Phase 2: Python Sidecar Process Supervisor & Secure IPC Bridge             │
-│   • Implement Dual-Watchdog (stdin EOF + PID polling) -> Zero Zombies      │
-│   • Implement Dynamic Port (port 0) + Cryptographic Bearer Auth Token       │
-├────────────────────────────────────────────────────────────────────────────┤
-│ Phase 3: Native Swift Mach-O Helper & Headless Cocoa Engine                │
-│   • Precompile universal Mach-O binary (eliminate runtime swift CLI)        │
-│   • Run Python in headless daemon mode (eliminate rumps/AppKit conflicts)  │
-│   • SQLite WAL mode & busy handler (eliminate database lockups)             │
-├────────────────────────────────────────────────────────────────────────────┤
-│ Phase 4: Standalone PyInstaller Compilation & Bundle Pipeline              │
-│   • PyInstaller --onedir build (sub-100ms startup, zero /tmp extraction)   │
-│   • Bundled certifi SSL certificates & PyObjC hidden imports                │
-├────────────────────────────────────────────────────────────────────────────┤
-│ Phase 5: Electron-Builder Packaging, Hardened Runtime & Distribution       │
-│   • Inside-out ad-hoc signing with Hardened Runtime entitlements            │
-│   • ExtraResources bundling & DMG/ZIP packaging (Gatekeeper compliant)      │
-└────────────────────────────────────────────────────────────────────────────┘
-```
+**Phase to address:**
+Phase DESK-05 (Streamlined 1-Click & Batch Icon Changer Flow).
 
 ---
 
-## Validation & Health Checklist
+### Pitfall 7: Base64 Canvas Serialization Bottlenecks & IPC / REST Memory Spikes
 
-Before certifying the v3.0 Electron desktop migration:
+**What goes wrong:**
+Passing 1024×1024 high-DPI canvas graphics as Base64 data URLs (`data:image/png;base64,...`) across Electron IPC or the Python REST server causes 3MB–10MB JSON payloads per frame, resulting in noticeable UI thread freezing (100–300ms jank) during slider adjustments or batch processing.
 
-- [ ] **Zombie Test:** Launch the app, trigger `killall -9 "Launchpad Icon Studio"`, and verify with `pgrep -fl mac_icon_studio` that the Python backend terminates within 1.5 seconds.
-- [ ] **Port Collision Test:** Start a dummy HTTP server on port `8999`, launch the Electron app, and verify that the dynamic port discovery negotiates a free port seamlessly.
-- [ ] **CORS / Security Test:** Attempt to send a `fetch('http://127.0.0.1:<port>/api/apps')` request from Safari/Chrome without the `X-Studio-Token` header and verify that HTTP 403 Forbidden is returned.
-- [ ] **Gatekeeper Test:** Build the DMG installer, move `Launchpad Icon Studio.app` to `/Applications`, and run `codesign --verify --deep --strict --verbose=2` to ensure zero signature invalidations.
-- [ ] **Xcode CLT Independence Test:** Test the standalone application on a clean macOS environment without Xcode Command Line Tools installed to verify that icon injection functions without triggering developer prompts.
-- [ ] **App Translocation Test:** Launch the app directly from `~/Downloads` without moving to `/Applications`, and verify that cache writes and icon exports operate normally via `~/Library/Application Support/` or `~/.mac_icon_cache`.
+**Why it happens:**
+`canvas.toDataURL('image/png')` is a synchronous operation executed on the main UI thread. For a 1024×1024 canvas, encoding raw RGBA pixels into PNG and serializing to a Base64 string creates heavy V8 garbage collection churn and blocks DOM interaction.
+
+**How to avoid:**
+- For real-time canvas mirroring (e.g., in the Live Dock Simulator), never use `toDataURL()`. Draw directly from source state or mirror canvas context using `ctx.drawImage()` or shared parametric math.
+- For backend injection and export, generate Base64 only on final action trigger (debounced or on button click), not on continuous slider `input` events.
+- For large batch injections from canvas, generate the Base64 string once and distribute it to all selected apps rather than calling `toDataURL()` in a loop.
+
+**Warning signs:**
+- Sluggish or lagging slider movement when adjusting gradient angles, sheen, or curvature.
+- Chrome DevTools Performance profile shows long tasks (>100ms) spent in `HTMLCanvasElement.toDataURL`.
+- Memory spikes during batch injection operations.
+
+**Phase to address:**
+Phase DESK-04 (Enhanced Canvas & Customizer Studio) & Phase DESK-05 (Batch Icon Changer Flow).
+
+---
+
+### Pitfall 8: macOS Sequoia Window Vibrancy Incompatibility & White/Black Flash on Launch
+
+**What goes wrong:**
+- When the Electron app launches, the window flashes bright white or opaque black for 200–500ms before renderer stylesheets are loaded, destroying the dark glass aesthetic.
+- Window corner radii appear square or visually glitch against the native macOS Sequoia rounded desktop.
+- Text anti-aliasing against transparent glass backdrops appears blurry, washed out, or suffers from color fringing (Subpixel Font Rendering glitch).
+
+**Why it happens:**
+- Setting `backgroundColor: '#00000000'` with `vibrancy: 'under-window'` creates a transparent Cocoa window. If `show: true` is triggered before Vite finishes bundling/loading CSS tokens, the unstyled webview flash is exposed.
+- Transparent Chromium surfaces disable subpixel anti-aliasing by default, causing thin font weights on dark glass backgrounds.
+
+**How to avoid:**
+- Configure `BrowserWindow` with `show: false`, `backgroundColor: '#00000000'`, `vibrancy: 'under-window'`, and `visualEffectState: 'active'`. Show the window only on the `ready-to-show` event.
+- Inline critical dark theme tokens and baseline background styles (`background-color: transparent; color-scheme: dark;`) directly in `<head>` inside `index.html` to eliminate Flash of Unstyled Content (FOUC).
+- Enforce `-webkit-font-smoothing: antialiased` and `text-rendering: optimizeLegibility` globally across all typography tokens.
+
+**Warning signs:**
+- White or black rectangle visible for a split second when opening the app.
+- Text rendered on dark glass looks smudged or has jagged edges.
+- Window corners appear rectangular rather than smoothly rounded.
+
+**Phase to address:**
+Phase DESK-01 (macOS Sequoia Shell & Sidebar Layout) & Phase DESK-02 (Liquid Glass Design Tokens).
+
+---
+
+## Technical Debt Patterns
+
+| Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
+|---|---|---|---|
+| **Direct `innerHTML = ''` without `destroy()`** | Fast dynamic DOM replacement in Vanilla TS | Memory leaks, zombie event listeners, duplicate network/IPC calls | **Never** — always invoke `.destroy()` on child instances |
+| **`canvas.toDataURL()` on every slider tick** | Simple reactive data binding | UI thread freezing, GC churn, 100ms+ input latency | **Never** — use parametric canvas redraws; export on commit |
+| **Flushing Dock cache (`killall Dock`) per app in loop** | Reuses single-app injection endpoint | Dock crash loop, window server freeze, corrupted cache | **Never** — batch injections must flush once atomically |
+| **Hardcoding 1x canvas dimensions (512x512)** | Simpler canvas coordinate math | Blurry, low-res icons on Retina/4K displays and Big Sur+ icons | **Never** — use 1024x1024 master backing store |
+| **Polling backend health with unmanaged `setInterval`** | Quick status check implementation | Background timer leak, CPU drain when window is hidden/minimized | Acceptable only in initial prototype; must clean up on unmount |
+| **Using `e.dataTransfer.files[0].path` in renderer** | Standard web API usage | Fails in sandboxed Electron 39+ (returns empty string) | **Never** — must use `electronAPI.getPathForFile(file)` |
+
+---
+
+## Integration Gotchas
+
+| Integration | Common Mistake | Correct Approach |
+|---|---|---|
+| **macosicons.com REST API** | Requesting raw search without debounce, causing HTTP 429 rate limits or unhandled CORS in dev mode | Debounce search inputs by 300ms, use Vite dev server proxy for CORS bypass, and prioritize multi-resolution `.icns` downloads with `.png` fallback |
+| **Cocoa NSWorkspace Bridge (`core/bridge.py`)** | Attempting icon injection on System Integrity Protection (SIP) protected apps (e.g. `/System/Applications/Finder.app`) | Check write permissions on target `.app` bundle first; display informative user toast for SIP-protected system bundles |
+| **Python Sidecar Process Supervisor** | Hardcoding fixed port 3000 causing `EADDRINUSE` conflicts if prior instance was force-closed | Dynamic port negotiation via `port-service.ts`, passing allocated port via CLI flags, and polling `/api/health` before UI handshake |
+| **Google Antigravity (AGY) AI Engine** | Passing unformatted non-square image generation prompts without squircle cropping | Wrap generated AI artwork in standard 1024x1024 continuous superellipse mask with subtle drop shadow before injecting |
+| **Electron Context Bridge IPC** | Passing non-serializable objects (DOM nodes, functions) over `ipcRenderer.invoke` | Pass only plain JSON-serializable primitives and buffers; use typed channel contracts in `shared/ipc-config.ts` |
+
+---
+
+## Performance Traps
+
+| Trap | Symptoms | Prevention | When It Breaks |
+|---|---|---|---|
+| **Unvirtualized App List with 500+ Apps** | High memory usage, slow search filtering, DOM reflow lag | Use CSS `contain: paint`, debounced fuzzy search (Bitap/Fuse), and lazy image loading with fallback cache | Breaks at >250 installed apps |
+| **Multiple Nested `backdrop-filter` Blurs** | Framerate drops below 20fps during window resize and scroll | Apply backdrop blur only to top shell/sidebar; use solid translucent card backgrounds with double-bezel borders | Breaks immediately on 4K/Retina displays |
+| **Unthrottled Live Canvas Repaints** | Canvas inspector slider lag and high CPU utilization | Render to 1024x1024 canvas using cached `Path2D` instances; throttle mirror updates with `requestAnimationFrame` | Breaks during rapid slider dragging |
+| **Full Gallery DOM Rendering (10,000+ Icons)** | Browser tab memory crash (>1GB), unresponsive scrolling | Implement pagination (24–48 items per page), IntersectionObserver lazy loading, and recycle card elements | Breaks at >100 loaded gallery items |
+| **Multi-Megabyte Base64 IPC Floods** | UI thread stuttering, high IPC serialization latency | Generate Base64 only on user export/inject; transfer binary Uint8Array buffers where possible | Breaks when batching >10 custom icons |
+
+---
+
+## Security Mistakes
+
+| Mistake | Risk | Prevention |
+|---|---|---|
+| **Renderer Direct File System Access** | Arbitrary file read/write vulnerability if webview content is compromised | Enforce `contextIsolation: true`, `sandbox: true`, and strictly expose whitelisted IPC channels in Preload |
+| **Unsanitized App Path Injection in Backend** | Command injection vulnerability if app paths contain shell metacharacters (`;&\|`) | Use Python `subprocess.run(['command', arg], shell=False)` without shell interpolation, and validate paths with `os.path.exists()` |
+| **Unvalidated AI Synthesis Prompts** | Prompt injection or excessive backend API billing | Sanitize prompt inputs, clamp max prompt length to 500 characters, and validate response image formats |
+| **Overwriting Application Bundles Without Backup** | Irreversible loss of original application factory icons | Store non-destructive `.icns` backups in `~/.launchpad-icon-changer/backups/` before applying modifications |
+
+---
+
+## UX Pitfalls
+
+| Pitfall | User Impact | Better Approach |
+|---|---|---|
+| **No Factory Icon Backup / Rollback** | Users cannot restore original application icons if they dislike the custom icon | Automatically backup factory icons on first injection and provide a 1-click "Restore Default" action on every app card |
+| **Dock Flashing Jarringly During Batch Operations** | Users perceive app as crashing or unstable | Show a clear batch progress dialog, notify that Dock will restart once at completion, and provide smooth feedback toasts |
+| **Ambiguous Drag-and-Drop Zones** | Users drop an image but don't know whether it applies to the studio canvas, a single app, or all apps | Highlight the specific hovered card with an active double-bezel glow ring (`ring-2 ring-primary`) and display dropzone text hints |
+| **Silent Failures on Protected System Apps** | User clicks "Inject", nothing happens, leaving user confused | Catch permission errors in Cocoa bridge, show an informative toast explaining macOS SIP restrictions, and guide user |
+| **Disorienting Collapsible Sidebar State** | Navigating between views in compact mode loses context | Retain clear active tab indicators, tooltips on collapsed icon buttons, and smooth transition physics |
+
+---
+
+## "Looks Done But Isn't" Checklist
+
+- [ ] **Retina Backing Store:** Verify canvas is crisp at 200% scaling on Apple Silicon Retina displays without pixelation.
+- [ ] **Drag-and-Drop Global Guard:** Verify that dropping an image file anywhere outside dropzones does NOT navigate Electron away from the app.
+- [ ] **Memory Stability on App Search:** Verify memory remains steady under 120MB after typing 30 rapid search queries in AppGrid.
+- [ ] **Sidebar Drag Clearance:** Verify window can be dragged smoothly by empty sidebar header space while all buttons/search inputs remain 100% clickable.
+- [ ] **Single Atomic Dock Restart in Batch:** Verify that batch-injecting 5 apps only causes the macOS Dock to restart once at the end.
+- [ ] **Clean App Startup:** Verify zero white or black flash when the window first appears on macOS Sequoia dark mode.
+- [ ] **Process Teardown on Cmd+Q:** Verify that the background Python sidecar server process exits immediately when closing or quitting Electron.
+- [ ] **Continuous Superellipse Geometry:** Verify icon corners follow Apple's true continuous superellipse ($n=4.5$) rather than generic CSS rounded rectangles.
+
+---
+
+## Recovery Strategies
+
+| Pitfall | Recovery Cost | Recovery Steps |
+|---|---|---|
+| **Backdrop Blur Lag on Low-Spec Mac** | LOW | Detect framerate drops via `requestAnimationFrame` delta; automatically toggle low-power mode class `.reduce-glass-blur` to disable backdrop filters. |
+| **Accidental Overwrite of System Icon** | MEDIUM | Trigger native restore endpoint `POST /api/restore` using cached factory icon asset from local backup repository. |
+| **Corrupted Launchpad SQLite Database** | MEDIUM | Use built-in Maintenance Hub (`POST /api/repair-launchpad`) to vacuum database, re-index records, and purge orphaned ghost tiles. |
+| **Sidecar Process Port Conflict on Startup** | LOW | Electron supervisor detects port collision, kills dead zombie process on port, or automatically renegotiates to next available ephemeral port. |
+| **Window Drag Region Blocking Controls** | LOW | Audit DOM hierarchy to ensure all interactive elements and parents possess `.app-no-drag` class with `user-select: none`. |
+
+---
+
+## Pitfall-to-Phase Mapping
+
+| Pitfall | Prevention Phase | Verification |
+|---|---|---|
+| **Backdrop Blur GPU Thrashing** | Phase DESK-01 / DESK-02 | Activity Monitor GPU usage <15% during continuous app list scrolling |
+| **Drag Region Hijacking Clicks** | Phase DESK-01 | All sidebar nav items, search inputs, and window controls respond instantly to clicks |
+| **Canvas Retina Blur & Shadow Clipping** | Phase DESK-04 | 1024x1024 exported PNGs have sharp vector lines and unclipped soft drop shadows |
+| **Drag-and-Drop File Navigation Swallowing** | Phase DESK-05 | Dropping images onto canvas and app cards updates icons without page reloads |
+| **Vanilla TS Memory Leaks** | Phase DESK-01 / DESK-03 | Heap snapshot shows zero detached DOM nodes after 50 app filter transitions |
+| **Batch Injection Dock Thrashing** | Phase DESK-05 | Batch-injecting 10 apps shows smooth progress bar and exactly 1 Dock restart |
+| **Base64 Serialization Bottlenecks** | Phase DESK-04 | Canvas inspector sliders maintain steady 60fps during live adjustments |
+| **macOS Sequoia Window Startup Flash** | Phase DESK-01 / DESK-02 | App opens with instantaneous transparent dark glass under-window vibrancy |
+
+---
+
+## Sources
+
+- Apple Human Interface Guidelines (macOS Sequoia, AppKit `NSVisualEffectView`, App Icons continuous curvature)
+- Electron 39+ Documentation (Frameless Windows, Vibrancy, `webUtils.getPathForFile`, Context Isolation & Sandbox)
+- Chromium Graphics Architecture & Skia `backdrop-filter` GPU Compositing Specifications
+- macOS Launchpad Database Architecture & Cocoa `NSWorkspace.setIcon:forFile:` Reference
+- Tailwind CSS v4 Engine & Modern Vanilla TypeScript Component Architecture Guidelines
+
+---
+*Pitfalls research for: Launchpad Icon Studio & Changer Desktop UI Overhaul (Milestone v4.0)*
+*Researched: 2026-08-20*
