@@ -1,11 +1,24 @@
 {
-  "gsd_core_version": "latest",
-  "aas_version": "15.13.0",
+  "gsd_core_version": "1.15.0",
+  "aas_version": "15.12.0",
   "aas_integration": true,
-  "graphify": {
-    "enabled": true,
-    "auto_update": true
-  },
+  "graphify": true,
   "parallel_subagents": true,
-  "strict_subagent_spawning": true
+  "strict_subagent_spawning": true,
+  "agent_skills": true,
+  "orchestration": {
+    "enabled": true,
+    "parallel_waves": true,
+    "auto_dispatch": true,
+    "subagent_orchestrator": true
+  },
+  "workflow": {
+    "mode": "autonomous",
+    "parallel": true,
+    "orchestrator": true,
+    "figma": true,
+    "research": true,
+    "code_review": true
+  },
+  "figma_mcp": true
 }
