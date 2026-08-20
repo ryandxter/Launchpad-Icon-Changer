@@ -36,3 +36,14 @@
   - 10,000+ macOSIcons cloud gallery with LRU image cache and exit auto-purge, 3D AGY AI generator with 6 presets, and Launchpad SQLite Doctor (`CLOD-01`..`03`)
   - 100% test pass rate across 45 Vitest test suites (262 tests) and 164 Pytest backend tests.
 
+
+## v5.0 — Streamlined Icon Manager & Desktop Accessibility Overhaul (Shipped)
+- Shipped: 2026-08-20
+- Summary: Decommissioned generative AGY AI engine and Canvas Customizer Studio subsystems to refocus purely on 1-Click single-app and batch icon management from macosicons.com & local assets, paired with Launchpad SQLite database repair. Permanently resolved desktop mouse wheel scroll locking via native CSS momentum scrolling, eradicated contextual hover menu wrapping/clipping via fixed body portals (#portal-root), and verified 100% test pass rate across 41 Vitest suites (257 tests) and 118 Pytest backend tests.
+- Validated:
+  - Subsystem & dependency purge: deleted AI engine (`core/agy_engine.py`), AI routes, Studio customizer components/stores, Lucide JSON datasets (626 KB), and purged `lenis`, AI packages, and Pillow (`PURG-01`..`04` -> Phase 19 Complete ✓)
+  - Streamlined 2-tab navigation (`⌘1` App Explorer, `⌘3` Cloud Gallery) with integrated Batch Workbench sub-mode (`⌘2`), in-DOM view caching, and shortcuts engine (`STRM-01`..`03` -> Phase 20 Complete ✓)
+  - Zero-dependency native momentum scrolling engine (`overflow-y: auto`, `min-h-0`), auto-hiding glass scrollbars, overscroll containment, and window drag region isolation (`A11Y-01`..`02` -> Phase 21 Complete ✓)
+  - Fixed body portal architecture (`#portal-root`, `portal.ts`, `tooltip.ts`) with dynamic collision auto-flipping, 3-button compact hover quick actions ($\le 80\text{px}$ width with `flex-nowrap`), and card GPU containment clean-up (`A11Y-03`..`04` -> Phase 22 Complete ✓)
+  - 1-Click icon injection with 5-second Undo toast, Batch auto-matching from macosicons.com with single atomic Dock restart, 3-tab Cloud Gallery discovery (All, Popular, Recent), and Launchpad SQLite Doctor scorecard (`CORE-01`..`04` -> Phase 23 Complete ✓)
+  - 100% test pass rate across 41 Vitest frontend suites (257 tests), 12 Pytest backend suites (118 tests), 0 TypeScript compilation errors (`tsc -b --noEmit`), ripgrep dead code audit, and full WCAG 2.2 AA accessibility compliance (`QUAL-01`..`03` -> Phase 24 Complete ✓)
