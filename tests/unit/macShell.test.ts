@@ -21,13 +21,26 @@ describe('MacShell Root Layout Component', () => {
     document.body.appendChild(element);
   });
 
-  it('should assemble the full macOS Sequoia 3-pane desktop layout', () => {
+  it('should assemble the full macOS Sequoia 3-pane desktop layout and modals', () => {
     expect(element.id).toBe('mac-shell-root');
     expect(element.querySelector('#app-header-bar')).not.toBeNull();
     expect(element.querySelector('#mac-shell-viewport')).not.toBeNull();
     expect(element.querySelector('#app-nav-sidebar')).not.toBeNull();
     expect(element.querySelector('#main-viewport-router')).not.toBeNull();
     expect(element.querySelector('#app-right-inspector')).not.toBeNull();
+
+    // Modals
+    expect(element.querySelector('#shortcuts-modal-backdrop')).not.toBeNull();
+    expect(element.querySelector('#doctor-modal-backdrop')).not.toBeNull();
+    expect(element.querySelector('#icon-preview-backdrop')).not.toBeNull();
+
+    expect(shell.getShortcutsModal()).not.toBeNull();
+    expect(shell.getDoctorModal()).not.toBeNull();
+    expect(shell.getIconPreviewModal()).not.toBeNull();
+    expect(shell.getHeaderBar()).not.toBeNull();
+    expect(shell.getNavSidebar()).not.toBeNull();
+    expect(shell.getRouter()).not.toBeNull();
+    expect(shell.getRightInspector()).not.toBeNull();
   });
 
   it('should auto-collapse sidebar when window width is less than 1100px on resize', () => {

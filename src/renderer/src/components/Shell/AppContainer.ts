@@ -1,5 +1,6 @@
 import {
   closeModal,
+  openModal,
   $activeModal,
   setActiveView,
   toggleSidebar,
@@ -7,6 +8,7 @@ import {
 } from '@/stores/uiStore';
 import { refreshDockApi } from '@/api/injectApi';
 import { loadApps } from '@/stores/appStore';
+import { InjectionService } from '@/services/injectionService';
 import { initGlobalDragGuard } from '@/utils/dragGuard';
 
 /**
@@ -59,10 +61,10 @@ export class AppContainer {
           return;
         }
 
-        // ⌘2: Studio View
+        // ⌘2: Batch Workbench View
         if (key === '2') {
           e.preventDefault();
-          setActiveView('studio');
+          setActiveView('batch');
           return;
         }
 
@@ -73,10 +75,17 @@ export class AppContainer {
           return;
         }
 
-        // ⌘4: Batch Workbench View
-        if (key === '4') {
+        // ⌘D: Launchpad Doctor Modal
+        if (key === 'd') {
           e.preventDefault();
-          setActiveView('batch');
+          openModal('system-doctor');
+          return;
+        }
+
+        // ⌘/: Shortcuts Help Modal
+        if (key === '/' || key === '?') {
+          e.preventDefault();
+          openModal('shortcuts');
           return;
         }
 
@@ -94,8 +103,8 @@ export class AppContainer {
           return;
         }
 
-        // ⌘K: Focus Search Input
-        if (key === 'k') {
+        // ⌘F / ⌘K: Focus Search Input
+        if (key === 'k' || key === 'f') {
           const searchInput = (document.getElementById('app-search-input') ||
             document.getElementById('macosicons-search-input') ||
             document.getElementById('search-box')) as HTMLInputElement | null;
@@ -104,6 +113,13 @@ export class AppContainer {
             searchInput.focus();
             searchInput.select();
           }
+          return;
+        }
+
+        // ⌘Z: Undo Last Injection
+        if (key === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          InjectionService.undoLast?.();
           return;
         }
 

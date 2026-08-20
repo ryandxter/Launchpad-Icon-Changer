@@ -113,31 +113,61 @@ export class AppMetaInspector extends BaseComponent {
       pathBox.textContent = selectedApp.app_path || selectedApp.path || 'Unknown path';
       card.appendChild(pathBox);
 
-      // Action Buttons
+      // 3 Dedicated Action Buttons
       const actions = document.createElement('div');
       actions.className = 'flex flex-col gap-2 pt-1';
 
-      const customizeBtn = document.createElement('button');
-      customizeBtn.id = 'btn-inspector-customize';
-      customizeBtn.className =
+      // 1. Search macOSIcons
+      const searchCloudBtn = document.createElement('button');
+      searchCloudBtn.id = 'btn-inspector-search-cloud';
+      searchCloudBtn.className =
         'w-full py-2 px-3 rounded-lg bg-primary hover:bg-primary-hover text-on-primary text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs';
-      customizeBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]">brush</span><span>Customize in Studio</span>';
-      customizeBtn.addEventListener('click', () => {
-        setActiveView('studio');
+      searchCloudBtn.innerHTML =
+        '<span class="material-symbols-outlined text-[16px]">travel_explore</span><span>Search macOSIcons</span>';
+      searchCloudBtn.addEventListener('click', () => {
+        setActiveView('gallery');
+        const galleryInput = document.getElementById('macosicons-search-input') as HTMLInputElement | null;
+        if (galleryInput) {
+          galleryInput.value = selectedApp.name;
+          galleryInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
       });
 
+      // 2. Reveal in Finder
+      const revealFinderBtn = document.createElement('button');
+      revealFinderBtn.id = 'btn-inspector-reveal-finder';
+      revealFinderBtn.className =
+        'w-full py-1.5 px-3 rounded-lg border border-glass-border bg-surface-container hover:bg-surface-variant text-on-surface text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer';
+      revealFinderBtn.innerHTML =
+        '<span class="material-symbols-outlined text-[15px]">folder_open</span><span>Reveal in Finder</span>';
+      revealFinderBtn.addEventListener('click', () => {
+        const appPath = selectedApp.app_path || selectedApp.path;
+        if (appPath && (window as unknown as { electronAPI?: { showItemInFolder?: (p: string) => void } }).electronAPI?.showItemInFolder) {
+          (window as unknown as { electronAPI: { showItemInFolder: (p: string) => void } }).electronAPI.showItemInFolder(appPath);
+        }
+      });
+
+      // 3. Restore Factory Icon
       const restoreBtn = document.createElement('button');
       restoreBtn.id = 'btn-inspector-restore';
       restoreBtn.className =
-        'w-full py-1.5 px-3 rounded-lg border border-glass-border bg-surface-container hover:bg-surface-variant text-on-surface-variant text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer';
-      restoreBtn.innerHTML = '<span class="material-symbols-outlined text-[15px]">settings_backup_restore</span><span>Restore Original Icon</span>';
-      restoreBtn.addEventListener('click', async () => {
-        const appPath = selectedApp.app_path || selectedApp.path;
-        if (!appPath) return;
-        await InjectionService.restoreIcon(appPath, selectedApp.name, true);
-      });
+        'w-full py-1.5 px-3 rounded-lg border border-glass-border bg-surface-container hover:bg-red-500/20 text-on-surface-variant text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer';
+      restoreBtn.innerHTML =
+        '<span class="material-symbols-outlined text-[15px]">settings_backup_restore</span><span>Restore Factory Icon</span>';
+      
+      if (!selectedApp.has_custom_icon) {
+        restoreBtn.disabled = true;
+        restoreBtn.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+      } else {
+        restoreBtn.addEventListener('click', async () => {
+          const appPath = selectedApp.app_path || selectedApp.path;
+          if (!appPath) return;
+          await InjectionService.restoreIcon(appPath, selectedApp.name, true);
+        });
+      }
 
-      actions.appendChild(customizeBtn);
+      actions.appendChild(searchCloudBtn);
+      actions.appendChild(revealFinderBtn);
       actions.appendChild(restoreBtn);
       card.appendChild(actions);
     };

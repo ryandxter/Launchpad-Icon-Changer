@@ -127,7 +127,7 @@ export class IconSizePreview extends BaseComponent {
 
     const firstPath = Array.from(selected)[0];
     const app = apps.find((a) => (a.app_path || a.path) === firstPath);
-    const iconUrl = app?.icon_url || app?.iconUrl || (firstPath ? `/api/icon?path=${encodeURIComponent(firstPath)}` : null);
+    const iconUrl = app?.icon_url || (firstPath ? `/api/icon?path=${encodeURIComponent(firstPath)}` : null);
 
     if (iconUrl) {
       this.loadAndDrawImage(iconUrl);

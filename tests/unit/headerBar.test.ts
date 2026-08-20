@@ -4,12 +4,14 @@ import {
   $activeView,
   $isSidebarCollapsed,
   $isInspectorCollapsed,
+  $activeModal,
   $isBackendOnline,
   $backendPort,
   setActiveView,
   setSidebarCollapsed,
   setInspectorCollapsed,
   setBackendStatus,
+  closeModal,
 } from '@/stores/uiStore';
 import { $themeMode, setThemeMode } from '@/stores/themeStore';
 
@@ -22,6 +24,7 @@ describe('HeaderBar Component', () => {
     setActiveView('explorer');
     setSidebarCollapsed(false);
     setInspectorCollapsed(false);
+    closeModal();
     setThemeMode('system');
     setBackendStatus(true, 8999);
 
@@ -43,14 +46,23 @@ describe('HeaderBar Component', () => {
     const breadcrumbCurrent = element.querySelector('#header-breadcrumb-current') as HTMLElement;
     expect(breadcrumbCurrent.textContent).toBe('App Explorer');
 
-    setActiveView('studio');
-    expect(breadcrumbCurrent.textContent).toBe('Squircle Canvas Studio');
-
     setActiveView('gallery');
     expect(breadcrumbCurrent.textContent).toBe('macOSIcons Cloud');
 
     setActiveView('batch');
     expect(breadcrumbCurrent.textContent).toBe('Batch Workbench');
+
+    setActiveView('explorer');
+    expect(breadcrumbCurrent.textContent).toBe('App Explorer');
+  });
+
+  it('should open doctor modal when doctor button is clicked', () => {
+    const doctorBtn = element.querySelector('#header-doctor-btn') as HTMLButtonElement;
+    expect(doctorBtn).not.toBeNull();
+    expect($activeModal.get()).toBeNull();
+
+    doctorBtn.click();
+    expect($activeModal.get()).toBe('system-doctor');
   });
 
   it('should toggle sidebar when sidebar toggle button is clicked', () => {

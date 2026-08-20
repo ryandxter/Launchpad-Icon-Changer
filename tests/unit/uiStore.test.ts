@@ -29,14 +29,8 @@ describe('uiStore', () => {
   });
 
   describe('View & Tab Navigation', () => {
-    it('should default to explorer view and studio tab', () => {
+    it('should default to explorer view', () => {
       expect($activeView.get()).toBe('explorer');
-    });
-
-    it('should set active view to studio and sync activeTab', () => {
-      setActiveView('studio');
-      expect($activeView.get()).toBe('studio');
-      expect($activeTab.get()).toBe('studio');
     });
 
     it('should set active view to gallery and sync activeTab', () => {
@@ -45,9 +39,16 @@ describe('uiStore', () => {
       expect($activeTab.get()).toBe('gallery');
     });
 
-    it('should set active view to batch', () => {
+    it('should set active view to batch and sync activeTab', () => {
       setActiveView('batch');
       expect($activeView.get()).toBe('batch');
+      expect($activeTab.get()).toBe('batch');
+    });
+
+    it('should set active view to explorer and sync activeTab', () => {
+      setActiveView('explorer');
+      expect($activeView.get()).toBe('explorer');
+      expect($activeTab.get()).toBe('explorer');
     });
 
     it('should set active tab and sync activeView for backwards compatibility', () => {
@@ -55,9 +56,9 @@ describe('uiStore', () => {
       expect($activeTab.get()).toBe('gallery');
       expect($activeView.get()).toBe('gallery');
 
-      setActiveTab('studio');
-      expect($activeTab.get()).toBe('studio');
-      expect($activeView.get()).toBe('studio');
+      setActiveTab('explorer');
+      expect($activeTab.get()).toBe('explorer');
+      expect($activeView.get()).toBe('explorer');
     });
   });
 
@@ -104,6 +105,9 @@ describe('uiStore', () => {
 
       openModal('system-doctor');
       expect($activeModal.get()).toBe('system-doctor');
+
+      openModal('shortcuts');
+      expect($activeModal.get()).toBe('shortcuts');
 
       openModal('icon-preview');
       expect($activeModal.get()).toBe('icon-preview');

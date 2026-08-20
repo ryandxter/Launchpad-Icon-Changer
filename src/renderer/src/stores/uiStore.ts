@@ -1,16 +1,18 @@
 import { atom } from 'nanostores';
 import type { MacosiconHit } from '@/api/macosiconsApi';
 
-export type StudioView = 'explorer' | 'studio' | 'gallery' | 'batch';
-export type StudioTab = 'studio' | 'gallery';
+export type AppView = 'explorer' | 'gallery' | 'batch';
+export type StudioView = AppView;
+export type StudioTab = 'gallery' | 'explorer' | 'batch';
 export type ModalType =
-  | 'api-playground'
   | 'system-doctor'
   | 'icon-preview'
+  | 'shortcuts'
+  | 'api-playground'
   | null;
 
 export const $activeView = atom<StudioView>('explorer');
-export const $activeTab = atom<StudioTab>('studio');
+export const $activeTab = atom<StudioTab>('gallery');
 export const $isSidebarCollapsed = atom<boolean>(false);
 export const $isInspectorCollapsed = atom<boolean>(false);
 export const $activeModal = atom<ModalType>(null);
@@ -23,8 +25,10 @@ export function setActiveView(view: StudioView): void {
   $activeView.set(view);
   if (view === 'gallery') {
     $activeTab.set('gallery');
-  } else if (view === 'studio') {
-    $activeTab.set('studio');
+  } else if (view === 'explorer') {
+    $activeTab.set('explorer');
+  } else if (view === 'batch') {
+    $activeTab.set('batch');
   }
 }
 

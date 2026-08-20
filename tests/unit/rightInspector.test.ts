@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { RightInspector } from '@/components/Inspector/RightInspector';
-import { $isInspectorCollapsed, setInspectorCollapsed } from '@/stores/uiStore';
+import { $activeView, $isInspectorCollapsed, setInspectorCollapsed } from '@/stores/uiStore';
 import { $apps, $selectedAppPaths, setApps, deselectAll } from '@/stores/appStore';
 import type { MacApp } from '@/types/app';
 
@@ -57,7 +57,7 @@ describe('RightInspector & AppMetaInspector Components', () => {
     expect(metaCard.textContent).toContain('No App Selected');
   });
 
-  it('should show detailed metadata when an app is selected', () => {
+  it('should show detailed metadata and 3 dedicated actions when an app is selected', () => {
     $selectedAppPaths.set(new Set(['/Applications/Slack.app']));
 
     const metaCard = element.querySelector('#app-meta-inspector-card') as HTMLElement;
@@ -69,10 +69,20 @@ describe('RightInspector & AppMetaInspector Components', () => {
     expect(metaCard.textContent).toContain('Running');
     expect(metaCard.textContent).toContain('/Applications/Slack.app');
 
-    const customizeBtn = metaCard.querySelector('#btn-inspector-customize');
-    const restoreBtn = metaCard.querySelector('#btn-inspector-restore');
-    expect(customizeBtn).not.toBeNull();
+    const searchCloudBtn = metaCard.querySelector('#btn-inspector-search-cloud') as HTMLButtonElement;
+    const revealFinderBtn = metaCard.querySelector('#btn-inspector-reveal-finder') as HTMLButtonElement;
+    const restoreBtn = metaCard.querySelector('#btn-inspector-restore') as HTMLButtonElement;
+
+    expect(searchCloudBtn).not.toBeNull();
+    expect(revealFinderBtn).not.toBeNull();
     expect(restoreBtn).not.toBeNull();
+
+    // Verify zero legacy studio button
+    expect(metaCard.querySelector('#btn-inspector-customize')).toBeNull();
+
+    // Test Search macOSIcons click
+    searchCloudBtn.click();
+    expect($activeView.get()).toBe('gallery');
   });
 
   it('should clean up on destroy', () => {

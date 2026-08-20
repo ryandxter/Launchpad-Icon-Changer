@@ -60,11 +60,11 @@ describe('NavSidebar Component', () => {
     document.body.appendChild(element);
   });
 
-  it('should render 4 categorized navigation sections and bottom collapse button', () => {
+  it('should render 3 categorized navigation sections and bottom collapse button', () => {
     const headers = element.querySelectorAll('.sidebar-section-header');
-    expect(headers.length).toBe(4);
+    expect(headers.length).toBe(3);
     const headerTexts = Array.from(headers).map((h) => h.textContent?.trim());
-    expect(headerTexts).toEqual(['LIBRARY', 'STUDIO & CREATION', 'CLOUD & AI', 'SYSTEM']);
+    expect(headerTexts).toEqual(['WORKFLOWS', 'LIBRARY', 'SYSTEM']);
 
     const collapseBtn = element.querySelector('#btn-sidebar-collapse-footer');
     expect(collapseBtn).not.toBeNull();
@@ -72,14 +72,10 @@ describe('NavSidebar Component', () => {
 
   it('should switch views and set app filters on nav item click', () => {
     const allAppsBtn = element.querySelector('#nav-item-all-apps') as HTMLButtonElement;
-    const customIconsBtn = element.querySelector('#nav-item-custom-icons') as HTMLButtonElement;
-    const runningAppsBtn = element.querySelector('#nav-item-running-apps') as HTMLButtonElement;
-    const squircleStudioBtn = element.querySelector('#nav-item-squircle-canvas') as HTMLButtonElement;
     const batchBtn = element.querySelector('#nav-item-batch-workbench') as HTMLButtonElement;
     const cloudBtn = element.querySelector('#nav-item-cloud-gallery') as HTMLButtonElement;
-
-    squircleStudioBtn.click();
-    expect($activeView.get()).toBe('studio');
+    const customIconsBtn = element.querySelector('#nav-item-custom-icons') as HTMLButtonElement;
+    const runningAppsBtn = element.querySelector('#nav-item-running-apps') as HTMLButtonElement;
 
     cloudBtn.click();
     expect($activeView.get()).toBe('gallery');
@@ -100,19 +96,15 @@ describe('NavSidebar Component', () => {
     expect($appFilter.get()).toBe('all');
   });
 
-  it('should open system drawers/modals on utility item click', () => {
-    const aiBtn = element.querySelector('#nav-item-ai-generator') as HTMLButtonElement;
+  it('should open system modals on system item click', () => {
     const doctorBtn = element.querySelector('#nav-item-launchpad-doctor') as HTMLButtonElement;
-    const apiBtn = element.querySelector('#nav-item-api-playground') as HTMLButtonElement;
-
-    aiBtn.click();
-    expect($activeModal.get()).toBe('ai-drawer');
+    const shortcutsBtn = element.querySelector('#nav-item-shortcuts-guide') as HTMLButtonElement;
 
     doctorBtn.click();
     expect($activeModal.get()).toBe('system-doctor');
 
-    apiBtn.click();
-    expect($activeModal.get()).toBe('api-playground');
+    shortcutsBtn.click();
+    expect($activeModal.get()).toBe('shortcuts');
   });
 
   it('should handle sidebar collapsed state transitions', () => {

@@ -30,22 +30,30 @@ describe('Global Keyboard Shortcuts Engine', () => {
     appContainer.destroy();
   });
 
-  it('should switch views on ⌘1, ⌘2, ⌘3, and ⌘4', () => {
-    // ⌘2 -> Studio
+  it('should switch views on ⌘1, ⌘2, and ⌘3', () => {
+    // ⌘2 -> Batch Workbench
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', metaKey: true, bubbles: true }));
-    expect($activeView.get()).toBe('studio');
+    expect($activeView.get()).toBe('batch');
 
     // ⌘3 -> Gallery
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', metaKey: true, bubbles: true }));
     expect($activeView.get()).toBe('gallery');
 
-    // ⌘4 -> Batch
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '4', metaKey: true, bubbles: true }));
-    expect($activeView.get()).toBe('batch');
-
     // ⌘1 -> Explorer
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', metaKey: true, bubbles: true }));
     expect($activeView.get()).toBe('explorer');
+  });
+
+  it('should open doctor modal on ⌘D', () => {
+    expect($activeModal.get()).toBeNull();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', metaKey: true, bubbles: true }));
+    expect($activeModal.get()).toBe('system-doctor');
+  });
+
+  it('should open shortcuts help modal on ⌘/', () => {
+    expect($activeModal.get()).toBeNull();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', metaKey: true, bubbles: true }));
+    expect($activeModal.get()).toBe('shortcuts');
   });
 
   it('should toggle sidebar on ⌘S', () => {
@@ -68,12 +76,18 @@ describe('Global Keyboard Shortcuts Engine', () => {
     expect($isInspectorCollapsed.get()).toBe(false);
   });
 
-  it('should focus search input on ⌘K', () => {
+  it('should focus search input on ⌘K and ⌘F', () => {
     const input = document.createElement('input');
     input.id = 'app-search-input';
     document.body.appendChild(input);
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
+    expect(document.activeElement).toBe(input);
+
+    input.blur();
+    expect(document.activeElement).not.toBe(input);
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', metaKey: true, bubbles: true }));
     expect(document.activeElement).toBe(input);
   });
 
@@ -87,9 +101,8 @@ describe('Global Keyboard Shortcuts Engine', () => {
 
   it('should refresh Dock on ⌥⌘R', async () => {
     const refreshSpy = vi.spyOn(injectApi, 'refreshDockApi').mockResolvedValue({
-      status: 'ok',
+      success: true,
       message: 'Dock refreshed',
-      timestamp: 12345,
     });
 
     window.dispatchEvent(
