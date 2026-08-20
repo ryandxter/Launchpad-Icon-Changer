@@ -1,948 +1,640 @@
-# Architecture Research: Milestone v3.0 Standalone Electron Desktop App
+# Architecture Research
 
-**Domain:** macOS Desktop Application & Process Architecture (Electron 39+ + electron-vite + Python Sidecar Daemon + Cocoa Bridge)  
-**Reference Target:** `/Users/chiio/VSCode/moonvert`  
-**Target Repository:** `/Users/chiio/VSCode/launchpad-ico`  
-**Researched:** 2026-08-15  
+**Domain:** macOS Sequoia Desktop UI / Vanilla TypeScript + Tailwind CSS v4 + Nanostores Frontend Architecture  
+**Researched:** 2026-08-20  
 **Confidence:** HIGH  
 
 ---
 
-## 1. System Overview & Process Topology
+## Standard Architecture
 
-Launchpad Icon Studio v3.0 evolves from a browser-dependent web server into a completely self-contained, standalone macOS desktop application. The architecture implements a **Multi-Process Isolated Model** inspired by production-grade patterns in `moonvert`:
+### System Overview
+
+Milestone v4.0 overhauls Launchpad Icon Studio from a static 3-column workbench into an adaptive, native macOS Sequoia 3-pane desktop studio. The architecture achieves zero-runtime framework bloat through pure **Vanilla TypeScript (OOP Component Model)**, **Nanostores** for micro-reactive state synchronization, and **Tailwind CSS v4** with Liquid Dark Glassmorphism design tokens.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                       macOS Sequoia / Sonoma Host                                       │
-└─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-                                                     │
-                                                     ▼
-┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                       ELECTRON MAIN PROCESS (Node.js)                                   │
-│  src/main/                                                                                              │
-│  ┌───────────────────────────┐  ┌─────────────────────────────┐  ┌───────────────────────────────────┐  │
-│  │   App Setup & Lifecycle   │  │   Native Window Manager     │  │   Python Sidecar Supervisor       │  │
-│  │  - Single Instance Lock   │  │  - titleBarStyle: hiddenInset│  │  - Ephemeral Port Discovery       │  │
-│  │  - macOS Dock & AppMenu   │  │  - Liquid Glass Vibrancy    │  │  - Healthcheck Readiness Probe    │  │
-│  │  - Window State Keeper    │  │  - Traffic Light Insets     │  │  - SIGTERM/SIGKILL Anti-Zombie    │  │
-│  └─────────────┬─────────────┘  └──────────────┬──────────────┘  └─────────────────┬─────────────────┘  │
-│                │                               │                                   │                    │
-│                │                               ▼                                   │                    │
-│                │                 ┌───────────────────────────┐                     │                    │
-│                └────────────────►│    IPC Main Dispatcher    │◄────────────────────┘                    │
-│                                  │  - dialog:open-file       │                                          │
-│                                  │  - dialog:save-file       │                                          │
-│                                  │  - system:get-backend-url │                                          │
-│                                  │  - window:set-size        │                                          │
-│                                  └─────────────▲─────────────┘                                          │
-└────────────────────────────────────────────────┼────────────────────────────────────────────────────────┘
-                                                 │
-                                     Secure IPC (contextBridge)
-                                                 │
-┌────────────────────────────────────────────────▼────────────────────────────────────────────────────────┐
-│                                      PRELOAD ISOLATION LAYER                                            │
-│  src/preload/                                                                                           │
-│  - contextIsolation: true | sandbox: true | nodeIntegration: false                                     │
-│  - Exposes typed `window.electronAPI` to Renderer                                                       │
-│  - Wraps `webUtils.getPathForFile()` for native drag-and-drop filesystem paths                          │
+│                                       macOS HOST & ELECTRON RUNTIME                                     │
+│  src/main/ (Node.js Process)  ◄─── IPC Bridge (contextBridge) ───►  src/preload/ (Isolated Bridge)      │
 └────────────────────────────────────────────────┬────────────────────────────────────────────────────────┘
                                                  │
                                                  ▼
 ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                    ELECTRON RENDERER PROCESS (Vite UI)                                  │
-│  src/renderer/ (or web/src/)                                                                            │
+│                                  PRESENTATION LAYER: ELECTRON RENDERER                                  │
+│  src/renderer/                                                                                          │
 │  ┌───────────────────────────────────────────────────────────────────────────────────────────────────┐  │
-│  │  Universal Client Adapter (`src/renderer/api/client.ts`)                                          │  │
-│  │  - If `window.electronAPI` -> Dynamic Backend URL (`http://127.0.0.1:<PORT>`) + Native Dialogs     │  │
-│  │  - If Standalone Browser   -> Fallback URL (`http://127.0.0.1:8999`) + HTML5 `<input>` Pickers      │  │
-│  └─────────────────────────────────────────────┬─────────────────────────────────────────────────────┘  │
-│  ┌─────────────────────────────────────────────┴─────────────────────────────────────────────────────┐  │
-│  │  Liquid Dark Glass Presentation: CanvasStudio (512x512) | AppGrid | AGY AI Synthesis | Live Dock │  │
-│  └─────────────────────────────────────────────┬─────────────────────────────────────────────────────┘  │
-└────────────────────────────────────────────────┼────────────────────────────────────────────────────────┘
-                                                 │
-                                 Loopback HTTP REST Calls (127.0.0.1:<PORT>)
-                                                 │
-┌────────────────────────────────────────────────▼────────────────────────────────────────────────────────┐
-│                                    PYTHON SIDECAR DAEMON (Subprocess)                                   │
-│  Dev: `python3 mac_icon_studio.py --no-tray --port <PORT>`                                              │
-│  Prod: `Contents/Resources/python/launchpad_backend --no-tray --port <PORT>`                            │
-│  ┌───────────────────────────┐  ┌─────────────────────────────┐  ┌───────────────────────────────────┐  │
-│  │  StudioHandler REST API   │  │   Cocoa NSWorkspace Engine  │  │   SQLite Launchpad DB Doctor      │  │
-│  │  - /api/apps, /api/icon   │  │  - Swift Subprocess Runner  │  │  - Ghost Icon Cleaner             │  │
-│  │  - /api/inject, /restore  │  │  - AppKit Icon Invalidation │  │  - Orphaned Record Purge          │  │
-│  │  - /api/health, /shutdown │  │  - Dock & Cache Invalidation│  │  - Database Vacuuming             │  │
-│  └───────────────────────────┘  └─────────────────────────────┘  └───────────────────────────────────┘  │
+│  │                        macOS Sequoia Window Shell (`src/renderer/components/Shell/`)              │  │
+│  │  - Frameless HiddenInset Titlebar (84px Traffic Light Clearance + Window Drag Region)             │  │
+│  │  - Universal App Header (View Title, Global Search Trigger, Backend Health, Theme & Dock Sync)    │  │
+│  └───────────────────────────────────────────────────────────────────────────────────────────────────┘  │
+│  ┌─────────────────────────┬───────────────────────────────────────────┬─────────────────────────────┐  │
+│  │   Collapsible Sidebar   │        Primary Main Viewport Router       │    Companion Inspector      │  │
+│  │  (`components/Sidebar`) │         (`components/Views/`)             │   (`components/Inspector`) │  │
+│  │  ┌───────────────────┐  │  ┌─────────────────────────────────────┐  │  ┌────────────────────────┐ │  │
+│  │  │ Library Navigator │  │  │ AppExplorerView (Grid/List + Multi) │  │  │ App Metadata Inspector │ │  │
+│  │  │ - All Apps (48)   │  │  ├─────────────────────────────────────┤  │  ├────────────────────────┤ │  │
+│  │  │ - Custom (12)     │  │  │ CanvasStudioView (1024px Squircle)  │  │  │ Live macOS Dock Sim    │ │  │
+│  │  │ - Running (6)     │  │  ├─────────────────────────────────────┤  │  │ (Active Mirror + Phys) │ │  │
+│  │  ├───────────────────┤  │  │ CloudGalleryView (macosicons 10k+)  │  │  ├────────────────────────┤ │  │
+│  │  │ Studio & Tools    │  │  ├─────────────────────────────────────┤  │  │ AGY AI Quick Drawer    │ │  │
+│  │  ├───────────────────┤  │  │ BatchWorkbenchView (Auto-Inject)    │  │  │ (Prompt + Style Chips) │ │  │
+│  │  │ System Utilities  │  │  └─────────────────────────────────────┘  │  └────────────────────────┘ │  │
+│  │  └───────────────────┘  │                                           │                             │  │
+│  │  [ Collapse Toggle ]   │                                           │  [ Inspector Toggle ]       │  │
+│  └─────────────────────────┴───────────────────────────────────────────┴─────────────────────────────┘  │
+│  ┌───────────────────────────────────────────────────────────────────────────────────────────────────┐  │
+│  │                 Fluid Island Modals & Toast Portals (`components/Feedback/`, `Modals/`)           │  │
+│  │  - Lucide Vector Icon Picker Modal  - Launchpad DB Doctor  - API Playground  - Toast System       │  │
+│  └───────────────────────────────────────────────────────────────────────────────────────────────────┘  │
+├─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│                                   REACTIVE STATE & STORE MESH (Nanostores)                              │
+│  src/renderer/stores/                                                                                   │
+│  ┌─────────────────────────┬──────────────────────────┬────────────────────────┬─────────────────────┐  │
+│  │       `uiStore.ts`      │       `appStore.ts`      │     `canvasStore.ts`   │    `aiStore.ts`     │  │
+│  │ - $activeView           │ - $apps ($filteredApps)  │ - $canvasState (Atoms) │ - $aiState          │  │
+│  │ - $isSidebarCollapsed   │ - $selectedAppPaths      │ - updateCanvasState()  │ - setAIPrompt()     │  │
+│  │ - $isInspectorCollapsed │ - $appFilter / $search   │ - resetCanvasState()   │ - generateAIIcon()  │  │
+│  │ - $activeModal          │ - $batchProgress         │ - presets & stops      │ - setAIResult()     │  │
+│  └─────────────────────────┴──────────────────────────┴────────────────────────┴─────────────────────┘  │
+├─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│                                  SERVICES, MATH ENGINES & ASSET PIPELINES                               │
+│  src/renderer/services/ & utils/                                                                        │
+│  ┌───────────────────────────┐  ┌────────────────────────────┐  ┌───────────────────────────────────┐   │
+│  │   Squircle Math Engine    │  │     Export & Clipboard     │  │    MotionEngine (Lenis + RAF)     │   │
+│  │ - Superellipse (n=4.5)    │  │ - Canvas to PNG (1024/512) │  │ - Physics Smooth Scroll           │   │
+│  │ - Path2D Bezier Generator │  │ - ICNS Multi-DPI Packager  │  │ - Magnetic Hover & Card Stagger   │   │
+│  │ - Specular Sheen Gradients│  │ - Native Clipboard Sync    │  │ - 60fps RequestAnimationFrame     │   │
+│  └───────────────────────────┘  └────────────────────────────┘  └───────────────────────────────────┘   │
+├─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│                                   TRANSPORT & DAEMON SIDECAR LAYER                                      │
+│  src/renderer/api/ ──► HTTP Loopback (127.0.0.1:<PORT>) ──► Python 3 Cocoa Sidecar Daemon (NSWorkspace)│
 └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 2. Process Responsibilities & Security Model
+### Component Responsibilities
 
-| Process | Context & Permissions | Core Responsibilities |
+| Component / Layer | Responsibility | Typical Implementation |
 |---|---|---|
-| **Electron Main Process** (`src/main`) | Node.js runtime, full macOS system access, unrestricted OS APIs | • Application lifecycle (`single-instance-lock`, quit coordination)<br>• Window state persistence via `electron-window-state`<br>• Native macOS Window creation (`hiddenInset` titlebar, traffic light positioning, vibrancy)<br>• Python Sidecar Supervisor (dynamic port allocation, healthcheck readiness probe, stdout/stderr logging, bulletproof SIGTERM/SIGKILL termination)<br>• Native Dialog Handlers (`dialog.showOpenDialog`, `dialog.showSaveDialog`, `shell.showItemInFolder`) |
-| **Preload Bridge** (`src/preload`) | Sandboxed browser context with selective Node/Electron APIs | • Exposes typed `window.electronAPI` via `contextBridge.exposeInMainWorld`<br>• Translates native drag-and-drop files into absolute filesystem paths using `webUtils.getPathForFile(file)`<br>• Enforces strict isolation: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` |
-| **Renderer Process** (`src/renderer`) | Chromium Web context, zero Node.js access | • High-performance UI (Vite + TypeScript + Tailwind CSS v4 + Canvas Studio + Lenis Scroll)<br>• Universal API Client (`client.ts`) that seamlessly routes REST requests to the dynamic Python port<br>• Real-time icon editing, AGY prompt generation, macOSIcons API browsing, and 1-click icon injection |
-| **Python Sidecar Daemon** (`src/python`) | Standalone Python 3 / PyInstaller binary daemon on loopback `127.0.0.1` | • Native Cocoa `NSWorkspace.shared.setIcon` Swift bridge (`core/bridge.py`)<br>• macOS Launchpad SQLite database analysis and ghost icon repair (`core/mac_utils.py`)<br>• System IconServices and Dock cache purger (`core/mac_utils.py`)<br>• Google Antigravity (AGY) AI icon synthesis (`core/agy_engine.py`)<br>• macOSIcons cloud proxy and multi-DPI `.icns` manager (`core/api_client.py`) |
+| **`MacShell`** (`Shell/MacShell.ts`) | Orchestrates the top-level 3-pane responsive desktop grid, traffic light clearance, drag regions, and dynamic view swapping. | Container class mounting `NavSidebar`, `HeaderBar`, `MainViewportRouter`, and `RightInspector`. |
+| **`HeaderBar`** (`Shell/HeaderBar.ts`) | Window title bar with frameless draggable zone, active view breadcrumbs, quick global search shortcut (`⌘K`), backend health status indicator, and theme switcher. | Frosted glass bar with `-webkit-app-region: drag` and interactive `.app-no-drag` controls. |
+| **`NavSidebar`** (`Sidebar/NavSidebar.ts`) | macOS Sequoia collapsible navigation tree with categorized item groups (Library, Studio, Cloud, System), badge counters, and collapse animations. | Subscribes to `$activeView`, `$apps`, and `$isSidebarCollapsed`. Emits view transitions. |
+| **`MainViewportRouter`** (`Shell/MainViewportRouter.ts`) | Virtual view container that seamlessly mounts, caches, and transitions active workspace views based on `$activeView`. | Manages view instances (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) with lazy mounting and lifecycle cleanup. |
+| **`AppExplorerView`** (`Views/AppExplorerView.ts`) | Comprehensive installed application gallery featuring search debouncing, category filter pills, multi-selection, and compact `AppCard` items. | Subscribes to `$filteredApps`, `$selectedAppPaths`, and `$batchProgress`. Dispatches batch actions. |
+| **`CanvasStudioView`** (`Views/CanvasStudioView.ts`) | Hero 1024×1024 Retina squircle editor with live continuous superellipse canvas, visual gradient designer, Lucide vector glyph picker, and drop shadow controls. | Pairs `SquircleCanvas` (backing store 1024×1024) with `CanvasToolbar` controls panel. Subscribes to `$canvasState`. |
+| **`CloudGalleryView`** (`Views/CloudGalleryView.ts`) | 10,000+ community icon repository explorer from macosicons.com with instant search, category chips, 1-click injection, and studio import. | Paginated / lazy-loaded cloud card grid calling `macosiconsApi.ts` with direct NSWorkspace injection. |
+| **`BatchWorkbenchView`** (`Views/BatchWorkbenchView.ts`) | Specialized multi-app batch replacement studio with drag-and-drop file target zones, auto-fetch progress bars, and bulk cache invalidation. | Connects selected apps to `batchAutoFetchApi` and bulk `injectIconApi`. |
+| **`RightInspector`** (`Inspector/RightInspector.ts`) | Contextual companion sidebar hosting active app metadata inspector, live macOS simulated Dock with active canvas mirroring, and quick AGY AI generator widget. | Encapsulates `AppMetaInspector`, `DockSimulator`, and `AgyDrawerWidget` in a collapsible `<aside>` panel. |
+| **`DockSimulator`** (`Dock/DockSimulator.ts`) | Interactive macOS Dock simulator previewing icon scaling, continuous superellipse clipping, running status dot, and live canvas mirroring. | Canvas 2D mirror drawing squircle path with real-time RAF sync to `$canvasState`. |
+| **`AgyDrawerWidget`** (`AI/AgyDrawerWidget.ts`) | Google Antigravity AI synthesis card with prompt recommendations, style presets (3D Glass, Neumorphic, Cyberpunk), and direct app injection. | Subscribes to `$aiState`. Dispatches synthesis API requests and updates `$canvasState`. |
+| **`ToastSystem`** (`Feedback/ToastSystem.ts`) | Non-blocking floating liquid glass notification portal displaying success, error, warning, and progress status with action triggers. | Subscribes to `$toasts` atom and renders animated cards into an overlay portal. |
+| **`MaintenanceHub`** (`System/MaintenanceHub.ts`) | Modal dialog for Launchpad SQLite database analysis, ghost/orphaned icon purge, and system icon cache flushing. | Triggers SQLite maintenance API endpoints and provides live diagnostic telemetry. |
 
 ---
 
-## 3. Python Lifecycle Manager & Sidecar Supervisor
+## Recommended Project Structure
 
-### 3.1 Dynamic Free Port Discovery
+```
+src/renderer/src/
+├── api/                        # Universal typed REST API client layer
+│   ├── aiApi.ts                # AGY AI synthesis endpoints
+│   ├── appsApi.ts              # Installed application discovery & icons
+│   ├── client.ts               # Base fetch wrapper & dynamic port negotiator
+│   ├── injectApi.ts            # NSWorkspace injection & factory restore
+│   ├── macosiconsApi.ts        # macosicons.com cloud search & ICNS download
+│   └── systemApi.ts            # Launchpad DB repair & dock cache flush
+├── components/                 # Modular Vanilla TS component classes
+│   ├── AI/                     # AI generation panels & prompt widgets
+│   │   ├── AgyDrawerWidget.ts  # Compact inspector AI widget
+│   │   └── AgyFullModal.ts     # Expanded high-res AI generator modal
+│   ├── Common/                 # Reusable UI primitives
+│   │   ├── BaseComponent.ts    # Abstract base component with lifecycle & unsub tracking
+│   │   ├── ColorPicker.ts      # Custom hex & swatch color input
+│   │   ├── DropZone.ts         # Native file drag-and-drop dropzone
+│   │   ├── RangeSlider.ts      # Tactile range slider with numeric badge
+│   │   └── SegmentedControl.ts # macOS-style pill/segmented view switchers
+│   ├── Dock/                   # Live macOS Dock simulator
+│   │   ├── DockItem.ts         # Individual dock tile with hover physics
+│   │   └── DockSimulator.ts    # Dock shelf with real-time squircle canvas mirror
+│   ├── Explorer/               # Installed application explorer
+│   │   ├── AppCard.ts          # Individual app card with status & quick actions
+│   │   ├── AppFilterBar.ts     # Category filter pills & search input
+│   │   └── AppGrid.ts          # Virtualized/staggered application list
+│   ├── Feedback/               # Non-blocking feedback & indicators
+│   │   ├── ProgressRing.ts     # Circular progress indicator
+│   │   ├── StatusBar.ts        # Bottom-edge sidecar health & memory meter
+│   │   └── ToastSystem.ts      # Reactive liquid glass toast portal
+│   ├── Gallery/                # macosicons.com cloud repository
+│   │   ├── CloudCard.ts        # Cloud icon preview card with 1-click install
+│   │   └── MacosiconsGallery.ts# Cloud search grid with debounced querying
+│   ├── Inspector/              # Right companion inspector column
+│   │   ├── AppMetaInspector.ts # Bundle ID, path, architecture & status view
+│   │   └── RightInspector.ts   # Collapsible inspector layout container
+│   ├── Modals/                 # High-z-index fluid dialogs
+│   │   ├── ApiPlaygroundModal.ts # Developer REST API tester
+│   │   ├── LucidePickerModal.ts# 500+ Lucide vector glyph browser
+│   │   └── MaintenanceModal.ts # Launchpad SQLite ghost cleaner
+│   ├── Shell/                  # Native macOS Sequoia window frame
+│   │   ├── AmbientBackdrop.ts  # GPU-accelerated radial mesh lighting
+│   │   ├── HeaderBar.ts        # Titlebar with drag region & traffic light clearance
+│   │   ├── MacShell.ts         # Top-level 3-pane studio coordinator
+│   │   └── MainViewportRouter.ts # Virtual view switcher for main canvas/grid
+│   ├── Sidebar/                # Native macOS collapsible sidebar
+│   │   ├── NavItem.ts          # Navigation leaf item with icon & badge
+│   │   ├── NavSection.ts       # Group header with collapsible children
+│   │   └── NavSidebar.ts       # Full navigation sidebar container
+│   ├── Studio/                 # Retina squircle customizer
+│   │   ├── CanvasToolbar.ts    # Gradients, angles, glass shine, and shadow sliders
+│   │   ├── PresetsBar.ts       # Curated Apple/Linear gradient palettes
+│   │   ├── SquircleCanvas.ts   # 1024×1024 Retina backing store renderer
+│   │   └── StudioWorkspace.ts  # Canvas studio view wrapper
+│   └── Views/                  # Dedicated primary workspace views
+│       ├── AppExplorerView.ts  # Application management screen
+│       ├── BatchWorkbenchView.ts # Multi-app batch changer screen
+│       ├── CanvasStudioView.ts # Full-screen squircle customizer screen
+│       └── CloudGalleryView.ts # macosicons.com search screen
+├── services/                   # Business logic & background workers
+│   ├── exportService.ts        # PNG/ICNS export & native clipboard writing
+│   ├── fuzzySearch.ts          # Fast client-side fuzzy searching (Fuse.js)
+│   ├── healthMonitor.ts        # Heartbeat polling for Python sidecar daemon
+│   └── motionEngine.ts         # Lenis smooth scroll & magnetic hover physics
+├── stores/                     # Atomic reactive state stores (Nanostores)
+│   ├── aiStore.ts              # AI prompt, style preset, synthesis state
+│   ├── appStore.ts             # Installed apps, selection set, search query, batch state
+│   ├── canvasStore.ts          # Squircle geometry, gradients, glyphs, shadows
+│   ├── themeStore.ts           # Auto/Dark/Light theme listener
+│   ├── toastStore.ts           # Toast notifications queue
+│   └── uiStore.ts              # Active view, sidebar/inspector collapse, active modal
+├── styles/                     # Tailwind CSS v4 design system & tokens
+│   ├── animations.css          # Kinetic spring easings & GPU transitions
+│   ├── theme.css               # Tailwind CSS v4 `@theme` configuration
+│   └── tokens.css              # Liquid Dark Glass, Doppelrand bezels, color vars
+├── types/                      # TypeScript domain models
+│   ├── api.ts                  # Backend REST request & response contracts
+│   ├── app.ts                  # MacApp, AppFilterType, BatchProgress
+│   ├── canvas.ts               # CanvasState, BackgroundType, GradientStop
+│   ├── lucide.ts               # Lucide icon metadata
+│   └── theme.ts                # ThemeMode & UI layout types
+└── utils/                      # Pure mathematical & DOM utility functions
+    ├── dom.ts                  # Element builder & class toggler helpers
+    ├── magnetic.ts             # Interactive cursor attraction physics
+    ├── scrollObserver.ts       # Viewport entry animation observers
+    └── squircleMath.ts         # Lamé curve superellipse generator ($n=4.5$)
+```
 
-To prevent port collisions with other instances or local services running on port `8999`, the Main process negotiates an ephemeral free OS port before launching the Python sidecar:
+### Structure Rationale
 
+- **`components/Shell/` vs `components/Views/` Isolation:** Decouples window-level orchestration (sidebar collapse, titlebar drag area, companion inspector toggle) from individual screen workflows (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`).
+- **`components/Common/BaseComponent.ts` Foundation:** Implements a standardized component contract (`render()`, `mount()`, `destroy()`) with automatic subscription tracking in an `unsubs[]` array, completely eliminating memory leaks and zombie listeners in long-running desktop sessions.
+- **`components/Sidebar/` & `components/Inspector/` Modularization:** Enables independent collapse/expand state persistence, responsive resizing, and keyboard shortcut triggers (`⌘S` for sidebar, `⌘I` for inspector) without re-rendering the central workspace.
+- **Nanostores State Atomization (`stores/`):** Keeps state granular. When the user slides the gradient angle slider at 60fps, only `canvasStore.ts` emits to the canvas rendering loop without triggering re-renders in `appStore.ts` or `uiStore.ts`.
+- **Pure CSS + GPU Compositing (`styles/`):** Leverages Tailwind CSS v4 `@theme` tokens and CSS containment (`contain: layout style paint`) to keep animation and scrolling overhead on the GPU compositor thread.
+
+---
+
+## Architectural Patterns
+
+### Pattern 1: Base Component Lifecycle & Memory Isolation
+
+**What:** An abstract base class that enforces uniform mounting, rendering, and automatic subscription teardown for all Vanilla TypeScript UI components.  
+**When to use:** Every UI component in the application that binds DOM event listeners or subscribes to Nanostores.  
+**Trade-offs:** Minimal boilerplate per class (~10 lines), but guarantees zero memory leaks, deterministic teardown during HMR, and clean separation of concerns.
+
+**Example:**
 ```typescript
-import { createServer } from 'node:net';
+// src/renderer/components/Common/BaseComponent.ts
+export abstract class BaseComponent {
+  protected container: HTMLElement | null = null;
+  protected unsubs: Array<() => void> = [];
 
-export async function getAvailablePort(fallbackPort = 8999): Promise<number> {
-    return new Promise((resolve) => {
-        const server = createServer();
-        server.unref();
-        server.on('error', () => resolve(fallbackPort));
-        server.listen(0, '127.0.0.1', () => {
-            const address = server.address();
-            const port = typeof address === 'object' && address ? address.port : fallbackPort;
-            server.close(() => resolve(port));
-        });
-    });
+  /**
+   * Constructs and returns the component's root DOM element.
+   */
+  public abstract render(): HTMLElement;
+
+  /**
+   * Mounts the rendered component into a target container.
+   */
+  public mount(target: HTMLElement, position: 'append' | 'prepend' = 'append'): void {
+    if (!this.container) {
+      this.container = this.render();
+    }
+    if (!target.contains(this.container)) {
+      if (position === 'prepend' && target.firstChild) {
+        target.insertBefore(this.container, target.firstChild);
+      } else {
+        target.appendChild(this.container);
+      }
+    }
+  }
+
+  /**
+   * Subscribes to a Nanostore and automatically registers the unsub callback.
+   */
+  protected subscribe<T>(store: { subscribe: (cb: (val: T) => void) => () => void }, callback: (val: T) => void): void {
+    this.unsubs.push(store.subscribe(callback));
+  }
+
+  /**
+   * Destroys DOM nodes and cleans up all active store subscriptions and listeners.
+   */
+  public destroy(): void {
+    for (const unsub of this.unsubs) {
+      try {
+        unsub();
+      } catch (err) {
+        console.warn('[BaseComponent] Teardown error:', err);
+      }
+    }
+    this.unsubs = [];
+
+    if (this.container && this.container.parentNode) {
+      this.container.parentNode.removeChild(this.container);
+    }
+    this.container = null;
+  }
 }
 ```
 
-### 3.2 Dual-Mode Binary Resolution
+---
 
-The supervisor supports running either from source Python in development or the precompiled standalone PyInstaller binary in production:
+### Pattern 2: Multi-View Virtual Router with Instance Caching
 
+**What:** A lightweight client-side view switcher that transitions between the 4 core workspace views (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) using CSS visibility toggling and instance caching instead of continuous DOM destruction.  
+**When to use:** In `MainViewportRouter` to switch views when the user selects a sidebar node, navigation tab, or keyboard shortcut (`⌘1`..`⌘4`).  
+**Trade-offs:** Retains view DOM state (search query, scroll position, unsaved canvas settings) in memory for instant switching with zero layout recalculation overhead.
+
+**Example:**
 ```typescript
-import { app } from 'electron';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+// src/renderer/components/Shell/MainViewportRouter.ts
+import { BaseComponent } from '../Common/BaseComponent';
+import { $activeView, type StudioView } from '@/stores/uiStore';
+import { AppExplorerView } from '../Views/AppExplorerView';
+import { CanvasStudioView } from '../Views/CanvasStudioView';
+import { CloudGalleryView } from '../Views/CloudGalleryView';
+import { BatchWorkbenchView } from '../Views/BatchWorkbenchView';
 
-export interface PythonRuntimeConfig {
-    executable: string;
-    args: string[];
-    cwd: string;
+export class MainViewportRouter extends BaseComponent {
+  private views: Map<StudioView, { instance: BaseComponent; element: HTMLElement }> = new Map();
+
+  public render(): HTMLElement {
+    const main = document.createElement('main');
+    main.id = 'main-viewport-router';
+    main.className = 'flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden relative select-none';
+
+    // 1. Initialize view instances
+    const explorer = new AppExplorerView();
+    const studio = new CanvasStudioView();
+    const gallery = new CloudGalleryView();
+    const batch = new BatchWorkbenchView();
+
+    this.views.set('explorer', { instance: explorer, element: explorer.render() });
+    this.views.set('studio', { instance: studio, element: studio.render() });
+    this.views.set('gallery', { instance: gallery, element: gallery.render() });
+    this.views.set('batch', { instance: batch, element: batch.render() });
+
+    for (const [, { element }] of this.views) {
+      element.classList.add('hidden', 'w-full', 'h-full', 'transition-opacity', 'duration-200');
+      main.appendChild(element);
+    }
+
+    this.container = main;
+
+    // 2. Reactively switch views
+    this.subscribe($activeView, (currentView) => {
+      this.switchView(currentView);
+    });
+
+    return main;
+  }
+
+  private switchView(targetView: StudioView): void {
+    for (const [key, { element }] of this.views) {
+      if (key === targetView) {
+        element.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          element.classList.add('opacity-100');
+          element.classList.remove('opacity-0');
+        });
+      } else {
+        element.classList.add('hidden', 'opacity-0');
+        element.classList.remove('opacity-100');
+      }
+    }
+  }
+
+  public override destroy(): void {
+    for (const [, { instance }] of this.views) {
+      instance.destroy();
+    }
+    this.views.clear();
+    super.destroy();
+  }
 }
+```
 
-export function resolvePythonRuntime(port: number): PythonRuntimeConfig {
-    const isDev = !app.isPackaged;
-    
-    if (isDev) {
-        // Development mode: execute python3 script directly
-        const rootDir = app.getAppPath();
-        const venvPython = join(rootDir, '.venv', 'bin', 'python3');
-        const pythonPath = existsSync(venvPython) ? venvPython : (process.env.PYTHON_PATH || 'python3');
-        const scriptPath = join(rootDir, 'mac_icon_studio.py');
-        
-        return {
-            executable: pythonPath,
-            args: [scriptPath, '--no-tray', '--port', String(port)],
-            cwd: rootDir,
-        };
+---
+
+### Pattern 3: High-Frequency RAF-Throttled Canvas Sync & Dock Mirroring
+
+**What:** Decoupled canvas rendering engine that synchronizes continuous user input (sliders, color pickers, angles) with high-DPI 1024×1024 Canvas 2D and the live Dock simulator using `requestAnimationFrame` coalescing.  
+**When to use:** In `SquircleCanvas` and `DockSimulator` during drag, rotation, and gradient tuning.  
+**Trade-offs:** Eliminates main-thread bottlenecks and micro-stutters by collapsing 100+ raw slider events per second into exactly one canvas redraw per display frame (60fps / 120fps ProMotion).
+
+**Example:**
+```typescript
+// src/renderer/components/Studio/SquircleCanvas.ts (Excerpt)
+import { BaseComponent } from '../Common/BaseComponent';
+import { $canvasState } from '@/stores/canvasStore';
+import { drawSuperellipse } from '@/utils/squircleMath';
+import type { CanvasState } from '@/types/canvas';
+
+export class SquircleCanvas extends BaseComponent {
+  private canvas: HTMLCanvasElement | null = null;
+  private ctx: CanvasRenderingContext2D | null = null;
+  private rafId: number | null = null;
+  private pendingState: CanvasState | null = null;
+
+  public render(): HTMLElement {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'w-64 h-64 md:w-80 md:h-80 relative flex items-center justify-center';
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024; // Native Retina Backing Store
+    canvas.height = 1024;
+    canvas.className = 'w-full h-full object-contain';
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { alpha: true });
+
+    wrapper.appendChild(canvas);
+    this.container = wrapper;
+
+    // Reactively queue redraws
+    this.subscribe($canvasState, (state) => {
+      this.pendingState = state;
+      this.scheduleRedraw();
+    });
+
+    return wrapper;
+  }
+
+  private scheduleRedraw(): void {
+    if (this.rafId !== null) return;
+    this.rafId = requestAnimationFrame(() => {
+      if (this.pendingState) {
+        this.executeDraw(this.pendingState);
+      }
+      this.rafId = null;
+    });
+  }
+
+  private executeDraw(state: CanvasState): void {
+    if (!this.ctx || !this.canvas) return;
+    const ctx = this.ctx;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const r = 460;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 1. Draw Superellipse Drop Shadow
+    ctx.save();
+    ctx.shadowColor = state.shadowColor || 'rgba(0, 0, 0, 0.4)';
+    ctx.shadowBlur = (state.shadowBlur || 20) * 2;
+    ctx.shadowOffsetY = (state.shadowOffsetY || 12) * 2;
+    ctx.beginPath();
+    drawSuperellipse(ctx, cx, cy, r, state.squircleCurvature || 4.5);
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Draw Clipped Content (Background + Vector Glyph + Specular Sheen)
+    ctx.save();
+    const clipPath = new Path2D();
+    drawSuperellipse(clipPath, cx, cy, r, state.squircleCurvature || 4.5);
+    ctx.clip(clipPath);
+
+    // 2a. Gradient Fill
+    if (state.bgType === 'solid') {
+      ctx.fillStyle = state.solidColor;
+      ctx.fillRect(0, 0, w, h);
     } else {
-        // Production mode: execute standalone bundled binary
-        const resourcesPath = process.resourcesPath;
-        const binaryPath = join(resourcesPath, 'python', 'launchpad_backend');
-        
-        if (!existsSync(binaryPath)) {
-            throw new Error(`Bundled Python sidecar binary not found at: ${binaryPath}`);
-        }
-        
-        return {
-            executable: binaryPath,
-            args: ['--no-tray', '--port', String(port)],
-            cwd: join(resourcesPath, 'python'),
-        };
-    }
-}
-```
-
-### 3.3 Healthcheck & Readiness Probe
-
-The main process polls the Python server before displaying the window, avoiding visual flashes or unhandled network errors:
-
-```typescript
-import http from 'node:http';
-
-export async function waitForBackendReadiness(
-    port: number,
-    timeoutMs = 10000,
-    intervalMs = 100
-): Promise<boolean> {
-    const startTime = Date.now();
-    
-    while (Date.now() - startTime < timeoutMs) {
-        try {
-            const isReady = await new Promise<boolean>((resolve) => {
-                const req = http.get(`http://127.0.0.1:${port}/api/apps`, { timeout: 800 }, (res) => {
-                    resolve(res.statusCode === 200 || res.statusCode === 304);
-                });
-                req.on('error', () => resolve(false));
-                req.on('timeout', () => {
-                    req.destroy();
-                    resolve(false);
-                });
-            });
-            
-            if (isReady) return true;
-        } catch {
-            // Keep polling
-        }
-        await new Promise((r) => setTimeout(r, intervalMs));
-    }
-    
-    return false;
-}
-```
-
-### 3.4 Stdout/Stderr Log Aggregation & Token Masking
-
-Logs emitted by the Python backend are piped into the Electron logging pipeline, with sensitive API credentials automatically masked:
-
-```typescript
-import type { ChildProcess } from 'node:child_process';
-
-export function attachLogger(proc: ChildProcess, logFn: (msg: string, ...args: unknown[]) => void) {
-    const sanitize = (text: string): string => {
-        return text
-            .replace(/MACOSICONS_API_KEY=[^\s&]+/g, 'MACOSICONS_API_KEY=***')
-            .replace(/AGY_API_KEY=[^\s&]+/g, 'AGY_API_KEY=***');
-    };
-
-    proc.stdout?.on('data', (chunk: Buffer) => {
-        const lines = chunk.toString('utf-8').trim().split('\n');
-        for (const line of lines) {
-            if (line) logFn(`[Python Sidecar:out] ${sanitize(line)}`);
-        }
-    });
-
-    proc.stderr?.on('data', (chunk: Buffer) => {
-        const lines = chunk.toString('utf-8').trim().split('\n');
-        for (const line of lines) {
-            if (line) logFn(`[Python Sidecar:err] ${sanitize(line)}`);
-        }
-    });
-}
-```
-
-### 3.5 Bulletproof Termination & Anti-Zombie Architecture
-
-To prevent orphan Python processes when the user quits the app, presses `Cmd+Q`, closes all windows, or encounters an unexpected crash, the supervisor employs a **Multi-Tiered Termination Strategy**:
-
-```typescript
-import { spawn, type ChildProcess } from 'node:child_process';
-import http from 'node:http';
-
-export class PythonProcessSupervisor {
-    private process: ChildProcess | null = null;
-    private port: number = 8999;
-    private isStopping = false;
-
-    public getPort(): number {
-        return this.port;
+      const rad = (((state.gradientAngle ?? 135) - 90) * Math.PI) / 180;
+      const x0 = cx - Math.cos(rad) * r;
+      const y0 = cy - Math.sin(rad) * r;
+      const x1 = cx + Math.cos(rad) * r;
+      const y1 = cy + Math.sin(rad) * r;
+      const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+      const stops = state.gradientStops?.length ? state.gradientStops : [{ offset: 0, color: '#4a7c59' }, { offset: 1, color: '#39656d' }];
+      for (const stop of stops) grad.addColorStop(stop.offset, stop.color);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
     }
 
-    public getUrl(): string {
-        return `http://127.0.0.1:${this.port}`;
+    // 2b. Specular Sheen
+    const sheen = state.sheenIntensity ?? 0.3;
+    if (sheen > 0) {
+      const sheenGrad = ctx.createLinearGradient(cx, cy - r, cx, cy + r * 0.3);
+      sheenGrad.addColorStop(0, `rgba(255, 255, 255, ${sheen * 0.5})`);
+      sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sheenGrad;
+      ctx.fillRect(0, 0, w, cy + r * 0.4);
     }
 
-    public async start(): Promise<void> {
-        this.port = await getAvailablePort(8999);
-        const config = resolvePythonRuntime(this.port);
-
-        this.process = spawn(config.executable, config.args, {
-            cwd: config.cwd,
-            env: {
-                ...process.env,
-                PYTHONUNBUFFERED: '1',
-                LAUNCHPAD_PORT: String(this.port),
-            },
-            stdio: ['pipe', 'pipe', 'pipe'],
-            detached: false, // Ensure child is tied to parent group
-        });
-
-        attachLogger(this.process, console.log);
-
-        this.process.on('exit', (code, signal) => {
-            console.log(`[Python Supervisor] Process exited with code ${code}, signal ${signal}`);
-            this.process = null;
-        });
-
-        const ready = await waitForBackendReadiness(this.port, 12000);
-        if (!ready) {
-            this.stop();
-            throw new Error(`Python backend failed to respond on port ${this.port} within timeout.`);
-        }
+    // 2c. Render Vector Glyph
+    if (state.iconSvgPath) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const targetDim = (r * 2) * (state.iconSizeRatio || 0.48);
+      ctx.scale(targetDim / 24, targetDim / 24);
+      ctx.translate(-12, -12);
+      ctx.strokeStyle = state.iconColor || '#FFFFFF';
+      ctx.lineWidth = state.iconStrokeWidth || 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke(new Path2D(state.iconSvgPath));
+      ctx.restore();
     }
 
-    public async stop(): Promise<void> {
-        if (this.isStopping || !this.process) return;
-        this.isStopping = true;
+    ctx.restore();
+  }
 
-        const pid = this.process.pid;
-        console.log(`[Python Supervisor] Gracefully stopping backend (PID: ${pid})...`);
-
-        // Step 1: Send graceful HTTP shutdown signal
-        try {
-            const req = http.request({
-                hostname: '127.0.0.1',
-                port: this.port,
-                path: '/api/shutdown',
-                method: 'POST',
-                timeout: 500,
-            });
-            req.on('error', () => {});
-            req.end();
-        } catch {}
-
-        // Step 2: Send SIGTERM to process
-        if (pid) {
-            try {
-                process.kill(pid, 'SIGTERM');
-            } catch {}
-        }
-
-        // Step 3: Watchdog timer for SIGKILL fallback after 1500ms
-        await new Promise<void>((resolve) => {
-            const timer = setTimeout(() => {
-                if (pid) {
-                    try {
-                        process.kill(pid, 'SIGKILL');
-                        console.log(`[Python Supervisor] Process ${pid} killed via SIGKILL watchdog.`);
-                    } catch {}
-                }
-                resolve();
-            }, 1500);
-
-            if (this.process) {
-                this.process.once('exit', () => {
-                    clearTimeout(timer);
-                    resolve();
-                });
-            } else {
-                clearTimeout(timer);
-                resolve();
-            }
-        });
-
-        this.process = null;
-        this.isStopping = false;
+  public override destroy(): void {
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
     }
+    super.destroy();
+  }
 }
 ```
 
 ---
 
-## 4. Preload & IPC Contract Specification
+## Data Flow
 
-### 4.1 Type-Safe IPC Channels
+### Request Flow
 
-`src/shared/ipc/ipc-config.ts` acts as the single source of truth for all IPC messages:
-
-```typescript
-export const IPCChannels = {
-    dialog: {
-        openFile: 'dialog:open-file',
-        saveFile: 'dialog:save-file',
-    },
-    system: {
-        getBackendUrl: 'system:get-backend-url',
-        getAppVersion: 'system:get-app-version',
-        showItemInFolder: 'system:show-item-in-folder',
-        openExternal: 'system:open-external',
-    },
-    window: {
-        minimize: 'window:minimize',
-        maximize: 'window:maximize',
-        close: 'window:close',
-        getSize: 'window:get-size',
-        setSize: 'window:set-size',
-    },
-} as const;
-
-export const IPCEvents = {
-    menu: {
-        actionTriggered: 'menu:action-triggered',
-    },
-    app: {
-        fileOpenedWith: 'app:file-opened-with',
-    },
-} as const;
-
-export interface OpenFileDialogOptions {
-    title?: string;
-    filters?: Array<{ name: string; extensions: string[] }>;
-    properties?: Array<'openFile' | 'openDirectory' | 'multiSelections' | 'treatPackageAsDirectory'>;
-}
-
-export interface OpenFileDialogResult {
-    canceled: boolean;
-    filePaths: string[];
-}
-
-export interface SaveFileDialogOptions {
-    title?: string;
-    defaultPath?: string;
-    filters?: Array<{ name: string; extensions: string[] }>;
-}
-
-export interface SaveFileDialogResult {
-    canceled: boolean;
-    filePath?: string;
-}
-
-export interface SystemInfoResult {
-    version: string;
-    backendUrl: string;
-    backendPort: number;
-    platform: 'darwin';
-    arch: string;
-    isPackaged: boolean;
-}
+```
+[User Interaction: Click / Slider / Drag]
+      │
+      ▼
+[View / Component Event Handler]
+      │
+      ├───────────────────────────────┐
+      ▼                               ▼
+[Nanostores Action]         [Electron Preload Bridge]
+(e.g., `updateCanvasState`)  (e.g., `openFileDialog`)
+      │                               │
+      ▼                               ▼
+[Reactive State Mutation]   [Electron Main IPC Dispatcher]
+(Atoms: `$canvasState`)               │
+      │                               ▼
+      ├──────────────────────► [System Native Dialog / FS]
+      ▼
+[Computed Stores / Subscribers]
+(RAF Canvas Redraw / Dock Mirror / UI Badging)
+      │
+      ▼ (If Network / Sidecar Action)
+[Typed REST Client `api/client.ts`]
+      │ (HTTP 127.0.0.1:<PORT>)
+      ▼
+[Python Cocoa Daemon (`mac_icon_studio`)]
+      │
+      ▼
+[macOS AppKit / NSWorkspace / SQLite Launchpad DB]
 ```
 
-### 4.2 Preload Context Bridge (`src/preload/index.ts`)
+### State Management
 
-```typescript
-import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import { IPCChannels, IPCEvents, type OpenFileDialogOptions, type OpenFileDialogResult, type SaveFileDialogOptions, type SaveFileDialogResult, type SystemInfoResult } from '../shared/ipc/ipc-config';
-
-export const electronAPI = {
-    // Native File Handling
-    getPathForFile: (file: File): string => {
-        return webUtils.getPathForFile(file);
-    },
-
-    openFileDialog: (options?: OpenFileDialogOptions): Promise<OpenFileDialogResult> => {
-        return ipcRenderer.invoke(IPCChannels.dialog.openFile, options);
-    },
-
-    saveFileDialog: (options?: SaveFileDialogOptions): Promise<SaveFileDialogResult> => {
-        return ipcRenderer.invoke(IPCChannels.dialog.saveFile, options);
-    },
-
-    showItemInFolder: (fullPath: string): Promise<void> => {
-        return ipcRenderer.invoke(IPCChannels.system.showItemInFolder, fullPath);
-    },
-
-    openExternal: (url: string): Promise<void> => {
-        return ipcRenderer.invoke(IPCChannels.system.openExternal, url);
-    },
-
-    // System & Backend Info
-    getSystemInfo: (): Promise<SystemInfoResult> => {
-        return ipcRenderer.invoke(IPCChannels.system.getBackendUrl);
-    },
-
-    getAppVersion: (): Promise<string> => {
-        return ipcRenderer.invoke(IPCChannels.system.getAppVersion);
-    },
-
-    // Window Controls
-    minimizeWindow: (): Promise<void> => ipcRenderer.invoke(IPCChannels.window.minimize),
-    maximizeWindow: (): Promise<void> => ipcRenderer.invoke(IPCChannels.window.maximize),
-    closeWindow: (): Promise<void> => ipcRenderer.invoke(IPCChannels.window.close),
-
-    // Subscriptions
-    onMenuAction: (callback: (action: string) => void) => {
-        const listener = (_: unknown, action: string) => callback(action);
-        ipcRenderer.on(IPCEvents.menu.actionTriggered, listener);
-        return () => ipcRenderer.removeListener(IPCEvents.menu.actionTriggered, listener);
-    },
-
-    onFileOpenedWith: (callback: (filePaths: string[]) => void) => {
-        const listener = (_: unknown, paths: string[]) => callback(paths);
-        ipcRenderer.on(IPCEvents.app.fileOpenedWith, listener);
-        return () => ipcRenderer.removeListener(IPCEvents.app.fileOpenedWith, listener);
-    },
-};
-
-contextBridge.exposeInMainWorld('electronAPI', electronAPI);
-
-export type ElectronAPI = typeof electronAPI;
-
-declare global {
-    interface Window {
-        electronAPI?: ElectronAPI;
-    }
-}
 ```
+┌─────────────────────────────────────────────────────────────────────────────────────────────┐
+│                                       NANOSTORES MESH                                       │
+├────────────────────────────────┬────────────────────────────┬───────────────────────────────┤
+│          `uiStore.ts`          │        `appStore.ts`       │        `canvasStore.ts`       │
+│  - $activeView ('explorer')    │  - $apps: MacApp[]         │  - $canvasState: CanvasState  │
+│  - $isSidebarCollapsed: bool   │  - $selectedAppPaths: Set  │  - bgType: 'gradient-linear'  │
+│  - $isInspectorCollapsed: bool │  - $appFilter: 'all'       │  - gradientAngle: 135         │
+│  - $activeModal: string | null │  - $appSearch: string      │  - iconSvgPath: string        │
+│  - $isBackendOnline: bool      │  - $batchProgress: Object  │  - sheenIntensity: 0.35       │
+│                                │  - $filteredApps (Computed)│                               │
+│                                │  - $selectedCount(Computed)│                               │
+├────────────────────────────────┴────────────────────────────┴───────────────────────────────┤
+│                                     STORE ACTIONS (Mutators)                                │
+│  - setActiveView(view)         - setAppSearch(q)            - updateCanvasState(partial)    │
+│  - toggleSidebar()             - toggleAppSelection(path)   - setBgType(type)               │
+│  - toggleInspector()           - selectAllFiltered()        - setIcon(name, path)           │
+│  - openModal(id) / closeModal()- updateBatchProgress()      - resetCanvasState()            │
+└─────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### Key Data Flows
+
+1. **1-Click & Batch Icon Injection Flow:**
+   - User selects one or more applications in `AppExplorerView` (populating `$selectedAppPaths`).
+   - User clicks **"Apply Studio Canvas"** or **"Batch Auto-Fetch"**.
+   - Handler reads current artwork from `SquircleCanvas.toDataURL('image/png')` or schedules batch queries to `macosiconsApi.ts`.
+   - Dispatches requests through `injectIconApi()` to `POST /api/inject`.
+   - Sidecar invokes Cocoa `NSWorkspace.shared.setIcon()` and clears the system icon service cache.
+   - Store updates `has_custom_icon: true` in `$apps` and displays a feedback toast via `showToast()`.
+
+2. **Real-time Squircle Rendering & Live Dock Mirroring:**
+   - User adjusts gradient angle, stop colors, or glass sheen sliders in `CanvasToolbar`.
+   - Event updates `$canvasState` atom.
+   - `SquircleCanvas` and `DockSimulator` receive updates and coalesce redraw requests via `requestAnimationFrame`.
+   - Both high-resolution viewport (1024×1024) and Dock shelf tile (96×96) render synchronously with zero frame drop.
+
+3. **Cloud & AI Icon Synthesis Flow:**
+   - User types a prompt or selects a suggestion in `AgyDrawerWidget`.
+   - `generateAIIconApi()` dispatches to `POST /api/ai/generate`.
+   - Python AGY engine synthesizes squircle artwork and returns base64 payload.
+   - `$aiState` updates result; user clicks **"To Canvas"** (loading state into `$canvasState`) or **"Direct Inject"** (writing to target macOS application).
 
 ---
 
-## 5. Universal Dual-Mode Architecture
+## Scaling Considerations
 
-The web renderer must operate without code modifications whether run inside the packaged Electron app or in a standard browser during local development (`vite dev`).
+| Scale Dimension | Target Threshold | Architecture Solution |
+|---|---|---|
+| **Installed macOS Applications** | 50 – 500+ apps | Client-side search caching, virtualized DOM list rendering, CSS containment (`contain: paint`). |
+| **Canvas Backing Store Resolution** | 1024×1024 Retina (2x/3x DPI) | Canvas 2D Path2D path caching, RAF debouncing, offscreen canvas for PNG/ICNS export. |
+| **Cloud Repository Icons** | 10,000+ icons | Server-side debounced search (`300ms`), lazy-loading image thumbnails with fallback SVG placeholders. |
+| **Batch Injection Concurrency** | 1 – 50 apps simultaneously | Sequential promise pipeline with live progress telemetry (`$batchProgress`) and bulk Dock cache flush at completion. |
 
-### 5.1 Dynamic API Routing (`src/renderer/api/client.ts`)
+### Scaling Priorities
 
-```typescript
-/**
- * Universal Fetch Client with dynamic backend URL discovery
- */
+1. **First Bottleneck: DOM Element Bloat in Application Explorer**  
+   *Problem:* Rendering 500+ application cards with nested action buttons and icons simultaneously causes layout recalculation delays.  
+   *Fix:* Implement CSS `content-visibility: auto; contain-intrinsic-size: 80px;` and recycle `AppCard` instances to keep active DOM nodes under 100.
 
-export const isElectron = typeof window !== 'undefined' && Boolean(window.electronAPI);
+2. **Second Bottleneck: Canvas 2D Redraw Thrashing on Continuous Sliders**  
+   *Problem:* Firing canvas redraws synchronously on raw `input` events floods the JavaScript execution queue and drops frames.  
+   *Fix:* Coalesce all store updates into an RAF-throttled dirty queue using `requestAnimationFrame`.
 
-let cachedBaseUrl: string | null = null;
-
-export async function getBackendBaseUrl(): Promise<string> {
-    if (cachedBaseUrl) return cachedBaseUrl;
-
-    if (isElectron && window.electronAPI) {
-        try {
-            const info = await window.electronAPI.getSystemInfo();
-            cachedBaseUrl = info.backendUrl;
-            return cachedBaseUrl;
-        } catch {
-            // Fallback if IPC fails
-        }
-    }
-
-    // Default fallback in standalone browser mode
-    cachedBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8999';
-    return cachedBaseUrl;
-}
-
-export async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-    const baseUrl = await getBackendBaseUrl();
-    const url = endpoint.startsWith('http') ? endpoint : `${baseUrl}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
-
-    const headers: Record<string, string> = {
-        Accept: 'application/json',
-        ...(options.headers as Record<string, string>),
-    };
-
-    if (options.body && typeof options.body === 'string') {
-        headers['Content-Type'] = 'application/json';
-    }
-
-    const response = await fetch(url, {
-        ...options,
-        headers,
-    });
-
-    if (!response.ok) {
-        let errMsg = `HTTP ${response.status}: ${response.statusText}`;
-        try {
-            const data = await response.json();
-            if (data && data.error) errMsg = data.error;
-        } catch {}
-        throw new Error(errMsg);
-    }
-
-    const contentType = response.headers.get('Content-Type') || '';
-    if (contentType.includes('application/json')) {
-        return response.json() as Promise<T>;
-    }
-    return response.text() as unknown as Promise<T>;
-}
-```
-
-### 5.2 Native vs Browser Dialogs & Drag-and-Drop Fallbacks
-
-```typescript
-export async function pickIconFile(): Promise<{ path?: string; blob?: Blob; name: string } | null> {
-    if (isElectron && window.electronAPI) {
-        // Native macOS Open Dialog
-        const result = await window.electronAPI.openFileDialog({
-            title: 'Select Application or Icon',
-            filters: [
-                { name: 'macOS Icons & Applications', extensions: ['icns', 'png', 'svg', 'app'] },
-            ],
-            properties: ['openFile', 'treatPackageAsDirectory'],
-        });
-
-        if (result.canceled || result.filePaths.length === 0) return null;
-        const selectedPath = result.filePaths[0];
-        const name = selectedPath.split('/').pop() || 'icon';
-        return { path: selectedPath, name };
-    } else {
-        // Standard Web File Input Fallback
-        return new Promise((resolve) => {
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = '.icns,.png,.svg,.app';
-            input.onchange = () => {
-                const file = input.files?.[0];
-                if (!file) return resolve(null);
-                resolve({ blob: file, name: file.name });
-            };
-            input.click();
-        });
-    }
-}
-```
+3. **Third Bottleneck: Base64 String Memory Pressure in Batch Injections**  
+   *Problem:* Generating 50 high-resolution base64 PNG data URLs in memory causes temporary garbage collection spikes.  
+   *Fix:* Cleanly dispose of intermediate canvas objects and transfer images via blob URLs where feasible.
 
 ---
 
-## 6. macOS Native Window Styling & Liquid Glass HIG
+## Anti-Patterns
 
-The main window configuration adheres to modern macOS Sequoia Human Interface Guidelines:
+### Anti-Pattern 1: Monolithic Full-Container Re-renders (`innerHTML = ''`)
 
-```typescript
-// src/main/windows/main-window.ts
-import { app, BrowserWindow, shell, type BrowserWindowConstructorOptions } from 'electron';
-import { join } from 'node:path';
+**What people do:** Calling `container.innerHTML = ''` and rebuilding the entire app tree whenever state (such as search query or active tab) changes.  
+**Why it's wrong:** Destroys scroll positions, interrupts input focus, breaks ongoing CSS animations, and triggers severe layout thrashing.  
+**Do this instead:** Maintain persistent view instances in `MainViewportRouter`, toggle visibility classes (`hidden`, `opacity-100`), and perform targeted DOM mutations on individual elements or cards.
 
-export function createMainWindow(options: BrowserWindowConstructorOptions = {}): BrowserWindow {
-    const isDev = !app.isPackaged;
+### Anti-Pattern 2: Zombie Nanostore Subscriptions & Leaked Event Handlers
 
-    const window = new BrowserWindow({
-        title: 'Launchpad Icon Studio',
-        width: 1240,
-        height: 820,
-        minWidth: 1040,
-        minHeight: 680,
-        show: false,
-        center: true,
-        frame: false,
-        titleBarStyle: 'hiddenInset',
-        trafficLightPosition: { x: 18, y: 18 },
-        transparent: true,
-        vibrancy: 'under-window',
-        visualEffectState: 'active',
-        backgroundColor: '#00000000',
-        webPreferences: {
-            preload: join(__dirname, '../preload/index.js'),
-            sandbox: true,
-            contextIsolation: true,
-            nodeIntegration: false,
-            webSecurity: !isDev,
-        },
-        ...options,
-    });
+**What people do:** Calling `$store.subscribe(...)` or `window.addEventListener(...)` inside component render methods without storing teardown handles.  
+**Why it's wrong:** When components unmount or re-render during HMR/view changes, orphan listeners accumulate in memory, causing memory leaks and duplicate action dispatches.  
+**Do this instead:** Inherit from `BaseComponent` and register all subscriptions through `this.subscribe(...)`, which guarantees deterministic cleanup in `destroy()`.
 
-    window.webContents.on('did-finish-load', () => {
-        window.show();
-        if (isDev) {
-            window.webContents.openDevTools({ mode: 'detach' });
-        }
-    });
+### Anti-Pattern 3: Synchronous Heavy Canvas Operations on the Main Thread
 
-    window.webContents.setWindowOpenHandler(({ url }) => {
-        shell.openExternal(url);
-        return { action: 'deny' };
-    });
+**What people do:** Exporting multi-resolution ICNS archives or generating 1024×1024 blobs directly on the main UI thread during user clicks.  
+**Why it's wrong:** Freezes the UI for 200–500ms, making the app feel unresponsive.  
+**Do this instead:** Execute image scaling asynchronously via `HTMLCanvasElement.toBlob()` or delegate multi-resolution ICNS conversion to the Python Cocoa sidecar daemon.
 
-    return window;
-}
-```
+### Anti-Pattern 4: Ad-hoc Global Window Event Sprawl
 
-### 6.1 Drag Regions & Traffic Light Padding
-
-In CSS (`src/renderer/styles/index.css`), the top navigation bar designates non-interactive draggable zones while allowing button clicks:
-
-```css
-/* Drag region for custom hiddenInset titlebar */
-.mac-titlebar-drag-region {
-    -webkit-app-region: drag;
-    user-select: none;
-}
-
-/* Interactive elements inside titlebar must disable drag */
-.mac-titlebar-no-drag {
-    -webkit-app-region: no-drag;
-}
-
-/* Traffic light inset clearance (left margin 80px) */
-.mac-traffic-light-clearance {
-    padding-left: 84px;
-}
-```
+**What people do:** Dispatching unstructured `window.dispatchEvent(new CustomEvent('...'))` across distant components for basic UI state sharing.  
+**Why it's wrong:** Destroys traceability, makes debugging state transitions difficult, and bypasses type checking.  
+**Do this instead:** Model all shared state as typed Nanostores atoms (`$activeModal`, `$selectedAppPaths`, `$activeView`) with strict TypeScript types.
 
 ---
 
-## 7. Standalone Binary Packaging & Build Pipeline
+## Integration Points
 
-### 7.1 PyInstaller Spec Optimization (`pyinstaller.spec`)
+### External Services
 
-A dedicated standalone build spec packages the Python backend, Cocoa bridges, SQLite utilities, and certifi bundles into a single self-contained Darwin executable:
+| Service | Integration Pattern | Notes |
+|---|---|---|
+| **macosicons.com REST API** | HTTPS calls via `api/macosiconsApi.ts` through loopback or direct fetch | Multi-resolution `.icns` asset priority, fallback preview URLs, automatic retry on timeout. |
+| **Google Antigravity (AGY) Engine** | Local Python Subprocess (`core/agy_engine.py`) | Communicates prompt parameters, style presets, and returns 1024×1024 icon payloads. |
 
-```python
-# -*- mode: python ; coding: utf-8 -*-
-import os
-import certifi
+### Internal Boundaries
 
-block_cipher = None
-
-a = Analysis(
-    ['mac_icon_studio.py'],
-    pathex=[],
-    binaries=[],
-    datas=[
-        (certifi.where(), 'certifi'),
-    ],
-    hiddenimports=[
-        'core',
-        'core.bridge',
-        'core.mac_utils',
-        'core.agy_engine',
-        'core.api_client',
-        'core.config',
-        'core.menu_bar',
-        'AppKit',
-        'Foundation',
-        'objc',
-        'sqlite3',
-        'urllib.request',
-        'json',
-        'certifi',
-    ],
-    hookspath=[],
-    hooksconfig={},
-    runtime_hooks=[],
-    excludes=['tkinter', 'matplotlib', 'numpy', 'scipy', 'pandas', 'IPython'],
-    win_no_prefer_redirects=False,
-    win_private_assemblies=False,
-    cipher=block_cipher,
-    noarchive=False,
-)
-
-pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
-
-exe = EXE(
-    pyz,
-    a.scripts,
-    a.binaries,
-    a.zipfiles,
-    a.datas,
-    [],
-    name='launchpad_backend',
-    debug=False,
-    bootloader_ignore_signals=False,
-    strip=True,
-    upx=True,
-    console=True,
-    target_arch='arm64',  # or universal2
-    codesign_identity=None,
-    entitlements_file=None,
-)
-```
-
-### 7.2 Binary Build Script (`scripts/build-python-darwin.sh`)
-
-```bash
-#!/bin/bash
-set -e
-
-echo "🔨 Compiling standalone Python sidecar executable for macOS..."
-
-if ! command -v python3 &> /dev/null; then
-    echo "❌ Error: Python 3 not found."
-    exit 1
-fi
-
-# Set up isolated build venv
-VENV_DIR=".venv-build"
-rm -rf "$VENV_DIR"
-python3 -m venv "$VENV_DIR"
-source "$VENV_DIR/bin/activate"
-
-pip install --upgrade pip --quiet
-pip install pyobjc certifi pyinstaller --quiet
-
-rm -rf build dist/python/
-pyinstaller pyinstaller.spec
-
-mkdir -p dist/python/darwin
-cp dist/launchpad_backend dist/python/darwin/launchpad_backend
-chmod +x dist/python/darwin/launchpad_backend
-
-echo "✅ Python sidecar binary compiled at: dist/python/darwin/launchpad_backend"
-echo "📦 Binary size: $(du -h dist/python/darwin/launchpad_backend | cut -f1)"
-```
-
-### 7.3 `electron.vite.config.ts`
-
-```typescript
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
-import { resolve } from 'node:path';
-import tailwindcss from '@tailwindcss/vite';
-import tsconfigPathsPlugin from 'vite-tsconfig-paths';
-
-export default defineConfig({
-    main: {
-        plugins: [tsconfigPathsPlugin(), externalizeDepsPlugin()],
-        build: {
-            rollupOptions: {
-                input: {
-                    index: resolve('src/main/index.ts'),
-                },
-                output: {
-                    dir: resolve('dist/main'),
-                    format: 'es',
-                },
-            },
-        },
-    },
-    preload: {
-        plugins: [tsconfigPathsPlugin(), externalizeDepsPlugin()],
-        build: {
-            rollupOptions: {
-                input: {
-                    index: resolve('src/preload/index.ts'),
-                },
-                output: {
-                    dir: resolve('dist/preload'),
-                    format: 'es',
-                },
-            },
-        },
-    },
-    renderer: {
-        plugins: [tsconfigPathsPlugin(), tailwindcss()],
-        root: resolve('web'),
-        build: {
-            outDir: resolve('dist/renderer'),
-            rollupOptions: {
-                input: {
-                    index: resolve('web/index.html'),
-                },
-            },
-        },
-    },
-});
-```
-
-### 7.4 `electron-builder.ts` Packaging Configuration
-
-```typescript
-import type { Configuration } from 'electron-builder';
-
-const isAdHoc = process.env.CSC_IDENTITY_AUTO_DISCOVERY === 'false' || process.env.AD_HOC === 'true';
-
-export default {
-    appId: 'com.launchpadico.studio',
-    productName: 'Launchpad Icon Studio',
-    directories: {
-        output: 'dist/bundle',
-        app: 'dist',
-    },
-    mac: {
-        category: 'public.app-category.utilities',
-        icon: 'app.icns',
-        target: [
-            { target: 'dmg', arch: ['arm64'] },
-            { target: 'zip', arch: ['arm64'] },
-        ],
-        hardenedRuntime: true,
-        gatekeeperAssess: false,
-        identity: isAdHoc ? null : undefined,
-        entitlements: 'entitlements.plist',
-        entitlementsInherit: 'entitlements.plist',
-        extraResources: [
-            {
-                from: 'dist/python/darwin',
-                to: 'python',
-                filter: ['**/*'],
-            },
-        ],
-    },
-    dmg: {
-        title: 'Launchpad Icon Studio Installer',
-        icon: 'app.icns',
-        iconSize: 100,
-        contents: [
-            { x: 140, y: 220, type: 'file' },
-            { x: 420, y: 220, type: 'link', path: '/Applications' },
-        ],
-        window: { width: 560, height: 400 },
-    },
-} satisfies Configuration;
-```
-
-### 7.5 Ad-Hoc Code Signing (`scripts/sign-adhoc-darwin.sh`)
-
-```bash
-#!/bin/bash
-set -e
-
-APP_PATH="${1:-dist/bundle/mac-arm64/Launchpad Icon Studio.app}"
-ENTITLEMENTS="entitlements.plist"
-
-if [ ! -d "$APP_PATH" ]; then
-    echo "❌ Error: App bundle not found at $APP_PATH"
-    exit 1
-fi
-
-echo "🔐 Ad-hoc code signing: $APP_PATH"
-xattr -cr "$APP_PATH"
-
-if [ -f "$APP_PATH/Contents/Resources/python/launchpad_backend" ]; then
-    codesign --force --options runtime --sign - "$APP_PATH/Contents/Resources/python/launchpad_backend"
-fi
-
-find "$APP_PATH/Contents/Frameworks" -type f \( -name "*.dylib" -o -name "*.so" -o -name "*.node" \) -exec codesign --force --options runtime --sign - {} + 2>/dev/null || true
-find "$APP_PATH/Contents/Frameworks" -type d \( -name "*.framework" -o -name "*.app" \) | while read -r item; do
-    codesign --force --options runtime --entitlements "$ENTITLEMENTS" --sign - "$item"
-done
-
-codesign --force --deep --options runtime --entitlements "$ENTITLEMENTS" --sign - "$APP_PATH"
-codesign --verify --deep --strict --verbose=2 "$APP_PATH"
-
-echo "✅ Ad-hoc code signing completed successfully!"
-```
+| Boundary | Communication Method | Notes |
+|---|---|---|
+| **Electron Main ↔ Preload Bridge** | `ipcRenderer.invoke` & `ipcMain.handle` (`IPC_CHANNELS`) | Strictly typed in `shared/ipc-config.ts`. Enforces `contextIsolation: true` and `sandbox: true`. |
+| **Preload Bridge ↔ Renderer** | `window.electronAPI` via `contextBridge.exposeInMainWorld` | Safe file path translation (`webUtils.getPathForFile`) and native save/open dialogs. |
+| **Renderer ↔ Python Sidecar Daemon** | Loopback HTTP REST (`http://127.0.0.1:<PORT>`) | Managed dynamically by `SidecarService` in Main; negotiated free port passed to UI via IPC. |
+| **UI Components ↔ State Stores** | Nanostores `.subscribe()`, `.get()`, `.set()` | Reactive pub/sub model with zero external runtime dependencies. |
 
 ---
 
-## 8. Suggested Build & Phase Execution Order
+## Sources
 
-To execute Milestone v3.0 safely and methodically under OpenGSD, the following **5-Phase Execution Plan** is recommended:
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│  Phase 1: Electron-Vite Foundation & Native Glass Window Architecture  │
-│  - Setup electron-vite, tsconfig, package scripts                      │
-│  - Main process, hiddenInset titlebar, traffic light insets            │
-│  - Window state persistence & DevTools integration                     │
-└──────────────────────────────────┬─────────────────────────────────────┘
-                                   │
-                                   ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│  Phase 2: Python Process Supervisor & Anti-Zombie Lifecycle            │
-│  - Ephemeral port negotiation & argument propagation                   │
-│  - Readiness probe polling before BrowserWindow.show()                 │
-│  - Fail-safe SIGTERM/SIGKILL termination hooks on app quit             │
-└──────────────────────────────────┬─────────────────────────────────────┘
-                                   │
-                                   ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│  Phase 3: PyInstaller Standalone Sidecar & Preflight Service           │
-│  - Optimized pyinstaller.spec with Cocoa/AppKit hidden imports         │
-│  - `scripts/build-python-darwin.sh` automated binary compiler          │
-│  - Binary preflight validation in Main process                         │
-└──────────────────────────────────┬─────────────────────────────────────┘
-                                   │
-                                   ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│  Phase 4: Preload Context Bridge & Universal Dual-Mode Client          │
-│  - Type-safe IPC channels and `window.electronAPI` bridge              │
-│  - `client.ts` dynamic URL routing & native dialogs fallback           │
-│  - Drag-and-drop filesystem path resolution via `webUtils`             │
-└──────────────────────────────────┬─────────────────────────────────────┘
-                                   │
-                                   ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│  Phase 5: Electron-Builder DMG Packaging & Ad-Hoc Signing Pipeline     │
-│  - `electron-builder.ts` DMG installer geometry & extraResources       │
-│  - `scripts/sign-adhoc-darwin.sh` runtime codesign script              │
-│  - End-to-end DMG creation, installer verification, and test suite     │
-└────────────────────────────────────────────────────────────────────────┘
-```
+- **Apple Human Interface Guidelines (macOS Sequoia):** Window anatomy, sidebars, traffic light positioning, and continuous superellipse curves ($n=4.5$).
+- **Electron 39+ Architecture Documentation:** Multi-process model, `hiddenInset` titlebars, vibrancy, and `webUtils.getPathForFile` security standards.
+- **Nanostores Documentation:** Micro-state stores, atomic reactivity, and computed store optimization for Vanilla TypeScript.
+- **Tailwind CSS v4 Specification:** `@theme` token architecture, dynamic CSS variable bindings, and high-performance glassmorphism.
+- **Linear & Apple Desktop Design Standards:** Doppelrand double-bezel card borders, spatial rhythm, and kinetic spring physics.
 
 ---
-
-## 9. Architectural Decision Records (ADR)
-
-| ADR ID | Topic | Decision | Justification |
-|---|---|---|---|
-| **ADR-01** | Process Model | Child Process Sidecar Daemon (HTTP REST over loopback) | Decouples complex Cocoa / PyObjC / SQLite code from Electron Main while preserving 100% of tested Python logic (`core/bridge.py`, `mac_utils.py`, `agy_engine.py`). |
-| **ADR-02** | IPC Architecture | Context Bridge with `contextIsolation: true` & typed `window.electronAPI` | Hardens application security against remote code execution and XSS while exposing native macOS dialogs and drag-and-drop path resolution. |
-| **ADR-03** | Port Allocation | Ephemeral Port 0 Discovery with Fallback | Prevents port collisions if port 8999 is occupied by an older server, Docker container, or development process. |
-| **ADR-04** | Backend Bundling | Standalone PyInstaller Binary in `Contents/Resources/python` | Guarantees zero runtime dependencies on user systems (works out of the box without system Python or Homebrew). |
-| **ADR-05** | Native Styling | `titleBarStyle: 'hiddenInset'` + Vibrancy | Creates seamless macOS Sequoia aesthetic matching Apple native applications with traffic lights positioned neatly inside the glass navigation bar. |
-| **ADR-06** | Dual-Mode Client | Transparent URL discovery in `client.ts` | Allows developers to use fast Vite HMR in browser (`localhost:5173`) while running seamlessly inside Electron without conditional branching in UI components. |
+*Architecture research for: Milestone v4.0 Modern Desktop UI Overhaul & Liquid Studio Experience*  
+*Researched: 2026-08-20*
