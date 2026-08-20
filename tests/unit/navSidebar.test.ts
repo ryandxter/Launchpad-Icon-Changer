@@ -26,6 +26,7 @@ describe('NavSidebar Component', () => {
   const mockApps: MacApp[] = [
     {
       app_path: '/Applications/Safari.app',
+      path: '/Applications/Safari.app',
       name: 'Safari',
       bundle_id: 'com.apple.Safari',
       version: '17.0',
@@ -36,6 +37,7 @@ describe('NavSidebar Component', () => {
     },
     {
       app_path: '/Applications/Figma.app',
+      path: '/Applications/Figma.app',
       name: 'Figma',
       bundle_id: 'com.figma.Desktop',
       version: '116.0',

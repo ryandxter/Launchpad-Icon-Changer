@@ -13,6 +13,7 @@ ENV/
 build/
 out/
 dist/
+*.tsbuildinfo
 *.egg-info/
 *.zip
 *.tar.gz

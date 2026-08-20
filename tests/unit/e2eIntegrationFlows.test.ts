@@ -192,7 +192,7 @@ describe('Milestone v5.0 E2E Integration Suite', () => {
         },
         {
           refresh: true,
-          sourceName: 'custom',
+          sourceName: 'drag-drop',
         }
       );
 
@@ -337,7 +337,7 @@ describe('Milestone v5.0 E2E Integration Suite', () => {
         anomalies: [
           {
             id: 'anom-1',
-            type: 'orphaned_path',
+            type: 'orphan',
             title: 'Dead App Path in Launchpad DB',
             details: 'Uninstalled application /Applications/OldApp.app still indexed.',
             severity: 'medium',
@@ -349,6 +349,7 @@ describe('Milestone v5.0 E2E Integration Suite', () => {
       const repairSpy = vi.spyOn(DoctorService, 'executeFullRepair').mockResolvedValue({
         success: true,
         message: 'Successfully purged 3 orphaned items and flushed Dock icon cache.',
+        removedCount: 3,
       });
 
       // 2. Run Diagnostics Scan

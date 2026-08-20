@@ -8,7 +8,7 @@ import {
 } from '@/stores/uiStore';
 import { refreshDockApi } from '@/api/injectApi';
 import { loadApps } from '@/stores/appStore';
-import { InjectionService } from '@/services/injectionService';
+import { undoInjection, $injectionHistory } from '@/stores/injectionHistoryStore';
 import { initGlobalDragGuard } from '@/utils/dragGuard';
 
 /**
@@ -119,7 +119,10 @@ export class AppContainer {
         // ⌘Z: Undo Last Injection
         if (key === 'z' && !e.shiftKey) {
           e.preventDefault();
-          InjectionService.undoLast?.();
+          const history = $injectionHistory.get();
+          if (history.length > 0 && history[0]) {
+            undoInjection(history[0].appPath);
+          }
           return;
         }
 

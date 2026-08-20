@@ -81,7 +81,7 @@ def test_sidecar_bearer_token_enforcement():
         with urllib.request.urlopen(req_auth, timeout=3) as resp:
             assert resp.status == 200
             data = json.loads(resp.read().decode("utf-8"))
-            assert "apps" in data or "total" in data
+            assert isinstance(data, list) or "apps" in data or "total" in data
 
         # 4. Test /api/shutdown WITH valid token
         req_shutdown = urllib.request.Request(

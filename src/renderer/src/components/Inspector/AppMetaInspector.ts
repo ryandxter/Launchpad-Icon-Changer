@@ -39,12 +39,14 @@ export class AppMetaInspector extends BaseComponent {
       }
 
       // Get first selected app
-      const firstSelectedPath = Array.from(selectedPaths)[0];
-      const selectedApp = allApps.find((a) => (a.app_path || a.path) === firstSelectedPath) || {
+      const firstSelectedPath = Array.from(selectedPaths)[0] || '';
+      const selectedApp: MacApp = allApps.find((a) => (a.app_path || a.path) === firstSelectedPath) || {
         name: firstSelectedPath.split('/').pop()?.replace('.app', '') || 'Application',
         app_path: firstSelectedPath,
+        path: firstSelectedPath,
         bundle_id: 'com.apple.application',
         version: '1.0',
+        architecture: 'Universal',
         icon_url: '',
         has_custom_icon: false,
         is_running: false,

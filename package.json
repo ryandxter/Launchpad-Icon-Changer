@@ -23,7 +23,7 @@
     "dist:dir": "electron-builder --dir",
     "build:full": "run-s build:binaries compile:app build:adhoc",
     "clean:dev": "rimraf ./node_modules/.dev out dist/bundle",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },

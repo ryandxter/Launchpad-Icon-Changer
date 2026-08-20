@@ -11,6 +11,7 @@ describe('RightInspector & AppMetaInspector Components', () => {
   const mockApps: MacApp[] = [
     {
       app_path: '/Applications/Slack.app',
+      path: '/Applications/Slack.app',
       name: 'Slack',
       bundle_id: 'com.tinyspeck.slackmacgap',
       version: '4.36.0',

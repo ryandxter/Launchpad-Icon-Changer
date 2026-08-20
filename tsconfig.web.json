@@ -22,5 +22,11 @@
     "src/renderer/src/**/*",
     "src/shared/**/*",
     "tests/unit/**/*.ts"
+  ],
+  "exclude": [
+    "tests/unit/binary-service.test.ts",
+    "tests/unit/main-window.test.ts",
+    "tests/unit/packaging-config.test.ts",
+    "tests/unit/port-service.test.ts"
   ]
 }

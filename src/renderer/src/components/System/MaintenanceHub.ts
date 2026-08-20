@@ -123,7 +123,7 @@ export class MaintenanceHub {
     btn.innerHTML = `<div class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div><span>Cleaning SQLite...</span>`;
 
     try {
-      const res = await cleanLaunchpadApi(true);
+      const res = await cleanLaunchpadApi({ orphaned_only: true });
       if (res.success || !res.error) {
         const count = res.removed_count ?? res.removedCount ?? 0;
         showToast({

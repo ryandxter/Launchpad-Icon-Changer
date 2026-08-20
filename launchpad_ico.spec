@@ -24,7 +24,7 @@ swift_bin = os.path.join(BASE_DIR, 'dist', 'bin', 'launchpad_helper')
 if os.path.exists(swift_bin):
     datas.append((swift_bin, 'dist/bin'))
 
-# Bundle core assets and lucide icons
+# Bundle core assets (application and icon assets)
 assets_dir = os.path.join(BASE_DIR, 'assets')
 if os.path.exists(assets_dir):
     datas.append((assets_dir, 'assets'))

@@ -1,4 +1,4 @@
-import type { Configuration } from 'electron-builder';
+import type { Configuration } from 'app-builder-lib';
 
 const isAdHoc = process.env.CSC_IDENTITY_AUTO_DISCOVERY === 'false' || process.env.AD_HOC === 'true';
 
