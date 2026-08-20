@@ -16,6 +16,8 @@ export interface MacApp {
   category?: string;
   version?: string;
   architecture?: string;
+  last_modified?: string;
+  icon_source?: string;
 }
 
 export type AppFilterType = 'all' | 'custom' | 'native' | 'running' | 'system';
@@ -46,7 +48,7 @@ export interface InjectionHistoryEntry {
   bundleId: string;
   previousHasCustomIcon: boolean;
   injectedAt: number;
-  source: 'studio' | 'drag-drop' | 'cloud' | 'batch';
+  source: 'manual' | 'drag-drop' | 'cloud' | 'batch';
 }
 
 export interface InjectTargetOptions {

@@ -113,7 +113,7 @@ export class DoctorModal extends BaseComponent {
       'flex-1 py-2 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold border border-glass-border transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm';
     purgeOrphansBtn.innerHTML = `
       <span class="material-symbols-outlined text-[15px] text-amber-400">delete_sweep</span>
-      <span>Purge Orphans Only</span>
+      <span>Clean Ghost Records</span>
     `;
     purgeOrphansBtn.addEventListener('click', () => this.handlePurgeOrphans());
 
@@ -128,12 +128,13 @@ export class DoctorModal extends BaseComponent {
     resetLayoutBtn.addEventListener('click', () => this.handleResetLayout());
 
     const restartDockBtn = document.createElement('button');
-    restartDockBtn.id = 'btn-restart-dock-only';
+    restartDockBtn.id = 'btn-purge-icon-cache';
+    restartDockBtn.setAttribute('data-action', 'restart-dock');
     restartDockBtn.className =
       'flex-1 py-2 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold border border-glass-border transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm';
     restartDockBtn.innerHTML = `
       <span class="material-symbols-outlined text-[15px] text-primary">sync</span>
-      <span>Restart Dock Only</span>
+      <span>Purge Icon Cache</span>
     `;
     restartDockBtn.addEventListener('click', () => this.handleRestartDock());
 

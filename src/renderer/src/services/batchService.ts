@@ -70,14 +70,14 @@ export class BatchService {
    */
   public static async executeBatch(
     items: BatchCandidateRow[],
-    options?: { studioDataUrl?: string }
+    options?: { customIconDataUrl?: string; studioDataUrl?: string }
   ): Promise<{ successCount: number; failedCount: number }> {
     this.abortController = new AbortController();
     const signal = this.abortController.signal;
 
-    const studioDataUrl = options?.studioDataUrl;
+    const fallbackDataUrl = options?.customIconDataUrl || options?.studioDataUrl;
     const activeItems = items.filter(
-      (item) => !item.isSkipped && (item.matchedHit || studioDataUrl || item.customIconDataUrl)
+      (item) => !item.isSkipped && (item.matchedHit || fallbackDataUrl || item.customIconDataUrl)
     );
 
     let success = 0;
@@ -119,8 +119,8 @@ export class BatchService {
           refresh: false, // CRITICAL: Silent injection without intermediate Dock restarts
         };
 
-        if (studioDataUrl) {
-          payload.icon_b64 = studioDataUrl;
+        if (fallbackDataUrl) {
+          payload.icon_b64 = fallbackDataUrl;
         } else if (item.customIconDataUrl) {
           payload.icon_b64 = item.customIconDataUrl;
         } else if (item.matchedHit) {

@@ -54,7 +54,7 @@ describe('InjectionService & InjectionHistoryStore', () => {
         },
         {
           refresh: true,
-          sourceName: 'studio',
+          sourceName: 'cloud',
         }
       );
 
@@ -78,11 +78,12 @@ describe('InjectionService & InjectionHistoryStore', () => {
       expect(history.length).toBe(1);
       expect(history[0]?.appPath).toBe(mockAppNormal.path);
       expect(history[0]?.previousHasCustomIcon).toBe(false);
-      expect(history[0]?.source).toBe('studio');
+      expect(history[0]?.source).toBe('cloud');
 
-      // Toast with Undo action dispatched
+      // Toast with Undo action dispatched (5-second duration)
       const toasts = $toasts.get();
       expect(toasts.length).toBe(1);
+      expect(toasts[0]?.durationMs).toBe(5000);
       expect(toasts[0]?.actionLabel).toBe('Undo');
       expect(toasts[0]?.onAction).toBeDefined();
     });

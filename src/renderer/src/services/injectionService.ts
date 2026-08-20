@@ -14,7 +14,7 @@ export class InjectionService {
     source: InjectSourceOptions,
     options?: {
       refresh?: boolean;
-      sourceName?: 'studio' | 'drag-drop' | 'cloud' | 'batch';
+      sourceName?: 'manual' | 'drag-drop' | 'cloud' | 'batch';
     }
   ): Promise<{ success: boolean; error?: string }> {
     const isSystemProtected =
@@ -64,14 +64,14 @@ export class InjectionService {
           appName: target.appName,
           bundleId: target.bundleId || targetApp?.bundle_id || '',
           previousHasCustomIcon,
-          source: options?.sourceName || 'studio',
+          source: options?.sourceName || 'manual',
         });
 
         showToast({
           title: 'Icon Injected',
           message: `Icon successfully updated for ${target.appName}!`,
           type: 'success',
-          durationMs: 4500,
+          durationMs: 5000,
           actionLabel: 'Undo',
           onAction: () => {
             undoInjection(target.appPath);

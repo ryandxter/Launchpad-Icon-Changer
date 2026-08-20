@@ -1,6 +1,6 @@
 import { BaseComponent } from '../Common/BaseComponent';
 import { ScrollToTopButton } from '../Common/ScrollToTopButton';
-import { searchMacosiconsApi, type MacosiconHit } from '@/api/macosiconsApi';
+import { searchMacosiconsApi, type MacosiconHit, type GalleryTabType } from '@/api/macosiconsApi';
 import { showToast } from '@/stores/toastStore';
 import { $apps, $selectedAppPaths } from '@/stores/appStore';
 import { setActiveView, openPreviewModal } from '@/stores/uiStore';
@@ -8,22 +8,25 @@ import { LruCacheService } from '@/services/lruCacheService';
 import { InjectionService } from '@/services/injectionService';
 
 /**
- * MacosiconsGallery Component (CLOD-01, D-01, D-02)
+ * MacosiconsGallery Component (CLOD-01, D-01, D-02, D-04)
  * High-performance browser for 10,000+ community crafted Retina icons from macosicons.com.
- * Features 300ms fuzzy search debounce, category tag chips, memory-bounded LRU thumbnail caching,
- * multi-resolution preview inspection, and 1-Click direct Cocoa injection.
+ * Features 3 primary discovery tabs (All, Popular, Recent), 300ms fuzzy search debounce,
+ * category tag chips, memory-bounded LRU thumbnail caching, multi-resolution preview inspection,
+ * and 1-Click direct Cocoa injection.
  */
 export class MacosiconsGallery extends BaseComponent {
   private resultsGrid: HTMLElement | null = null;
   private searchInput: HTMLInputElement | null = null;
   private scrollToTopBtn: ScrollToTopButton | null = null;
   private currentQuery = 'VS Code';
+  private activeTab: GalleryTabType = 'all';
   private activeCategory = 'All';
   private isLoading = false;
   private searchSequence = 0;
   private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
   private lruCache = LruCacheService.getInstance();
   private appPickerOverlay: HTMLElement | null = null;
+  private tabsContainer: HTMLElement | null = null;
 
   public render(): HTMLElement {
     const section = document.createElement('section');
@@ -39,7 +42,7 @@ export class MacosiconsGallery extends BaseComponent {
       'gallery-search-header bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex flex-col gap-4 shrink-0';
 
     const titleRow = document.createElement('div');
-    titleRow.className = 'flex items-center justify-between border-b border-glass-border pb-3';
+    titleRow.className = 'flex items-center justify-between border-b border-glass-border pb-3 flex-wrap gap-2';
     titleRow.innerHTML = `
       <div class="flex items-center gap-2.5">
         <span class="material-symbols-outlined text-primary text-[26px]">language</span>
@@ -48,8 +51,36 @@ export class MacosiconsGallery extends BaseComponent {
           <p class="text-xs text-on-surface-variant">Browse 10,000+ community crafted macOS squircle icons with 1-click injection</p>
         </div>
       </div>
-      <span class="px-3 py-1 rounded-full text-caption font-semibold bg-primary-container text-on-primary-container border border-primary/20 hidden sm:inline-block">10,000+ Icons</span>
+      <div class="flex items-center gap-2">
+        <div id="gallery-segmented-tabs" class="flex items-center bg-surface-container-lowest border border-glass-border rounded-xl p-0.5">
+          <button type="button" data-gallery-tab="all" class="px-3 py-1 rounded-lg text-xs font-semibold bg-primary text-on-primary shadow-xs transition-all cursor-pointer">
+            All Icons
+          </button>
+          <button type="button" data-gallery-tab="popular" class="px-3 py-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all cursor-pointer">
+            Popular
+          </button>
+          <button type="button" data-gallery-tab="recent" class="px-3 py-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all cursor-pointer">
+            Recent
+          </button>
+        </div>
+        <span class="px-3 py-1 rounded-full text-caption font-semibold bg-primary-container text-on-primary-container border border-primary/20 hidden sm:inline-block">10,000+ Icons</span>
+      </div>
     `;
+
+    const tabsContainer = titleRow.querySelector('#gallery-segmented-tabs') as HTMLElement;
+    this.tabsContainer = tabsContainer;
+    if (tabsContainer) {
+      tabsContainer.querySelectorAll<HTMLButtonElement>('button[data-gallery-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-gallery-tab') as GalleryTabType;
+          if (tab && this.activeTab !== tab) {
+            this.activeTab = tab;
+            this.updateTabStyles();
+            this.searchCloud(this.currentQuery);
+          }
+        });
+      });
+    }
 
     // Search Box Form
     const searchForm = document.createElement('div');
@@ -209,6 +240,20 @@ export class MacosiconsGallery extends BaseComponent {
     return section;
   }
 
+  private updateTabStyles(): void {
+    if (!this.tabsContainer) return;
+    this.tabsContainer.querySelectorAll<HTMLButtonElement>('button[data-gallery-tab]').forEach((btn) => {
+      const tab = btn.getAttribute('data-gallery-tab');
+      if (tab === this.activeTab) {
+        btn.className =
+          'px-3 py-1 rounded-lg text-xs font-semibold bg-primary text-on-primary shadow-xs transition-all cursor-pointer';
+      } else {
+        btn.className =
+          'px-3 py-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all cursor-pointer';
+      }
+    });
+  }
+
   public async searchCloud(query: string): Promise<void> {
     const q = (query || '').trim();
     this.currentQuery = q;
@@ -225,13 +270,19 @@ export class MacosiconsGallery extends BaseComponent {
     }
 
     try {
-      const hits = await searchMacosiconsApi(q || 'vscode');
+      const hits = await searchMacosiconsApi(q || 'vscode', {
+        tab: this.activeTab,
+        category: this.activeCategory,
+      });
       if (seq !== this.searchSequence) return;
       this.renderResults(hits);
     } catch (err: unknown) {
       if (seq !== this.searchSequence) return;
       console.warn('Cloud search failed:', err);
-      const fallbackHits = await searchMacosiconsApi('');
+      const fallbackHits = await searchMacosiconsApi('', {
+        tab: this.activeTab,
+        category: this.activeCategory,
+      });
       this.renderResults(fallbackHits);
     } finally {
       if (seq === this.searchSequence) {

@@ -206,6 +206,45 @@ class TestRestApiRoutes:
         assert data["deleted_count"] == 5
         assert len(refreshed) == 1
 
+    def test_post_clean_launchpad_targets(self, studio_server, monkeypatch):
+        from core.bridge import CommandResult
+        monkeypatch.setattr("mac_icon_studio.clean_launchpad_ghost_icons", lambda bundle_id: (True, 1))
+        monkeypatch.setattr("mac_icon_studio.clean_orphaned_launchpad_records", lambda: (True, 4))
+        commands = []
+        def mock_run_cmd(cmd):
+            commands.append(cmd)
+            return CommandResult(True, "", "", 0)
+        monkeypatch.setattr("mac_icon_studio.run_command", mock_run_cmd)
+        refreshed = []
+        monkeypatch.setattr("mac_icon_studio.refresh_mac_cache", lambda: refreshed.append(True))
+
+        # Test orphans target
+        status, _, content = _http_request(
+            f"{studio_server}/api/clean-launchpad",
+            method="POST",
+            json_data={"target": "orphans", "refresh": False},
+        )
+        assert status == 200
+        assert json.loads(content.decode("utf-8"))["deleted_count"] == 4
+
+        # Test layout target
+        status, _, content = _http_request(
+            f"{studio_server}/api/clean-launchpad",
+            method="POST",
+            json_data={"target": "layout", "refresh": False},
+        )
+        assert status == 200
+        assert any("ResetLaunchPad" in cmd for cmd in commands)
+
+        # Test cache target
+        status, _, content = _http_request(
+            f"{studio_server}/api/clean-launchpad",
+            method="POST",
+            json_data={"target": "cache"},
+        )
+        assert status == 200
+        assert len(refreshed) >= 1
+
 
 class TestPlaygroundProxyRoutes:
     @pytest.mark.parametrize(

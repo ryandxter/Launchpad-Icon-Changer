@@ -3,8 +3,7 @@ import { DoctorModal } from '@/components/Modals/DoctorModal';
 import { BaseComponent } from '@/components/Common/BaseComponent';
 import { $activeModal, openModal, closeModal } from '@/stores/uiStore';
 import { DoctorService } from '@/services/doctorService';
-import * as systemApi from '@/api/systemApi';
-import * as injectApi from '@/api/injectApi';
+import * as doctorApi from '@/api/doctorApi';
 import { setApps } from '@/stores/appStore';
 
 describe('DoctorModal Component (CLOD-03, D-05)', () => {
@@ -105,37 +104,51 @@ describe('DoctorModal Component (CLOD-03, D-05)', () => {
   });
 
   it('should execute 1-click full repair with clean API and single atomic Dock restart', async () => {
-    const cleanSpy = vi.spyOn(systemApi, 'cleanLaunchpadApi').mockResolvedValue({
+    const cleanSpy = vi.spyOn(doctorApi, 'executeFullDoctorRepairApi').mockResolvedValue({
       success: true,
       removed_count: 3,
     });
-    const dockSpy = vi.spyOn(injectApi, 'refreshDockApi').mockResolvedValue({
+    const dockSpy = vi.spyOn(doctorApi, 'purgeIconCacheApi').mockResolvedValue({
       success: true,
     });
 
     await modal.handleFullRepair();
 
-    expect(cleanSpy).toHaveBeenCalledWith({ target: 'all', refresh: false });
+    expect(cleanSpy).toHaveBeenCalled();
     expect(dockSpy).toHaveBeenCalled();
   });
 
   it('should execute purge orphans only action', async () => {
-    const cleanSpy = vi.spyOn(systemApi, 'cleanLaunchpadApi').mockResolvedValue({
+    const cleanSpy = vi.spyOn(doctorApi, 'cleanGhostRecordsApi').mockResolvedValue({
       success: true,
       removed_count: 1,
     });
-    const dockSpy = vi.spyOn(injectApi, 'refreshDockApi').mockResolvedValue({
+    const dockSpy = vi.spyOn(doctorApi, 'purgeIconCacheApi').mockResolvedValue({
       success: true,
     });
 
     await modal.handlePurgeOrphans();
 
-    expect(cleanSpy).toHaveBeenCalledWith({ target: 'orphans', orphaned_only: true, refresh: false });
+    expect(cleanSpy).toHaveBeenCalled();
     expect(dockSpy).toHaveBeenCalled();
   });
 
-  it('should execute restart Dock only action', async () => {
-    const dockSpy = vi.spyOn(injectApi, 'refreshDockApi').mockResolvedValue({
+  it('should execute reset grid layout action', async () => {
+    const resetSpy = vi.spyOn(doctorApi, 'resetLaunchpadLayoutApi').mockResolvedValue({
+      success: true,
+    });
+    const dockSpy = vi.spyOn(doctorApi, 'purgeIconCacheApi').mockResolvedValue({
+      success: true,
+    });
+
+    await modal.handleResetLayout();
+
+    expect(resetSpy).toHaveBeenCalled();
+    expect(dockSpy).toHaveBeenCalled();
+  });
+
+  it('should execute purge icon cache and restart Dock action', async () => {
+    const dockSpy = vi.spyOn(doctorApi, 'purgeIconCacheApi').mockResolvedValue({
       success: true,
     });
 

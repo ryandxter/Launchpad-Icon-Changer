@@ -49,11 +49,27 @@ describe('MacosiconsGallery Component (CLOD-01, D-01, D-02)', () => {
     expect(gallery).toBeInstanceOf(BaseComponent);
   });
 
-  it('should render search header, search input, category chips, and results grid', () => {
+  it('should render search header, 3 discovery tabs, search input, category chips, and results grid', () => {
     expect(element.id).toBe('macosicons-gallery-section');
     expect(element.querySelector('#macosicons-search-input')).not.toBeNull();
     expect(element.querySelector('#gallery-results-grid')).not.toBeNull();
+    expect(element.querySelectorAll('[data-gallery-tab]').length).toBe(3);
     expect(element.querySelectorAll('[data-category-chip]').length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('should switch between All Icons, Popular, and Recent discovery tabs', async () => {
+    const popularTab = element.querySelector('[data-gallery-tab="popular"]') as HTMLButtonElement;
+    expect(popularTab).not.toBeNull();
+
+    popularTab.click();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(popularTab.classList.contains('bg-primary')).toBe(true);
+
+    const recentTab = element.querySelector('[data-gallery-tab="recent"]') as HTMLButtonElement;
+    expect(recentTab).not.toBeNull();
+    recentTab.click();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(recentTab.classList.contains('bg-primary')).toBe(true);
   });
 
   it('should perform cloud search on query input and render gallery cards', async () => {

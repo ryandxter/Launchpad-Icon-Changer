@@ -46,6 +46,7 @@ from core.mac_utils import (
     refresh_mac_cache,
     clean_launchpad_ghost_icons,
     clean_orphaned_launchpad_records,
+    run_command,
 )
 from core.api_client import (
     search_macosicons,
@@ -583,6 +584,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
             target = payload.get("target", "all").lower() if payload.get("target") else "all"
         bundle_id = payload.get("bundle_id", "com.shuffle.app") or "com.shuffle.app"
         refresh = payload.get("refresh", True)
+        rebuild = payload.get("rebuild", False)
 
         total_deleted = 0
         success = True
@@ -606,7 +608,14 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 success = False
                 messages.append("Failed to clean orphaned records")
 
-        if success and refresh:
+        if target in ["layout", "rebuild"] or rebuild:
+            run_command(["defaults", "write", "com.apple.dock", "ResetLaunchPad", "-bool", "true"])
+            messages.append("Reset Launchpad grid layout to system defaults")
+
+        if target == "cache":
+            refresh_mac_cache()
+            messages.append("Flushed system icon caches and restarted Dock")
+        elif success and refresh:
             refresh_mac_cache()
 
         msg = "; ".join(messages) if messages else "Launchpad clean completed."

@@ -1,5 +1,10 @@
-import { cleanLaunchpadApi } from '@/api/systemApi';
-import { refreshDockApi } from '@/api/injectApi';
+import {
+  runDoctorScanApi,
+  purgeIconCacheApi,
+  cleanGhostRecordsApi,
+  resetLaunchpadLayoutApi,
+  executeFullDoctorRepairApi,
+} from '@/api/doctorApi';
 import { $apps } from '@/stores/appStore';
 
 export interface DatabaseAnomaly {
@@ -47,10 +52,7 @@ export class DoctorService {
 
     try {
       // 1. Dry run clean check via backend API
-      const res = await cleanLaunchpadApi({
-        orphaned_only: true,
-        refresh: false,
-      });
+      const res = await runDoctorScanApi();
 
       const serverRemoved = res.removed_count ?? res.removedCount ?? 0;
       if (serverRemoved > 0) {
@@ -129,12 +131,8 @@ export class DoctorService {
    */
   public static async executeFullRepair(): Promise<{ success: boolean; message: string; removedCount: number }> {
     try {
-      const cleanRes = await cleanLaunchpadApi({
-        target: 'all',
-        refresh: false,
-      });
-
-      const refreshRes = await refreshDockApi();
+      const cleanRes = await executeFullDoctorRepairApi();
+      const refreshRes = await purgeIconCacheApi();
 
       const removedCount = cleanRes.removed_count ?? cleanRes.removedCount ?? 0;
       const success = !!(cleanRes.success !== false && refreshRes.success !== false);
@@ -157,13 +155,8 @@ export class DoctorService {
    */
   public static async purgeOrphansOnly(): Promise<{ success: boolean; message: string; removedCount: number }> {
     try {
-      const cleanRes = await cleanLaunchpadApi({
-        target: 'orphans',
-        orphaned_only: true,
-        refresh: false,
-      });
-
-      const refreshRes = await refreshDockApi();
+      const cleanRes = await cleanGhostRecordsApi();
+      const refreshRes = await purgeIconCacheApi();
       const removedCount = cleanRes.removed_count ?? cleanRes.removedCount ?? 0;
 
       return {
@@ -182,7 +175,7 @@ export class DoctorService {
    */
   public static async flushIconCacheAndRestart(): Promise<{ success: boolean; message: string }> {
     try {
-      const res = await refreshDockApi();
+      const res = await purgeIconCacheApi();
       return {
         success: !!res.success,
         message: res.success ? 'macOS icon caches purged and Dock restarted.' : res.error || 'Cache flush failed.',
@@ -198,11 +191,8 @@ export class DoctorService {
    */
   public static async resetLaunchpadLayout(): Promise<{ success: boolean; message: string }> {
     try {
-      const cleanRes = await cleanLaunchpadApi({
-        rebuild: true,
-        refresh: false,
-      });
-      const refreshRes = await refreshDockApi();
+      const cleanRes = await resetLaunchpadLayoutApi();
+      const refreshRes = await purgeIconCacheApi();
 
       return {
         success: !!(cleanRes.success !== false && refreshRes.success !== false),

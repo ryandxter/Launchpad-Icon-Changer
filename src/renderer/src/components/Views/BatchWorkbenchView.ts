@@ -364,7 +364,7 @@ export class BatchWorkbenchView extends BaseComponent {
 
     if (row.customIconDataUrl) {
       matchImgSrc = row.customIconDataUrl;
-      matchTitle = 'Studio Custom Canvas';
+      matchTitle = 'Custom Icon';
       matchSubtitle = 'Retina Squircle 1024×1024';
     } else if (row.matchedHit) {
       matchImgSrc = row.matchedHit.previewUrl;

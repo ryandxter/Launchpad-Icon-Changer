@@ -161,12 +161,22 @@ export const FALLBACK_CATALOG: MacosiconHit[] = [
   },
 ];
 
+export type GalleryTabType = 'all' | 'popular' | 'recent';
+
 /**
  * Searches the 10,000+ community catalog from macosicons.com.
+ * Supports discovery tabs (all, popular, recent) and category filtering.
  */
-export async function searchMacosiconsApi(query: string): Promise<MacosiconHit[]> {
+export async function searchMacosiconsApi(
+  query: string,
+  options?: { tab?: GalleryTabType; category?: string }
+): Promise<MacosiconHit[]> {
   const q = (query || '').trim();
   const searchUrl = `/api/macosicons/search?query=${encodeURIComponent(q || 'vscode')}`;
+  const tab = options?.tab || 'all';
+  const categoryFilter = options?.category && options.category !== 'All' ? options.category.toLowerCase() : null;
+
+  let hits: MacosiconHit[] = [];
 
   try {
     const raw = await request<unknown>(searchUrl);
@@ -186,7 +196,7 @@ export async function searchMacosiconsApi(query: string): Promise<MacosiconHit[]
     }
 
     if (rawList.length > 0) {
-      return rawList.map((item, idx) => {
+      hits = rawList.map((item, idx) => {
         const d = (typeof item === 'object' && item !== null ? item : {}) as Record<string, unknown>;
         const userObj = d.user as Record<string, unknown> | undefined;
         const authorStr =
@@ -220,15 +230,48 @@ export async function searchMacosiconsApi(query: string): Promise<MacosiconHit[]
     console.warn('macosicons search failed or offline, falling back to catalog:', err);
   }
 
-  // Fallback to local catalog
-  if (!q || q === 'All') return FALLBACK_CATALOG;
-  const lowerQ = q.toLowerCase();
-  const filtered = FALLBACK_CATALOG.filter((item) => {
-    const matchName = item.appName.toLowerCase().includes(lowerQ);
-    const matchAuthor = item.author.toLowerCase().includes(lowerQ);
-    const matchCategory = item.category?.toLowerCase() === lowerQ;
-    const matchTags = item.tags?.some((t) => t.toLowerCase().includes(lowerQ));
-    return matchName || matchAuthor || matchCategory || matchTags;
-  });
-  return filtered.length > 0 ? filtered : FALLBACK_CATALOG;
+  // Fallback to local catalog if remote fetch yielded no results
+  if (hits.length === 0) {
+    if (!q || q === 'All') {
+      hits = [...FALLBACK_CATALOG];
+    } else {
+      const lowerQ = q.toLowerCase();
+      const filtered = FALLBACK_CATALOG.filter((item) => {
+        const matchName = item.appName.toLowerCase().includes(lowerQ);
+        const matchAuthor = item.author.toLowerCase().includes(lowerQ);
+        const matchCategory = item.category?.toLowerCase() === lowerQ;
+        const matchTags = item.tags?.some((t) => t.toLowerCase().includes(lowerQ));
+        return matchName || matchAuthor || matchCategory || matchTags;
+      });
+      hits = filtered.length > 0 ? filtered : [...FALLBACK_CATALOG];
+    }
+  }
+
+  // Apply category filtering if specified
+  if (categoryFilter) {
+    const categoryMatched = hits.filter((item) => {
+      const matchCat = item.category?.toLowerCase() === categoryFilter;
+      const matchTags = item.tags?.some((t) => t.toLowerCase() === categoryFilter);
+      return matchCat || matchTags;
+    });
+    if (categoryMatched.length > 0) {
+      hits = categoryMatched;
+    }
+  }
+
+  // Apply tab sorting:
+  // - 'popular': sort descending by downloads
+  // - 'recent': sort descending by id / upload sequence
+  // - 'all': default relevance
+  if (tab === 'popular') {
+    hits = [...hits].sort((a, b) => b.downloads - a.downloads);
+  } else if (tab === 'recent') {
+    hits = [...hits].sort((a, b) => {
+      const numA = parseInt(a.id.replace(/\D/g, ''), 10) || 0;
+      const numB = parseInt(b.id.replace(/\D/g, ''), 10) || 0;
+      return numB - numA;
+    });
+  }
+
+  return hits;
 }
