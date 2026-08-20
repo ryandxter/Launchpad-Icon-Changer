@@ -7,10 +7,10 @@
 
 ### Shell & Navigation
 
-- [ ] **SHELL-01**: Frameless macOS Sequoia desktop shell with 84px traffic-light clearance (`.traffic-light-clearance`), non-conflicting drag header (`-webkit-app-region: drag`), active view breadcrumbs, and window state persistence.
-- [ ] **SHELL-02**: Collapsible navigation sidebar with categorized sections (Library, Studio, Cloud & AI, Utilities), count badges, and keyboard navigation (`⌘1`–`⌘4`, `⌘S` collapse toggle).
-- [ ] **SHELL-03**: Virtual multi-view viewport router caching instantiated view controllers (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) for zero-lag instant switching without input loss.
-- [ ] **SHELL-04**: Collapsible companion right inspector panel (`⌘I`) housing app metadata inspection, real-time live Dock preview, and quick AI generator widget.
+- [x] **SHELL-01**: Frameless macOS Sequoia desktop shell with 84px traffic-light clearance (`.traffic-light-clearance`), non-conflicting drag header (`-webkit-app-region: drag`), active view breadcrumbs, and window state persistence.
+- [x] **SHELL-02**: Collapsible navigation sidebar with categorized sections (Library, Studio, Cloud & AI, Utilities), count badges, and keyboard navigation (`⌘1`–`⌘4`, `⌘S` collapse toggle).
+- [x] **SHELL-03**: Virtual multi-view viewport router caching instantiated view controllers (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) for zero-lag instant switching without input loss.
+- [x] **SHELL-04**: Collapsible companion right inspector panel (`⌘I`) housing app metadata inspection, real-time live Dock preview, and quick AI generator widget.
 
 ### Design Tokens & Micro-Interactions
 

@@ -1,7 +1,7 @@
 # Roadmap: Launchpad Icon Studio & Changer (Milestone v4.0)
 
 **Milestone:** v4.0 — Modern Desktop UI Overhaul & Liquid Studio Experience  
-**Status:** In Progress (Planning Complete)  
+**Status:** Complete (All 6 Phases Verified ✓)  
 **Created:** 2026-08-20  
 **Target Completion:** Milestone v4.0 Release  
 
@@ -54,10 +54,12 @@ graph TD
 
 | Phase | Name | Focus | Requirements Covered | Status |
 |---|---|---|---|---|
-| **Phase 13** | **macOS Sequoia Window Shell, Base Component Lifecycle & Multi-View Navigation** | 3-pane desktop layout (`hiddenInset`), 84px traffic-light clearance, collapsible sidebar, `BaseComponent` lifecycle, virtual view router, and companion right inspector. | `SHELL-01`, `SHELL-02`, `SHELL-03`, `SHELL-04` | Ready to Plan |
-| **Phase 14** | **Liquid Dark Glass Design System, Micro-Interactions & Doppelrand Geometry** | Tailwind CSS v4 token architecture, Doppelrand double-bezel geometry, OLED Obsidian & Matcha palettes, ambient mesh lighting, Lenis smooth scrolling, and floating toast system. | `TOKN-01`, `TOKN-02`, `TOKN-03` | Complete |
-| **Phase 15** | **App Explorer Grid, Instant Fuzzy Filtering & Card Quick-Actions** | Dual-mode grid/list application browser, sub-5ms Fuse.js search across `/Applications`, status pills (Custom, Native, Running), hover quick-actions, and multi-selection state. | `EXPL-01`, `EXPL-02`, `EXPL-03` | Complete |
-| **Phase 16** | **High-DPI Squircle Canvas Studio, Gradient Editor & Asset Export** | 1024×1024 Retina canvas with Gabriel Lamé superellipse ($n=4.5$) math, multi-stop gradient editor, 1,500+ Lucide vector picker, live Dock simulator with parabolic spring physics, and `.icns`/PNG/clipboard export. | `STUD-01`, `STUD-02`, `STUD-03`, `STUD-04` | Complete |
+| **Phase 13** | **macOS Sequoia Window Shell, Base Component Lifecycle & Multi-View Navigation** | 3-pane desktop layout (`hiddenInset`), 84px traffic-light clearance, collapsible sidebar, `BaseComponent` lifecycle, virtual view router, and companion right inspector. | `SHELL-01`, `SHELL-02`, `SHELL-03`, `SHELL-04` | Complete ✓ |
+| **Phase 14** | **Liquid Dark Glass Design System, Micro-Interactions & Doppelrand Geometry** | Tailwind CSS v4 token architecture, Doppelrand double-bezel geometry, OLED Obsidian & Matcha palettes, ambient mesh lighting, Lenis smooth scrolling, and floating toast system. | `TOKN-01`, `TOKN-02`, `TOKN-03` | Complete ✓ |
+| **Phase 15** | **App Explorer Grid, Instant Fuzzy Filtering & Card Quick-Actions** | Dual-mode grid/list application browser, sub-5ms Fuse.js search across `/Applications`, status pills (Custom, Native, Running), hover quick-actions, and multi-selection state. | `EXPL-01`, `EXPL-02`, `EXPL-03` | Complete ✓ |
+| **Phase 16** | **High-DPI Squircle Canvas Studio, Gradient Editor & Asset Export** | 1024×1024 Retina canvas with Gabriel Lamé superellipse ($n=4.5$) math, multi-stop gradient editor, 1,500+ Lucide vector picker, live Dock simulator with parabolic spring physics, and `.icns`/PNG/clipboard export. | `STUD-01`, `STUD-02`, `STUD-03`, `STUD-04` | Complete ✓ |
+| **Phase 17** | **1-Click Injection Engine, Finder Drag-and-Drop & Batch Workbench** | Swift `set_icon_extended` bridge, Finder drag-and-drop icon targets, 1-click factory restore with undo toast, and batch workbench with single atomic Dock restart. | `INJC-01`, `INJC-02`, `INJC-03` | Complete ✓ |
+| **Phase 18** | **macOSIcons Cloud Gallery, AGY AI Synthesis Drawer & Launchpad Doctor** | Redesigned macOSIcons 10,000+ community gallery drawer, AGY AI icon generator with 6 macOS 3D style presets, and Launchpad SQLite Doctor. | `CLOD-01`, `CLOD-02`, `CLOD-03` | Complete ✓ |
 | **Phase 17** | **1-Click Injection Engine, Finder Drag-and-Drop & Batch Workbench** | Non-destructive `NSWorkspace` injection with automatic factory backup and rollback, sandboxed Finder drag-and-drop (`webUtils.getPathForFile`), and atomic single-restart batch injection. | `INJC-01`, `INJC-02`, `INJC-03` | Complete |
 | **Phase 18** | **macOSIcons Cloud Gallery, AGY AI Synthesis Drawer & Launchpad Doctor** | 10,000+ macOSIcons community gallery with 1-click injection, Google Antigravity (AGY) 3D AI icon drawer with 6 presets, Launchpad SQLite doctor & deep cache purge hub, and test suite verification. | `CLOD-01`, `CLOD-02`, `CLOD-03` | Complete |
 

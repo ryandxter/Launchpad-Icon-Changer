@@ -37,14 +37,15 @@ Seamless, reliable, and visually stunning macOS application icon injection, gene
 - [x] **ELEC-03**: PyInstaller spec and build script to produce a standalone darwin executable for `mac_icon_studio`.
 - [x] **ELEC-04**: Typed Electron IPC bridge for native macOS file dialogs, drag-and-drop, and system events.
 - [x] **ELEC-05**: `electron-builder` configuration for building DMG and `.app` bundles with ad-hoc signing scripts.
+- [x] **DESK-01**: Modern macOS Sequoia Shell with collapsible sidebar navigation, window controls integration, and responsive view containers. (`SHELL-01`, `SHELL-02`, `SHELL-03`, `SHELL-04` -> Phase 13 Complete ✓)
+- [x] **DESK-02**: Updated Liquid Glass design token system (colors, glass blur, borders, glow effects, typography) aligned with Figma reference. (`TOKN-01`, `TOKN-02`, `TOKN-03` -> Phase 14 Complete ✓)
+- [x] **DESK-03**: Revamped App Explorer grid with compact cards, multi-selection, quick-actions, and status indicators. (`EXPL-01`, `EXPL-02`, `EXPL-03` -> Phase 15 Complete ✓)
+- [x] **DESK-04**: Enhanced Canvas & Customizer Studio with squircle geometry controls, gradient/color pickers, icon scaling/shadows, and real-time Dock preview. (`STUD-01`, `STUD-02`, `STUD-03`, `STUD-04` -> Phase 16 Complete ✓)
+- [x] **DESK-05**: Streamlined 1-Click & Batch Icon Changer flow with drag-and-drop dropzones and feedback toasts. (`INJC-01`, `INJC-02`, `INJC-03` -> Phase 17 Complete ✓)
+- [x] **DESK-06**: Redesigned macOSIcons Cloud Gallery & AGY AI generator drawers with card layouts, tags, and direct injection. (`CLOD-01`, `CLOD-02`, `CLOD-03` -> Phase 18 Complete ✓)
 
 ### Active
-- [ ] **DESK-01**: Modern macOS Sequoia Shell with collapsible sidebar navigation, window controls integration, and responsive view containers. (`SHELL-01`, `SHELL-02`, `SHELL-03`, `SHELL-04` -> Phase 13)
-- [ ] **DESK-02**: Updated Liquid Glass design token system (colors, glass blur, borders, glow effects, typography) aligned with Figma reference. (`TOKN-01`, `TOKN-02`, `TOKN-03` -> Phase 14)
-- [ ] **DESK-03**: Revamped App Explorer grid with compact cards, multi-selection, quick-actions, and status indicators. (`EXPL-01`, `EXPL-02`, `EXPL-03` -> Phase 15)
-- [ ] **DESK-04**: Enhanced Canvas & Customizer Studio with squircle geometry controls, gradient/color pickers, icon scaling/shadows, and real-time Dock preview. (`STUD-01`, `STUD-02`, `STUD-03`, `STUD-04` -> Phase 16)
-- [ ] **DESK-05**: Streamlined 1-Click & Batch Icon Changer flow with drag-and-drop dropzones and feedback toasts. (`INJC-01`, `INJC-02`, `INJC-03` -> Phase 17)
-- [ ] **DESK-06**: Redesigned macOSIcons Cloud Gallery & AGY AI generator drawers with card layouts, tags, and direct injection. (`CLOD-01`, `CLOD-02`, `CLOD-03` -> Phase 18)
+- None (Milestone v4.0 Shipped ✓)
 
 ### Out of Scope
 - Windows / Linux porting (macOS-specific Cocoa and Launchpad APIs).
