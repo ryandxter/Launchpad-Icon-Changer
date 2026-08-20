@@ -4,7 +4,7 @@
  */
 
 export interface MagneticOptions {
-  strength?: number; // 0.1 to 0.5 (default 0.22)
+  strength?: number; // 0.1 to 0.5 (default 0.20)
   maxDist?: number; // max pixel displacement (default 6px)
 }
 
@@ -12,7 +12,7 @@ export function calculateMagneticOffset(
   clientX: number,
   clientY: number,
   rect: DOMRect | { left: number; top: number; width: number; height: number },
-  strength: number = 0.22,
+  strength: number = 0.20,
   maxDist: number = 6
 ): { x: number; y: number } {
   const centerX = rect.left + rect.width / 2;
@@ -28,7 +28,7 @@ export function calculateMagneticOffset(
 }
 
 export function initMagneticElement(el: HTMLElement, options: MagneticOptions = {}): () => void {
-  const { strength = 0.22, maxDist = 6 } = options;
+  const { strength = 0.20, maxDist = 6 } = options;
 
   const onMouseMove = (e: MouseEvent) => {
     const rect = el.getBoundingClientRect();
@@ -52,7 +52,7 @@ export function initMagneticElement(el: HTMLElement, options: MagneticOptions = 
 
 export function initAllMagneticElements(
   container: HTMLElement | Document = document,
-  selector: string = '.btn-primary, #nav-theme-toggle, #nav-refresh-dock, #nav-shutdown-btn'
+  selector: string = '.btn-primary, .doppel-pill, #nav-theme-toggle, #nav-refresh-dock, #nav-shutdown-btn'
 ): () => void {
   const elements = container.querySelectorAll<HTMLElement>(selector);
   const cleanups: Array<() => void> = [];
@@ -65,3 +65,4 @@ export function initAllMagneticElements(
     cleanups.forEach((cleanup) => cleanup());
   };
 }
+

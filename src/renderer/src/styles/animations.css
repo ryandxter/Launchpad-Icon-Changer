@@ -2,12 +2,12 @@
 
 @keyframes pulse-glow {
   0%, 100% {
-    opacity: 0.6;
-    transform: scale(1);
+    opacity: 0.55;
+    transform: scale(1) translateZ(0);
   }
   50% {
-    opacity: 0.9;
-    transform: scale(1.04);
+    opacity: 0.85;
+    transform: scale(1.03) translateZ(0);
   }
 }
 
@@ -22,6 +22,46 @@
   }
 }
 
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toast-slide-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(20px, 0, 0) scale(0.94);
+  }
+}
+
+@keyframes progress-countdown {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+@keyframes progress-bar-countdown {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
@@ -32,17 +72,56 @@
 }
 
 .animate-pulse-glow {
-  animation: pulse-glow 8s ease-in-out infinite;
+  animation: pulse-glow 10s ease-in-out infinite;
+  will-change: opacity, transform;
 }
 
 .animate-enter-fade-up {
   animation: enter-fade-up 0.5s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 
+.animate-toast-enter {
+  animation: toast-slide-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-toast-exit {
+  animation: toast-slide-out 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 .transition-spring {
   transition: all 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.transition-spring-snappy {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.transition-transform-spring {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .transition-spring-fast {
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-glow {
+    animation: none !important;
+  }
+  .animate-toast-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .animate-toast-exit {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .transition-spring,
+  .transition-spring-snappy,
+  .transition-transform-spring,
+  .transition-spring-fast {
+    transition-duration: 0.01ms !important;
+  }
+}
+

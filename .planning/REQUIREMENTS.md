@@ -14,9 +14,9 @@
 
 ### Design Tokens & Micro-Interactions
 
-- [ ] **TOKN-01**: Liquid Dark Glass design token system featuring Doppelrand double-bezel geometry (`inset 0 1px 1px 0 rgba(255,255,255,0.15)` + `1px border`), OLED obsidian backdrop (`#080f0a` / `#0c140e`), and Matcha accent palette.
-- [ ] **TOKN-02**: Ambient radial mesh lighting backdrop with subtle GPU-accelerated pulse animation, automatic dark/light theme synchronization, and zero window flash on startup.
-- [ ] **TOKN-03**: Kinetic physics including Lenis smooth scrolling, magnetic button hover interactions, and GPU containment (`contain: paint`) to eliminate multi-pass backdrop-filter GPU thrashing.
+- [x] **TOKN-01**: Liquid Dark Glass design token system featuring Doppelrand double-bezel geometry (`inset 0 1px 1px 0 rgba(255,255,255,0.15)` + `1px border`), OLED obsidian backdrop (`#080f0a` / `#0c140e`), and Matcha accent palette.
+- [x] **TOKN-02**: Ambient radial mesh lighting backdrop with subtle GPU-accelerated pulse animation, automatic dark/light theme synchronization, and zero window flash on startup.
+- [x] **TOKN-03**: Kinetic physics including Lenis smooth scrolling, magnetic button hover interactions, and GPU containment (`contain: paint`) to eliminate multi-pass backdrop-filter GPU thrashing.
 
 ### App Explorer & Search
 
@@ -67,9 +67,9 @@
 | SHELL-02 | Phase 13 | Pending |
 | SHELL-03 | Phase 13 | Pending |
 | SHELL-04 | Phase 13 | Pending |
-| TOKN-01 | Phase 14 | Pending |
-| TOKN-02 | Phase 14 | Pending |
-| TOKN-03 | Phase 14 | Pending |
+| TOKN-01 | Phase 14 | Complete |
+| TOKN-02 | Phase 14 | Complete |
+| TOKN-03 | Phase 14 | Complete |
 | EXPL-01 | Phase 15 | Pending |
 | EXPL-02 | Phase 15 | Pending |
 | EXPL-03 | Phase 15 | Pending |

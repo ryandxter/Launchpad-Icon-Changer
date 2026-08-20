@@ -1,15 +1,20 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { motionEngine } from '@/services/motionEngine';
-import { calculateMagneticOffset, initMagneticElement } from '@/utils/magnetic';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { motionEngine, MotionEngine } from '@/services/motionEngine';
+import { calculateMagneticOffset, initMagneticElement, initAllMagneticElements } from '@/utils/magnetic';
 
 describe('MotionEngine & Magnetic Physics', () => {
   let button: HTMLButtonElement;
+  let targetDiv: HTMLDivElement;
 
   beforeEach(() => {
     button = document.createElement('button');
     button.className = 'btn-primary';
     button.textContent = 'Inject Icon';
     document.body.appendChild(button);
+
+    targetDiv = document.createElement('div');
+    targetDiv.id = 'scroll-target';
+    document.body.appendChild(targetDiv);
   });
 
   afterEach(() => {
@@ -17,6 +22,16 @@ describe('MotionEngine & Magnetic Physics', () => {
     if (button.parentNode) {
       button.parentNode.removeChild(button);
     }
+    if (targetDiv.parentNode) {
+      targetDiv.parentNode.removeChild(targetDiv);
+    }
+  });
+
+  it('should return singleton instance of MotionEngine', () => {
+    const instance1 = MotionEngine.getInstance();
+    const instance2 = MotionEngine.getInstance();
+    expect(instance1).toBe(instance2);
+    expect(instance1).toBe(motionEngine);
   });
 
   it('should calculate clamped magnetic offset towards cursor center', () => {
@@ -41,7 +56,7 @@ describe('MotionEngine & Magnetic Physics', () => {
     expect(extremeOffset.y).toBe(6);
   });
 
-  it('should attach and clean up magnetic event listeners on element', () => {
+  it('should attach and clean up magnetic event listeners on single element', () => {
     const cleanup = initMagneticElement(button, { strength: 0.3, maxDist: 8 });
     expect(typeof cleanup).toBe('function');
 
@@ -60,10 +75,32 @@ describe('MotionEngine & Magnetic Physics', () => {
     expect(button.style.transform).toBe('');
   });
 
-  it('should initialize motionEngine instance safely', () => {
+  it('should attach magnetic effect to all matching elements via initAllMagneticElements', () => {
+    const cleanup = initAllMagneticElements(document, '.btn-primary');
+    expect(typeof cleanup).toBe('function');
+
+    const moveEvent = new MouseEvent('mousemove', { clientX: 120, clientY: 120 });
+    button.dispatchEvent(moveEvent);
+    expect(button.style.transform).toContain('translate3d');
+
+    cleanup();
+    expect(button.style.transform).toBe('');
+  });
+
+  it('should initialize motionEngine and handle scrollTo safely', () => {
     expect(motionEngine).toBeDefined();
     expect(typeof motionEngine.init).toBe('function');
     expect(typeof motionEngine.isReducedMotion()).toBe('boolean');
     motionEngine.init();
+
+    // Scroll to number
+    expect(() => motionEngine.scrollTo(100)).not.toThrow();
+
+    // Scroll to selector string
+    expect(() => motionEngine.scrollTo('#scroll-target')).not.toThrow();
+
+    // Scroll to HTMLElement
+    expect(() => motionEngine.scrollTo(targetDiv)).not.toThrow();
   });
 });
+

@@ -11,6 +11,8 @@ export interface ToastItem {
   timestamp: number;
   actionLabel?: string;
   onAction?: () => void;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
 }
 
 export const $toasts = atom<ToastItem[]>([]);
@@ -30,6 +32,8 @@ export function showToast(
         durationMs?: number;
         actionLabel?: string;
         onAction?: () => void;
+        secondaryActionLabel?: string;
+        onSecondaryAction?: () => void;
       }
 ): string {
   const id = `toast-${Date.now()}-${++toastIdCounter}`;
@@ -52,6 +56,8 @@ export function showToast(
       durationMs: options.durationMs !== undefined ? options.durationMs : 4000,
       actionLabel: options.actionLabel,
       onAction: options.onAction,
+      secondaryActionLabel: options.secondaryActionLabel,
+      onSecondaryAction: options.onSecondaryAction,
       timestamp: Date.now(),
     };
   }
@@ -80,3 +86,4 @@ export function dismissToast(id: string): void {
 export function clearAllToasts(): void {
   $toasts.set([]);
 }
+
