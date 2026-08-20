@@ -33,9 +33,10 @@ describe('RightInspector & AppMetaInspector Components', () => {
     document.body.appendChild(element);
   });
 
-  it('should render inspector container with meta inspector, dock simulator, and agy widgets', () => {
+  it('should render inspector container with meta inspector, dock simulator, agy widgets, and icon size previews', () => {
     expect(element.id).toBe('app-right-inspector');
     expect(element.querySelector('#app-meta-inspector-card')).not.toBeNull();
+    expect(element.querySelector('#icon-size-preview-card')).not.toBeNull();
     expect(element.querySelector('#dock-simulator-panel')).not.toBeNull();
     expect(element.querySelector('#agy-ai-generator-panel')).not.toBeNull();
   });

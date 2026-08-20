@@ -1,4 +1,4 @@
-import { app, clipboard, ipcMain, nativeImage, BrowserWindow } from 'electron';
+import { app, clipboard, ipcMain, nativeImage, BrowserWindow, shell } from 'electron';
 import { IPC_CHANNELS, SidecarConnectionInfo } from '../../shared/ipc-config';
 import { SidecarService } from '../services/sidecar-service';
 
@@ -88,6 +88,23 @@ export function registerSystemHandlers(): void {
         token: info.token,
         url: info.url
       };
+    }
+  );
+
+  // Reveal item in macOS Finder
+  ipcMain.handle(
+    IPC_CHANNELS.APP_SHOW_ITEM_IN_FOLDER,
+    async (_event, itemPath: string): Promise<boolean> => {
+      try {
+        if (itemPath && typeof itemPath === 'string') {
+          shell.showItemInFolder(itemPath);
+          return true;
+        }
+        return false;
+      } catch (err) {
+        console.error('[IPC] Failed to show item in folder:', err);
+        return false;
+      }
     }
   );
 }

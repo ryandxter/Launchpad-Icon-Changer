@@ -7,6 +7,7 @@ export const IPC_CHANNELS = {
   DOCK_SET_PROGRESS: 'dock:set-progress',
   DOCK_SET_BADGE: 'dock:set-badge',
   SIDECAR_GET_INFO: 'sidecar:get-info',
+  APP_SHOW_ITEM_IN_FOLDER: 'app:show-item-in-folder',
 } as const;
 
 export interface OpenFileDialogOptions {

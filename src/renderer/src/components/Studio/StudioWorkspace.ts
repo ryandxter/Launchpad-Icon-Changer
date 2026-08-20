@@ -1,3 +1,4 @@
+import { BaseComponent } from '../Common/BaseComponent';
 import { SquircleCanvas } from './SquircleCanvas';
 import { CanvasToolbar } from './CanvasToolbar';
 import { LucidePickerModal } from './LucidePickerModal';
@@ -5,10 +6,9 @@ import { LucidePickerModal } from './LucidePickerModal';
 /**
  * StudioWorkspace Component / Center Column: Retina Studio Canvas
  * Integrates 1024×1024 Retina squircle viewport, interactive controls, and Lucide vector picker modal.
- * Smoothly scrollable with constrained viewport height and custom matcha scrollbars.
+ * Smoothly scrollable with constrained viewport height.
  */
-export class StudioWorkspace {
-  private container: HTMLElement | null = null;
+export class StudioWorkspace extends BaseComponent {
   private canvasInstance: SquircleCanvas | null = null;
   private toolbarInstance: CanvasToolbar | null = null;
   private lucideModal: LucidePickerModal | null = null;
@@ -39,12 +39,14 @@ export class StudioWorkspace {
     const previewWrapper = document.createElement('div');
     previewWrapper.className = 'flex flex-col items-center justify-center my-2 py-1 shrink-0';
 
-    this.canvasInstance = new SquircleCanvas();
+    this.canvasInstance = this.registerChild(new SquircleCanvas());
     const canvasEl = this.canvasInstance.render();
     previewWrapper.appendChild(canvasEl);
 
     // Controls Panel
-    this.toolbarInstance = new CanvasToolbar(() => this.canvasInstance?.getCanvas() || null);
+    this.toolbarInstance = this.registerChild(
+      new CanvasToolbar(() => this.canvasInstance?.getCanvas() || null)
+    );
     const toolbarEl = this.toolbarInstance.render();
 
     card.appendChild(header);
@@ -54,7 +56,7 @@ export class StudioWorkspace {
     section.appendChild(card);
 
     // Mount Lucide modal to document body
-    this.lucideModal = new LucidePickerModal();
+    this.lucideModal = this.registerChild(new LucidePickerModal());
     this.lucideModal.mount(document.body);
 
     this.container = section;
@@ -65,22 +67,11 @@ export class StudioWorkspace {
     return this.canvasInstance?.getCanvas() || null;
   }
 
-  public mount(target: HTMLElement): void {
-    if (!this.container) {
-      this.render();
-    }
-    if (this.container && !target.contains(this.container)) {
-      target.appendChild(this.container);
-    }
-  }
-
-  public destroy(): void {
-    this.canvasInstance?.destroy();
-    this.toolbarInstance?.destroy();
-    this.lucideModal?.destroy();
-    if (this.container && this.container.parentNode) {
-      this.container.parentNode.removeChild(this.container);
-      this.container = null;
-    }
+  public override destroy(): void {
+    this.canvasInstance = null;
+    this.toolbarInstance = null;
+    this.lucideModal = null;
+    super.destroy();
   }
 }
+

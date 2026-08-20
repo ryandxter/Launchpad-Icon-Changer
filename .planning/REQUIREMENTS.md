@@ -18,18 +18,16 @@
 - [x] **TOKN-02**: Ambient radial mesh lighting backdrop with subtle GPU-accelerated pulse animation, automatic dark/light theme synchronization, and zero window flash on startup.
 - [x] **TOKN-03**: Kinetic physics including Lenis smooth scrolling, magnetic button hover interactions, and GPU containment (`contain: paint`) to eliminate multi-pass backdrop-filter GPU thrashing.
 
-### App Explorer & Search
-
-- [ ] **EXPL-01**: Dual-mode grid and list application browser with compact cards, high-DPI icon previews, status pills (Custom, Native, Running), and keyboard navigation.
-- [ ] **EXPL-02**: Real-time fuzzy search across `/Applications`, `~/Applications`, and `/System/Applications` with category quick-filter chips and `⌘K` global search focus shortcut.
-- [ ] **EXPL-03**: Quick-action card hover menu supporting 1-click loading into Customizer Studio, macOSIcons cloud search, 1-click factory icon restore, and Finder reveal (`showItemInFolder`).
+- [x] **EXPL-01**: Dual-mode grid and list application browser with compact cards, high-DPI icon previews, status pills (Custom, Native, Running), and keyboard navigation.
+- [x] **EXPL-02**: Real-time fuzzy search across `/Applications`, `~/Applications`, and `/System/Applications` with category quick-filter chips and `⌘K` global search focus shortcut.
+- [x] **EXPL-03**: Quick-action card hover menu supporting 1-click loading into Customizer Studio, macOSIcons cloud search, 1-click factory icon restore, and Finder reveal (`showItemInFolder`).
 
 ### Squircle Canvas Studio & Customizer
 
-- [ ] **STUD-01**: High-resolution 1024×1024 Retina canvas 2D rendering pipeline generating authentic Apple continuous superellipse squircle curvature ($\|x/a\|^{4.5} + \|y/b\|^{4.5} = 1$).
-- [ ] **STUD-02**: Interactive multi-stop linear/radial gradient editor with draggable angle dial, color stops, alpha opacity slider, and curated macOS preset palettes via `colord`.
-- [ ] **STUD-03**: Local vector icon library picker (1,500+ Lucide icons), custom SVG/PNG dropzone, glyph scaling/offset controls, and specular sheen / drop shadow adjustment.
-- [ ] **STUD-04**: Multi-resolution export pipeline generating `.icns` packages, multi-DPI PNG bundles, and native macOS clipboard pasteboard synchronization (`NSFilenamesPboardType`).
+- [x] **STUD-01**: High-resolution 1024×1024 Retina canvas 2D rendering pipeline generating authentic Apple continuous superellipse squircle curvature ($\|x/a\|^{4.5} + \|y/b\|^{4.5} = 1$).
+- [x] **STUD-02**: Interactive multi-stop linear/radial gradient editor with draggable angle dial, color stops, alpha opacity slider, and curated macOS preset palettes via `colord`.
+- [x] **STUD-03**: Local vector icon library picker (1,500+ Lucide icons), custom SVG/PNG dropzone, glyph scaling/offset controls, and specular sheen / drop shadow adjustment.
+- [x] **STUD-04**: Multi-resolution export pipeline generating `.icns` packages, multi-DPI PNG bundles, and native macOS clipboard pasteboard synchronization (`NSFilenamesPboardType`).
 
 ### Icon Injection & Batch Workbench
 
@@ -70,13 +68,13 @@
 | TOKN-01 | Phase 14 | Complete |
 | TOKN-02 | Phase 14 | Complete |
 | TOKN-03 | Phase 14 | Complete |
-| EXPL-01 | Phase 15 | Pending |
-| EXPL-02 | Phase 15 | Pending |
-| EXPL-03 | Phase 15 | Pending |
-| STUD-01 | Phase 16 | Pending |
-| STUD-02 | Phase 16 | Pending |
-| STUD-03 | Phase 16 | Pending |
-| STUD-04 | Phase 16 | Pending |
+| EXPL-01 | Phase 15 | Complete |
+| EXPL-02 | Phase 15 | Complete |
+| EXPL-03 | Phase 15 | Complete |
+| STUD-01 | Phase 16 | Complete |
+| STUD-02 | Phase 16 | Complete |
+| STUD-03 | Phase 16 | Complete |
+| STUD-04 | Phase 16 | Complete |
 | INJC-01 | Phase 17 | Pending |
 | INJC-02 | Phase 17 | Pending |
 | INJC-03 | Phase 17 | Pending |

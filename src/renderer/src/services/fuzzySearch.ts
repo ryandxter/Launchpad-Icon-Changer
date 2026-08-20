@@ -13,9 +13,9 @@ export class FuzzySearchEngine {
     this.appsList = apps;
     this.fuse = new Fuse(apps, {
       keys: [
-        { name: 'name', weight: 0.7 },
-        { name: 'bundle_id', weight: 0.2 },
-        { name: 'category', weight: 0.1 },
+        { name: 'name', weight: 0.6 },
+        { name: 'bundle_id', weight: 0.25 },
+        { name: 'path', weight: 0.15 },
       ],
       threshold: 0.35,
       ignoreLocation: true,
@@ -32,7 +32,8 @@ export class FuzzySearchEngine {
       return this.appsList.filter(
         (a) =>
           a.name.toLowerCase().includes(trimmed.toLowerCase()) ||
-          a.bundle_id.toLowerCase().includes(trimmed.toLowerCase())
+          a.bundle_id.toLowerCase().includes(trimmed.toLowerCase()) ||
+          a.path.toLowerCase().includes(trimmed.toLowerCase())
       );
     }
     return this.fuse.search(trimmed).map((res) => res.item);

@@ -1,11 +1,13 @@
 import { BaseComponent } from '../Common/BaseComponent';
 import { $isInspectorCollapsed } from '@/stores/uiStore';
 import { AppMetaInspector } from './AppMetaInspector';
+import { IconSizePreview } from './IconSizePreview';
 import { DockSimulator } from '../Dock/DockSimulator';
 import { AgyGeneratorDrawer } from '../AI/AgyGeneratorDrawer';
 
 export class RightInspector extends BaseComponent {
   private metaInspector: AppMetaInspector | null = null;
+  private sizePreview: IconSizePreview | null = null;
   private dockSimulator: DockSimulator | null = null;
   private agyDrawer: AgyGeneratorDrawer | null = null;
 
@@ -19,11 +21,15 @@ export class RightInspector extends BaseComponent {
     this.metaInspector = this.registerChild(new AppMetaInspector());
     aside.appendChild(this.metaInspector.render());
 
-    // 2. Live macOS Dock Simulator Card
+    // 2. Static Native Size Previews Card (128px & 64px)
+    this.sizePreview = this.registerChild(new IconSizePreview());
+    aside.appendChild(this.sizePreview.render());
+
+    // 3. Live macOS Dock Simulator Card
     this.dockSimulator = this.registerChild(new DockSimulator());
     aside.appendChild(this.dockSimulator.render());
 
-    // 3. Quick AGY AI Generator Widget Card
+    // 4. Quick AGY AI Generator Widget Card
     this.agyDrawer = this.registerChild(new AgyGeneratorDrawer());
     aside.appendChild(this.agyDrawer.render());
 

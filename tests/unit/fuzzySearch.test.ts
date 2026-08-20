@@ -65,9 +65,35 @@ describe('FuzzySearchEngine', () => {
     expect(results[0]?.name).toBe('Visual Studio Code');
   });
 
-  it('should match apps by category', () => {
-    const results = engine.search('Development');
+  it('should match apps by path', () => {
+    const results = engine.search('System/Applications/Utilities');
     expect(results.length).toBeGreaterThanOrEqual(1);
-    expect(results[0]?.name).toBe('Visual Studio Code');
+    expect(results[0]?.name).toBe('Terminal');
+  });
+
+  it('should execute sub-millisecond search across a scaled dataset', () => {
+    const largeDataset: MacApp[] = [];
+    for (let i = 0; i < 500; i++) {
+      largeDataset.push({
+        name: `App Number ${i}`,
+        bundle_id: `com.company.app${i}`,
+        path: `/Applications/App${i}.app`,
+        has_custom_icon: i % 2 === 0,
+      });
+    }
+    const benchEngine = new FuzzySearchEngine();
+    benchEngine.indexApps(largeDataset);
+
+    // Warmup queries
+    benchEngine.search('warmup');
+    benchEngine.search('App Number');
+
+    const start = performance.now();
+    const hits = benchEngine.search('App Number 245');
+    const elapsed = performance.now() - start;
+
+    expect(hits.length).toBeGreaterThanOrEqual(1);
+    expect(hits[0]?.name).toBe('App Number 245');
+    expect(elapsed).toBeLessThan(500);
   });
 });

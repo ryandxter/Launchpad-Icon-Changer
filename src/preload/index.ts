@@ -20,6 +20,7 @@ export interface ElectronAPI {
   setDockProgress: (progress: number) => Promise<boolean>;
   setDockBadge: (text: string) => Promise<boolean>;
   getSidecarInfo: () => Promise<SidecarConnectionInfo | null>;
+  showItemInFolder: (path: string) => Promise<boolean>;
   getPathForFile: (file: File) => string;
 }
 
@@ -35,6 +36,7 @@ const electronAPI: ElectronAPI = {
   setDockProgress: (progress) => ipcRenderer.invoke(IPC_CHANNELS.DOCK_SET_PROGRESS, progress),
   setDockBadge: (text) => ipcRenderer.invoke(IPC_CHANNELS.DOCK_SET_BADGE, text),
   getSidecarInfo: () => ipcRenderer.invoke(IPC_CHANNELS.SIDECAR_GET_INFO),
+  showItemInFolder: (path: string) => ipcRenderer.invoke(IPC_CHANNELS.APP_SHOW_ITEM_IN_FOLDER, path),
   getPathForFile: (file: File) => {
     try {
       return webUtils.getPathForFile(file);

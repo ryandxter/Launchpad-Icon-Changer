@@ -11,5 +11,6 @@ describe('IPC Channels and Shared Contracts', () => {
     expect(IPC_CHANNELS.DOCK_SET_PROGRESS).toBe('dock:set-progress');
     expect(IPC_CHANNELS.DOCK_SET_BADGE).toBe('dock:set-badge');
     expect(IPC_CHANNELS.SIDECAR_GET_INFO).toBe('sidecar:get-info');
+    expect(IPC_CHANNELS.APP_SHOW_ITEM_IN_FOLDER).toBe('app:show-item-in-folder');
   });
 });

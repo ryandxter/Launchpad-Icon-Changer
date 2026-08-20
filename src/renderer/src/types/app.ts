@@ -12,7 +12,9 @@ export interface MacApp {
   category?: string;
 }
 
-export type AppFilterType = 'all' | 'custom' | 'native' | 'running';
+export type AppFilterType = 'all' | 'custom' | 'native' | 'running' | 'system';
+export type ExplorerLayoutMode = 'grid' | 'list';
+export type ExplorerSortOption = 'name-asc' | 'name-desc' | 'status' | 'custom-first';
 
 export interface BatchInjectItem {
   app_path: string;
