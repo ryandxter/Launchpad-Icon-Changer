@@ -1,30 +1,26 @@
 ---
 gsd_state_version: 1.0
-milestone: v3.0
-milestone_name: Standalone Electron Desktop App & Native macOS Architecture
-current_phase: 12
-status: completed
-stopped_at: Milestone v3.0 completed
-last_updated: "2026-08-18T15:18:00.000Z"
-last_activity: 2026-08-18
-last_activity_desc: GSD Forensics session on dev vs distributable .app runtime discrepancy resolved (report in .planning/forensics/report-2026-08-18-dev-vs-distributable.md)
+milestone: v4.0
+milestone_name: Modern Desktop UI Overhaul & Liquid Studio Experience
+status: planning
+last_updated: "2026-08-20T03:29:18.783Z"
+last_activity: 2026-08-20
 progress:
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 15
-  completed_plans: 15
-  percent: 100
-current_phase_name: Electron-Builder DMG Packaging, Hardened Runtime Codesigning & Release Pipeline
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State: Launchpad Icon Studio & Changer
 
 ## Current Position
 
-Phase: 12 — COMPLETE
+Phase: Not started (defining requirements)
 Plan: —
-Status: Milestone v3.0 Fully Completed & Verified ✓
-Last activity: 2026-08-15 — Milestone v3.0 marked complete
+Status: Defining requirements
+Last activity: 2026-08-20 — Milestone v4.0 started
 
 ## Milestone v3.0 Phase Map (Completed)
 
