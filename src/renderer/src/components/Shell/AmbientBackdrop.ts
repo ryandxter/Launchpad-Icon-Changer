@@ -47,4 +47,11 @@ export class AmbientBackdrop {
       target.insertBefore(this.element, target.firstChild);
     }
   }
+
+  public destroy(): void {
+    if (this.element && this.element.parentNode) {
+      this.element.parentNode.removeChild(this.element);
+      this.element = null;
+    }
+  }
 }

@@ -1,9 +1,16 @@
-import { closeModal, $activeModal } from '@/stores/uiStore';
+import {
+  closeModal,
+  $activeModal,
+  setActiveView,
+  toggleSidebar,
+  toggleInspector,
+} from '@/stores/uiStore';
 import { refreshDockApi } from '@/api/injectApi';
+import { loadApps } from '@/stores/appStore';
 
 /**
  * AppContainer Component
- * Manages global keyboard shortcuts, root frame layout, and window-level events.
+ * Manages global keyboard shortcuts, root frame hotkeys, and window-level navigation events.
  */
 export class AppContainer {
   private boundKeyHandler: ((e: KeyboardEvent) => void) | null = null;
@@ -15,31 +22,98 @@ export class AppContainer {
 
     this.boundKeyHandler = (e: KeyboardEvent) => {
       const isCmdOrCtrl = e.metaKey || e.ctrlKey;
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
 
-      // Escape key: Close active modal
+      // Escape key: Close active modal / drawer
       if (e.key === 'Escape') {
         if ($activeModal.get() !== null) {
           e.preventDefault();
           closeModal();
+          return;
         }
       }
 
-      // Cmd+K: Focus search input
-      if (isCmdOrCtrl && e.key.toLowerCase() === 'k') {
-        const searchInput = (document.getElementById('app-search-input') ||
-          document.getElementById('macosicons-search-input') ||
-          document.getElementById('search-box')) as HTMLInputElement | null;
-        if (searchInput) {
+      // If actively typing inside an input and no Cmd/Ctrl is pressed, ignore
+      if (isInput && !isCmdOrCtrl) {
+        return;
+      }
+
+      if (isCmdOrCtrl) {
+        const key = e.key.toLowerCase();
+
+        // ⌘1: Explorer View
+        if (key === '1') {
           e.preventDefault();
-          searchInput.focus();
-          searchInput.select();
+          setActiveView('explorer');
+          return;
         }
-      }
 
-      // Cmd+Shift+R or Alt+R: Refresh Dock
-      if (isCmdOrCtrl && e.altKey && e.key.toLowerCase() === 'r') {
-        e.preventDefault();
-        refreshDockApi().catch(console.error);
+        // ⌘2: Studio View
+        if (key === '2') {
+          e.preventDefault();
+          setActiveView('studio');
+          return;
+        }
+
+        // ⌘3: Cloud Gallery View
+        if (key === '3') {
+          e.preventDefault();
+          setActiveView('gallery');
+          return;
+        }
+
+        // ⌘4: Batch Workbench View
+        if (key === '4') {
+          e.preventDefault();
+          setActiveView('batch');
+          return;
+        }
+
+        // ⌘S: Toggle Sidebar
+        if (key === 's' && !e.shiftKey) {
+          e.preventDefault();
+          toggleSidebar();
+          return;
+        }
+
+        // ⌘I: Toggle Right Inspector
+        if (key === 'i') {
+          e.preventDefault();
+          toggleInspector();
+          return;
+        }
+
+        // ⌘K: Focus Search Input
+        if (key === 'k') {
+          const searchInput = (document.getElementById('app-search-input') ||
+            document.getElementById('macosicons-search-input') ||
+            document.getElementById('search-box')) as HTMLInputElement | null;
+          if (searchInput) {
+            e.preventDefault();
+            searchInput.focus();
+            searchInput.select();
+          }
+          return;
+        }
+
+        // ⌥⌘R (Alt + Cmd + R): Refresh macOS Dock
+        if (e.altKey && key === 'r') {
+          e.preventDefault();
+          refreshDockApi().catch(console.error);
+          return;
+        }
+
+        // ⌘R (Cmd + R without Alt): Reload Applications List
+        if (!e.altKey && !e.shiftKey && key === 'r') {
+          e.preventDefault();
+          loadApps().catch(console.error);
+          return;
+        }
       }
     };
 

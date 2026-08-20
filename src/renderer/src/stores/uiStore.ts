@@ -1,16 +1,46 @@
 import { atom } from 'nanostores';
 
+export type StudioView = 'explorer' | 'studio' | 'gallery' | 'batch';
 export type StudioTab = 'studio' | 'gallery';
 export type ModalType = 'lucide-picker' | 'api-playground' | 'system-doctor' | 'ai-drawer' | null;
 
+export const $activeView = atom<StudioView>('explorer');
 export const $activeTab = atom<StudioTab>('studio');
+export const $isSidebarCollapsed = atom<boolean>(false);
+export const $isInspectorCollapsed = atom<boolean>(false);
 export const $activeModal = atom<ModalType>(null);
 export const $isBackendOnline = atom<boolean>(true);
 export const $backendPort = atom<number>(8999);
 export const $lastHeartbeat = atom<number>(Date.now());
 
+export function setActiveView(view: StudioView): void {
+  $activeView.set(view);
+  if (view === 'gallery') {
+    $activeTab.set('gallery');
+  } else if (view === 'studio') {
+    $activeTab.set('studio');
+  }
+}
+
 export function setActiveTab(tab: StudioTab): void {
   $activeTab.set(tab);
+  $activeView.set(tab);
+}
+
+export function toggleSidebar(): void {
+  $isSidebarCollapsed.set(!$isSidebarCollapsed.get());
+}
+
+export function setSidebarCollapsed(collapsed: boolean): void {
+  $isSidebarCollapsed.set(collapsed);
+}
+
+export function toggleInspector(): void {
+  $isInspectorCollapsed.set(!$isInspectorCollapsed.get());
+}
+
+export function setInspectorCollapsed(collapsed: boolean): void {
+  $isInspectorCollapsed.set(collapsed);
 }
 
 export function openModal(modal: ModalType): void {
@@ -26,3 +56,4 @@ export function setBackendStatus(online: boolean, port: number = 8999): void {
   $backendPort.set(port);
   $lastHeartbeat.set(Date.now());
 }
+
