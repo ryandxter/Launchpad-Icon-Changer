@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v5.0
 milestone_name: Streamlined Icon Manager & Desktop Accessibility Overhaul
-status: planning
-last_updated: "2026-08-20T11:16:11.446Z"
+status: ready
+last_updated: "2026-08-20T18:26:00.000Z"
 last_activity: 2026-08-20
 progress:
-  total_phases: 0
+  total_phases: 6
   completed_phases: 0
-  total_plans: 0
+  total_plans: 6
   completed_plans: 0
   percent: 0
 ---
@@ -17,25 +17,38 @@ progress:
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-08-20 — Milestone v5.0 started
+Phase: Phase 19 — Subsystem & Dependency Purge
+Plan: Ready for execution
+Status: Roadmap created, ready to execute Phase 19
+Last activity: 2026-08-20 — Milestone v5.0 roadmap created
 
-## Milestone v4.0 Phase Map
+## Milestone v5.0 Phase Map
 
 | Phase | Phase Name | Status | Requirements | Plans |
 |---|---|---|---|---|
-| **Phase 13** | **macOS Sequoia Window Shell, Base Component Lifecycle & Multi-View Navigation** | Complete ✓ | `SHELL-01`, `SHELL-02`, `SHELL-03`, `SHELL-04` | 1/1 complete |
-| **Phase 14** | **Liquid Dark Glass Design System, Micro-Interactions & Doppelrand Geometry** | Complete ✓ | `TOKN-01`, `TOKN-02`, `TOKN-03` | 1/1 complete |
-| **Phase 15** | **App Explorer Grid, Instant Fuzzy Filtering & Card Quick-Actions** | Complete ✓ | `EXPL-01`, `EXPL-02`, `EXPL-03` | 1/1 complete |
-| **Phase 16** | **High-DPI Squircle Canvas Studio, Gradient Editor & Asset Export** | Complete ✓ | `STUD-01`, `STUD-02`, `STUD-03`, `STUD-04` | 1/1 complete |
-| **Phase 17** | **1-Click Injection Engine, Finder Drag-and-Drop & Batch Workbench** | Complete ✓ | `INJC-01`, `INJC-02`, `INJC-03` | 1/1 complete |
-| **Phase 18** | **macOSIcons Cloud Gallery, AGY AI Synthesis Drawer & Launchpad Doctor** | Complete ✓ | `CLOD-01`, `CLOD-02`, `CLOD-03` | 1/1 complete |
+| **Phase 19** | **Subsystem & Dependency Purge** | Planned | `PURG-01`, `PURG-02`, `PURG-03`, `PURG-04` | 0/1 |
+| **Phase 20** | **Streamlined 3-View Desktop Navigation & Shell Routing** | Planned | `STRM-01`, `STRM-02`, `STRM-03` | 0/1 |
+| **Phase 21** | **Desktop Accessibility & Native Momentum Scroll Engine** | Planned | `A11Y-01`, `A11Y-02` | 0/1 |
+| **Phase 22** | **Contextual Hover Action Menus & Fixed Body Portals** | Planned | `A11Y-03`, `A11Y-04` | 0/1 |
+| **Phase 23** | **Core Icon Workflows & Community Integration Polish** | Planned | `CORE-01`, `CORE-02`, `CORE-03`, `CORE-04` | 0/1 |
+| **Phase 24** | **Code Quality, Dead Code Elimination, UI Audit & 100% Test Suite Verification** | Planned | `QUAL-01`, `QUAL-02`, `QUAL-03` | 0/1 |
 
 ---
 
 ## Historical Milestones (Completed)
+
+<details>
+<summary><b>Milestone v4.0: Modern Desktop UI Overhaul & Liquid Studio Experience (Shipped 2026-08-20)</b></summary>
+
+- 3-Pane Adaptive Desktop Shell with 84px traffic light clearance, collapsible sidebar, in-DOM cached viewport router, and companion right inspector (`SHELL-01`..`04`).
+- Liquid Dark Glass tokens, Doppelrand double-bezel geometry, pulsing ambient radial mesh, and floating island toast portal (`TOKN-01`..`03`).
+- Dual-mode App Explorer (Grid/List) with sub-5ms Fuse.js search, status pills, hover quick-actions, and sliding batch bar (`EXPL-01`..`03`).
+- 3-Pass 1024×1024 Retina Squircle Canvas Studio with Gabriel Lamé superellipse ($n=4.5$) math, multi-stop gradient editor, 1,500+ Lucide vector search, and complete export trio (`STUD-01`..`04`).
+- 1-Click native injection with instant undo toast, universal Finder drag-and-drop auto-masking, and batch workbench with single atomic Dock restart (`INJC-01`..`03`).
+- 10,000+ macOSIcons cloud gallery with LRU image cache and exit auto-purge, 3D AGY AI generator with 6 presets, and Launchpad SQLite Doctor (`CLOD-01`..`03`).
+- 100% test pass rate across 45 Vitest test suites (262 tests) and 164 Pytest backend tests.
+
+</details>
 
 <details>
 <summary><b>Milestone v3.0: Standalone Electron Desktop App & Native macOS Architecture (Shipped 2026-08-18)</b></summary>

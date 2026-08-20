@@ -52,4 +52,25 @@ Milestone **v5.0** decommissions the non-functional AGY AI Generator and Canvas 
 ---
 
 ## Traceability
-*(To be populated by ROADMAP.md)*
+
+| Requirement ID | Requirement Description | Target Phase | Status |
+|---|---|---|---|
+| **PURG-01** | Backend engine purge (`core/agy_engine.py`, AI routes, spec, tests) | Phase 19 | Planned |
+| **PURG-02** | Frontend AI purge (`AgyGeneratorDrawer`, `AgyGeneratorModal`, `aiApi`, `aiStore`, modal types, tests) | Phase 19 | Planned |
+| **PURG-03** | Canvas Studio purge (Canvas, Toolbar, Gradient, Lucide, StudioWorkspace, DockSimulator, tests) | Phase 19 | Planned |
+| **PURG-04** | Lucide dataset & dependency purge (`generate_lucide_dataset.py`, `lenis`, `@phosphor-icons/core`, etc.) | Phase 19 | Planned |
+| **STRM-01** | Streamline navigation sidebar to 3 core tabs (Explorer `⌘1`, Batch `⌘2`, Cloud `⌘3`) | Phase 20 | Planned |
+| **STRM-02** | Refactor `MainViewportRouter.ts` to manage only 3 core views (`explorer`, `batch`, `gallery`) | Phase 20 | Planned |
+| **STRM-03** | Refactor `RightInspector`, `AppMetaInspector`, `HeaderBar`, and shortcuts modal | Phase 20 | Planned |
+| **A11Y-01** | Decommission `Lenis`, establish native CSS momentum scrolling & `.custom-scrollbar` | Phase 21 | Planned |
+| **A11Y-02** | Restrict `-webkit-app-region: drag` to header background, ensuring wheel event pass-through | Phase 21 | Planned |
+| **A11Y-03** | Fix contextual hover action menus in `AppCard` (3 compact actions $\le 80\text{px}$) | Phase 22 | Planned |
+| **A11Y-04** | Remove `contain: paint layout`, implement fixed body portal for popovers/tooltips | Phase 22 | Planned |
+| **CORE-01** | Polish App Explorer 1-click icon replacement, rollback, Fuse.js search, drag-and-drop | Phase 23 | Planned |
+| **CORE-02** | Polish Batch Workbench multi-app selection, auto-matching, and atomic Dock restart | Phase 23 | Planned |
+| **CORE-03** | Polish macOSIcons Cloud Gallery search (10,000+ icons), ICNS download, LRU cache | Phase 23 | Planned |
+| **CORE-04** | Polish Launchpad SQLite Doctor modal for anomaly diagnosis, ghost cleanup, cache purge | Phase 23 | Planned |
+| **QUAL-01** | Python Pytest test suite 100% passing rate | Phase 24 | Planned |
+| **QUAL-02** | TypeScript Vitest test suite 100% passing rate across retained components/stores | Phase 24 | Planned |
+| **QUAL-03** | Full `/gsd-ui-review` and `/gsd-code-review` checks, WCAG compliance, clean packaging | Phase 24 | Planned |
+

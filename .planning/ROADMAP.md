@@ -1,51 +1,50 @@
-# Roadmap: Launchpad Icon Studio & Changer (Milestone v4.0)
+# Roadmap: Launchpad Icon Studio & Changer (Milestone v5.0)
 
-**Milestone:** v4.0 — Modern Desktop UI Overhaul & Liquid Studio Experience  
-**Status:** Complete (All 6 Phases Verified ✓)  
+**Milestone:** v5.0 — Streamlined Icon Manager & Desktop Accessibility Overhaul  
+**Status:** In Progress (Planning Phase 19–24)  
 **Created:** 2026-08-20  
-**Target Completion:** Milestone v4.0 Release  
+**Target Completion:** Milestone v5.0 Release  
 
 ---
 
 ## Milestone Overview
 
-Milestone v4.0 elevates Launchpad Icon Studio into an agency-grade, high-performance macOS desktop studio built on modern macOS Sequoia Human Interface Guidelines (HIG), authentic Apple continuous superellipse ($n=4.5$) curvature, and refined Liquid Dark Glassmorphism with Doppelrand double-bezel geometry.
+Milestone **v5.0** refactors **Launchpad Icon Studio** into a streamlined, ultra-fast, and accessible macOS application icon manager and desktop maintenance utility. By decommissioning the non-functional AGY AI Generator subsystem and the redundant Canvas Icon Customizer Studio, v5.0 eliminates over 3,500 lines of dead code and bloat, drastically reduces RAM usage, and refocuses 100% on the core product value: **seamless single-app and batch icon customization from [macosicons.com](https://macosicons.com) and local assets, paired with Launchpad SQLite database repair**.
 
-Eliminating virtual DOM runtime overhead, the architecture is powered by **Vanilla TypeScript OOP Component Architecture** (`BaseComponent` lifecycle model), **Nanostores** for micro-reactive state synchronization, and **Tailwind CSS v4** zero-runtime CSS `@theme` tokens. High-DPI icon rasterization is driven by native HTML5 Canvas 2D with a fixed 1024×1024 Retina backing store and multi-pass compositing.
+Crucially, Milestone v5.0 resolves two critical desktop ergonomics and accessibility defects:
+1. **Mouse Wheel & Trackpad Scrolling**: Completely removes `lenis` and all JavaScript global `wheel` interception. Replaces it with native, hardware-accelerated CSS momentum scrolling (`overflow-y: auto`, `overscroll-behavior-y: contain`, `min-h-0` flex bounding) across all primary viewports, modals, tables, and drawers.
+2. **Contextual Floating Hover Menus**: Eliminates CSS containment clipping (`contain: paint layout`) and squircle action squishing inside 80px application thumbnails by streamlining in-card actions to 3 compact buttons (macOSIcons Search, Restore Factory, Reveal in Finder, $\le 80\text{px}$ width) and establishing a fixed body portal pattern for floating popovers and tooltips.
 
 ### Strategic Architecture Waves
 
 ```mermaid
 graph TD
-    classDef foundation fill:#16241b,stroke:#22c55e,stroke-width:2px,color:#f8fbf2;
+    classDef purge fill:#2a1111,stroke:#ef4444,stroke-width:2px,color:#f8fbf2;
+    classDef shell fill:#16241b,stroke:#22c55e,stroke-width:2px,color:#f8fbf2;
+    classDef a11y fill:#1f132b,stroke:#a855f7,stroke-width:2px,color:#f8fbf2;
     classDef core fill:#0c140e,stroke:#3b82f6,stroke-width:2px,color:#f8fbf2;
-    classDef engine fill:#1f132b,stroke:#a855f7,stroke-width:2px,color:#f8fbf2;
-    classDef integration fill:#2a1b0e,stroke:#f59e0b,stroke-width:2px,color:#f8fbf2;
+    classDef qual fill:#2a1b0e,stroke:#f59e0b,stroke-width:2px,color:#f8fbf2;
 
-    subgraph Wave1 ["Wave 1: Foundation & Design Language"]
-        P13["Phase 13: macOS Sequoia Window Shell & Navigation (SHELL-01..04)"]:::foundation
-        P14["Phase 14: Liquid Glass Tokens & Micro-Interactions (TOKN-01..03)"]:::foundation
+    subgraph Wave1 ["Wave 1: Subsystem Decommissioning & Shell Streamlining"]
+        P19["Phase 19: Subsystem & Dependency Purge (PURG-01..04)"]:::purge
+        P20["Phase 20: Streamlined 3-View Navigation & Routing (STRM-01..03)"]:::shell
     end
 
-    subgraph Wave2 ["Wave 2: Core Workspace Experience"]
-        P15["Phase 15: App Explorer Grid & Fast Filtering (EXPL-01..03)"]:::core
-        P16["Phase 16: High-DPI Squircle Canvas & Dock Studio (STUD-01..04)"]:::core
+    subgraph Wave2 ["Wave 2: Desktop Accessibility & UI Ergonomics"]
+        P21["Phase 21: Native Momentum Scroll Engine (A11Y-01..02)"]:::a11y
+        P22["Phase 22: Contextual Hover Menus & Body Portals (A11Y-03..04)"]:::a11y
     end
 
-    subgraph Wave3 ["Wave 3: Injection Engine & Batch Operations"]
-        P17["Phase 17: 1-Click Injection & Batch Workbench (INJC-01..03)"]:::engine
+    subgraph Wave3 ["Wave 3: Core Workflows & Quality Verification"]
+        P23["Phase 23: Core Icon Workflows Polish (CORE-01..04)"]:::core
+        P24["Phase 24: Code Quality, UI Audit & Test Verification (QUAL-01..03)"]:::qual
     end
 
-    subgraph Wave4 ["Wave 4: Cloud Ecosystem & System Maintenance"]
-        P18["Phase 18: Cloud Gallery, AGY AI & Launchpad Doctor (CLOD-01..03)"]:::integration
-    end
-
-    P13 --> P14
-    P14 --> P15
-    P14 --> P16
-    P15 --> P17
-    P16 --> P17
-    P17 --> P18
+    P19 --> P20
+    P20 --> P21
+    P21 --> P22
+    P22 --> P23
+    P23 --> P24
 ```
 
 ---
@@ -54,191 +53,174 @@ graph TD
 
 | Phase | Name | Focus | Requirements Covered | Status |
 |---|---|---|---|---|
-| **Phase 13** | **macOS Sequoia Window Shell, Base Component Lifecycle & Multi-View Navigation** | 3-pane desktop layout (`hiddenInset`), 84px traffic-light clearance, collapsible sidebar, `BaseComponent` lifecycle, virtual view router, and companion right inspector. | `SHELL-01`, `SHELL-02`, `SHELL-03`, `SHELL-04` | Complete ✓ |
-| **Phase 14** | **Liquid Dark Glass Design System, Micro-Interactions & Doppelrand Geometry** | Tailwind CSS v4 token architecture, Doppelrand double-bezel geometry, OLED Obsidian & Matcha palettes, ambient mesh lighting, Lenis smooth scrolling, and floating toast system. | `TOKN-01`, `TOKN-02`, `TOKN-03` | Complete ✓ |
-| **Phase 15** | **App Explorer Grid, Instant Fuzzy Filtering & Card Quick-Actions** | Dual-mode grid/list application browser, sub-5ms Fuse.js search across `/Applications`, status pills (Custom, Native, Running), hover quick-actions, and multi-selection state. | `EXPL-01`, `EXPL-02`, `EXPL-03` | Complete ✓ |
-| **Phase 16** | **High-DPI Squircle Canvas Studio, Gradient Editor & Asset Export** | 1024×1024 Retina canvas with Gabriel Lamé superellipse ($n=4.5$) math, multi-stop gradient editor, 1,500+ Lucide vector picker, live Dock simulator with parabolic spring physics, and `.icns`/PNG/clipboard export. | `STUD-01`, `STUD-02`, `STUD-03`, `STUD-04` | Complete ✓ |
-| **Phase 17** | **1-Click Injection Engine, Finder Drag-and-Drop & Batch Workbench** | Swift `set_icon_extended` bridge, Finder drag-and-drop icon targets, 1-click factory restore with undo toast, and batch workbench with single atomic Dock restart. | `INJC-01`, `INJC-02`, `INJC-03` | Complete ✓ |
-| **Phase 18** | **macOSIcons Cloud Gallery, AGY AI Synthesis Drawer & Launchpad Doctor** | Redesigned macOSIcons 10,000+ community gallery drawer, AGY AI icon generator with 6 macOS 3D style presets, and Launchpad SQLite Doctor. | `CLOD-01`, `CLOD-02`, `CLOD-03` | Complete ✓ |
-| **Phase 17** | **1-Click Injection Engine, Finder Drag-and-Drop & Batch Workbench** | Non-destructive `NSWorkspace` injection with automatic factory backup and rollback, sandboxed Finder drag-and-drop (`webUtils.getPathForFile`), and atomic single-restart batch injection. | `INJC-01`, `INJC-02`, `INJC-03` | Complete |
-| **Phase 18** | **macOSIcons Cloud Gallery, AGY AI Synthesis Drawer & Launchpad Doctor** | 10,000+ macOSIcons community gallery with 1-click injection, Google Antigravity (AGY) 3D AI icon drawer with 6 presets, Launchpad SQLite doctor & deep cache purge hub, and test suite verification. | `CLOD-01`, `CLOD-02`, `CLOD-03` | Complete |
+| **Phase 19** | **Subsystem & Dependency Purge** | Delete AGY AI backend/frontend, Canvas Studio, Lucide dataset generator, and unused npm/Python dependencies (`lenis`, `@phosphor-icons/core`, `canvas-confetti`, `@fontsource/*`, `@nanostores/persistent`, `Pillow`). | `PURG-01`, `PURG-02`, `PURG-03`, `PURG-04` | Planned |
+| **Phase 20** | **Streamlined 3-View Desktop Navigation & Shell Routing** | Refactor sidebar navigation to 3 core tabs (App Explorer `⌘1`, Batch Workbench `⌘2`, Cloud Gallery `⌘3`), clean `MainViewportRouter`, and eliminate Studio/AI controls from inspector and headers. | `STRM-01`, `STRM-02`, `STRM-03` | Planned |
+| **Phase 21** | **Desktop Accessibility & Native Momentum Scroll Engine** | Decommission Lenis global wheel interception, implement native CSS momentum scrolling across all scroll containers (`overflow-y: auto`, `min-h-0`), glass `.custom-scrollbar`, and restrict `-webkit-app-region: drag`. | `A11Y-01`, `A11Y-02` | Planned |
+| **Phase 22** | **Contextual Hover Action Menus & Fixed Body Portals** | Streamline `AppCard` hover quick-actions to 3 compact buttons ($\le 80\text{px}$), remove `contain: paint layout`, and implement a fixed body portal architecture for floating popovers, dropdowns, and tooltips. | `A11Y-03`, `A11Y-04` | Planned |
+| **Phase 23** | **Core Icon Workflows & Community Integration Polish** | Polish App Explorer single-app customization & rollback, sandboxed drag-and-drop, Batch Workbench auto-matching with atomic Dock restart, macOSIcons Cloud Search, and Launchpad SQLite Doctor. | `CORE-01`, `CORE-02`, `CORE-03`, `CORE-04` | Planned |
+| **Phase 24** | **Code Quality, Dead Code Elimination, UI Audit & 100% Test Suite Verification** | 100% Pytest pass rate, 100% Vitest pass rate, `tsc --noEmit` validation, `/gsd-ui-review` accessibility compliance audit, and clean packaging. | `QUAL-01`, `QUAL-02`, `QUAL-03` | Planned |
 
 ---
 
 ## Phase Specifications
 
-### Phase 13: macOS Sequoia Window Shell, Base Component Lifecycle & Multi-View Navigation
+### Phase 19: Subsystem & Dependency Purge
 
-**Goal:** Establish the foundational 3-pane macOS desktop shell layout, component lifecycle framework (`BaseComponent`), traffic-light safe regions, collapsible sidebar, virtual view router, and companion right inspector panel.
+**Goal:** Permanently remove the non-functional generative AI subsystem, the redundant Canvas Icon Customizer Studio, Lucide dataset generation scripts, and unused npm/Python packages to eliminate dead code and establish a clean baseline for Milestone v5.0.
 
 **Scope & Key Deliverables:**
-- Native `hiddenInset` window frame with non-conflicting drag header and 84px left traffic-light clearance (`.traffic-light-clearance`).
-- Abstract `BaseComponent` lifecycle foundation with automated Nanostores unsubscription (`unsubs[]`) to eliminate memory leaks.
-- Collapsible navigation sidebar (`NavSidebar`) with categorized sections (Library, Studio, Cloud & AI, Utilities), count badges, and keyboard shortcuts (`⌘1`–`⌘4`, `⌘S`).
-- High-performance `MainViewportRouter` caching instantiated view controllers (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) for zero-lag instant switching without state loss.
-- Collapsible companion `RightInspector` container (`⌘I`) housing app metadata inspection and live Dock slots.
+- Backend AI purge: Delete `core/agy_engine.py`, remove `/api/generate-ai` and `/api/agy/generate` endpoints from `mac_icon_studio.py`, remove `'core.agy_engine'` from `launchpad_ico.spec`, and delete `tests/test_agy_engine.py`.
+- Frontend AI purge: Delete `AgyGeneratorDrawer.ts`, `AgyGeneratorModal.ts`, `aiApi.ts`, `aiStore.ts`, remove `'ai-drawer'` modal type from `uiStore.ts`, and delete AI Vitest test files (`agyGeneratorModal.test.ts`, `aiStore.test.ts`).
+- Canvas Studio purge: Delete `SquircleCanvas.ts`, `CanvasToolbar.ts`, `GradientEditor.ts`, `LucidePickerModal.ts`, `AngleDial.ts`, `StudioWorkspace.ts`, `CanvasStudioView.ts`, `DockSimulator.ts`, `canvasStore.ts`, `exportService.ts`, `types/canvas.ts`, `types/lucide.ts`, `utils/snippetGenerators.ts`, `utils/squircleMath.ts`, and associated unit tests.
+- Dataset & dependency purge: Delete `generate_lucide_dataset.py`, `tests/test_lucide_icons.py`, `assets/lucide-icons.json`, `src/renderer/public/lucide-icons.json`, and backend route `/lucide-icons.json`. Purge `lenis`, `@phosphor-icons/core`, `canvas-confetti`, `@types/canvas-confetti`, `@fontsource/*`, `@nanostores/persistent`, and `Pillow`.
 
 **Requirements Covered:**
-- `SHELL-01`: Frameless macOS Sequoia desktop shell with 84px traffic-light clearance, non-conflicting drag header, active view breadcrumbs, and window state persistence.
-- `SHELL-02`: Collapsible navigation sidebar with categorized sections (Library, Studio, Cloud & AI, Utilities), count badges, and keyboard navigation (`⌘1`–`⌘4`, `⌘S` collapse toggle).
-- `SHELL-03`: Virtual multi-view viewport router caching instantiated view controllers (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) for zero-lag instant switching without input loss.
-- `SHELL-04`: Collapsible companion right inspector panel (`⌘I`) housing app metadata inspection, real-time live Dock preview, and quick AI generator widget.
+- `PURG-01`: Backend engine purge — Delete `core/agy_engine.py`, remove `/api/generate-ai` and `/api/agy/generate` endpoints from `mac_icon_studio.py`, remove `core.agy_engine` from `launchpad_ico.spec`, and delete `tests/test_agy_engine.py`.
+- `PURG-02`: Frontend AI purge — Delete `AgyGeneratorDrawer.ts`, `AgyGeneratorModal.ts`, `aiApi.ts`, and `aiStore.ts`. Remove `'ai-drawer'` modal type from `uiStore.ts`, and delete AI Vitest test files.
+- `PURG-03`: Canvas Studio purge — Delete `SquircleCanvas.ts`, `CanvasToolbar.ts`, `GradientEditor.ts`, `LucidePickerModal.ts`, `AngleDial.ts`, `StudioWorkspace.ts`, `CanvasStudioView.ts`, and `DockSimulator.ts`. Delete `canvasStore.ts`, `exportService.ts`, and canvas Vitest tests.
+- `PURG-04`: Lucide dataset & dependency purge — Delete `generate_lucide_dataset.py`, `lucide-icons.json`, backend route `/lucide-icons.json`, `tests/test_lucide_icons.py`, and remove unused dependencies (`lenis`, `@phosphor-icons/core`, `canvas-confetti`, `@fontsource/*`, `@nanostores/persistent`, `Pillow`).
 
 **Success Criteria:**
-1. Window shell renders with frameless titlebar styling, traffic-light clearance (`84px`), draggable header area with non-draggable interactive controls (`.app-no-drag`), and persisted window bounds across reboots.
-2. Collapsible navigation sidebar mounts with categorized sections (Library, Studio, Cloud & AI, Utilities), live badge counters, and keyboard navigation (`⌘1`–`⌘4` view hotkeys, `⌘S` sidebar toggle).
-3. `MainViewportRouter` instantiates and caches persistent view containers (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`), allowing instant view switching without re-rendering or losing ephemeral user state.
-4. Collapsible companion inspector panel toggles via `⌘I` and header controls, hosting application metadata inspector and live Dock container slots without layout distortion.
-5. `BaseComponent` lifecycle base class cleanly manages DOM creation, event delegation, and automatic Nanostores unsubscription (`unsubs[]`) on teardown.
+1. All AI backend engine files (`core/agy_engine.py`), endpoints (`/api/generate-ai`, `/api/agy/generate`), tests (`tests/test_agy_engine.py`), and PyInstaller spec entries are completely deleted with zero lingering imports.
+2. All AI frontend components (`AgyGeneratorDrawer.ts`, `AgyGeneratorModal.ts`), stores (`aiStore.ts`), API modules (`aiApi.ts`), and unit tests are completely deleted.
+3. All Canvas Customizer Studio components (`SquircleCanvas.ts`, `CanvasToolbar.ts`, `GradientEditor.ts`, `LucidePickerModal.ts`, `AngleDial.ts`, `StudioWorkspace.ts`, `CanvasStudioView.ts`, `DockSimulator.ts`), stores (`canvasStore.ts`), services (`exportService.ts`), and unit tests are completely deleted.
+4. Lucide dataset generators, static JSON catalogs, and dead dependencies (`lenis`, `@phosphor-icons/core`, `canvas-confetti`, `@fontsource/*`, `@nanostores/persistent`, `Pillow`) are purged from `package.json`, asset folders, and Python requirements.
 
 **Key Technical Decisions & Mitigations:**
-- Isolate `-webkit-app-region: drag` strictly to empty header strips and apply `.app-no-drag` to all buttons, tabs, and inputs to prevent mouse click hijacking (Pitfall 2).
-- Use `BaseComponent` lifecycle hooks (`mount()`, `unmount()`, `track()`) to prevent event listener leaks during dynamic view switching (Pitfall 5).
+- Atomically remove spec file hiddenimports and backend routes in the same step as deleting `core/agy_engine.py` to prevent PyInstaller packaging breakage or server startup crashes (Pitfall 1).
 
 ---
 
-### Phase 14: Liquid Dark Glass Design System, Micro-Interactions & Doppelrand Geometry
+### Phase 20: Streamlined 3-View Desktop Navigation & Shell Routing
 
-**Goal:** Implement the refined Liquid Dark Glass design token system in Tailwind CSS v4, Doppelrand double-bezel card borders, ambient radial mesh lighting, Lenis smooth kinetic physics, and the centralized toast notification system.
+**Goal:** Streamline the desktop interface and navigation hierarchy to 3 dedicated core views (App Explorer, Batch Workbench, macOSIcons Cloud Gallery) plus the Launchpad Doctor modal, removing all lingering Studio/AI references from shell containers, inspectors, and keyboard shortcuts.
 
 **Scope & Key Deliverables:**
-- Tailwind CSS v4 `@theme` configuration with semantic CSS custom properties (`tokens.css`, `theme.css`, `animations.css`).
-- OLED Obsidian (`#080f0a` / `#0c140e`) and Organic Matcha (`#f8fbf2`) themes with system appearance synchronization.
-- Doppelrand double-bezel card styling (`inset 0 1px 1px 0 rgba(255,255,255,0.15)` + hairline border) with GPU isolation (`contain: paint`).
-- Ambient radial mesh background lighting with GPU-accelerated pulse animation and zero startup flash.
-- Lenis kinetic smooth scrolling and magnetic button hover interactions.
-- Centralized `ToastSystem` for animated floating feedback toasts (success, error, progress, warning).
+- Redefine `StudioView` union type in `uiStore.ts` strictly as `'explorer' | 'gallery' | 'batch'`.
+- Streamline `NavSidebar.ts` into 3 clean sections (Library: App Explorer `⌘1`; Workbench: Batch Workbench `⌘2`; Cloud & Maintenance: macOSIcons Cloud `⌘3`, Launchpad Doctor).
+- Refactor `MainViewportRouter.ts` to instantiate and cache only `AppExplorerView`, `BatchWorkbenchView`, and `CloudGalleryView`, removing all canvas/studio routing logic and event listeners.
+- Refactor `RightInspector.ts`, `AppMetaInspector.ts`, `HeaderBar.ts`, and keyboard shortcuts modal to eliminate Studio/AI controls and provide quick actions for Cloud Search, Factory Restore, and Finder Reveal.
+- Update global keyboard shortcuts in `AppContainer.ts` (`⌘1` Explorer, `⌘2` Batch, `⌘3` Gallery, `⌘S` Sidebar, `⌘I` Inspector, `⌘K` Search).
 
 **Requirements Covered:**
-- `TOKN-01`: Liquid Dark Glass design token system featuring Doppelrand double-bezel geometry (`inset 0 1px 1px 0 rgba(255,255,255,0.15)` + `1px border`), OLED obsidian backdrop (`#080f0a` / `#0c140e`), and Matcha accent palette.
-- `TOKN-02`: Ambient radial mesh lighting backdrop with subtle GPU-accelerated pulse animation, automatic dark/light theme synchronization, and zero window flash on startup.
-- `TOKN-03`: Kinetic physics including Lenis smooth scrolling, magnetic button hover interactions, and GPU containment (`contain: paint`) to eliminate multi-pass backdrop-filter GPU thrashing.
+- `STRM-01`: Streamline navigation sidebar to 3 core tabs: App Explorer (`⌘1`), Batch Workbench (`⌘2`), and macOSIcons Cloud Gallery (`⌘3`).
+- `STRM-02`: Refactor `MainViewportRouter.ts` to manage only the 3 core views (`explorer`, `batch`, `gallery`) with zero lingering Studio references.
+- `STRM-03`: Refactor `RightInspector.ts`, `AppMetaInspector.ts`, `HeaderBar.ts`, and shortcuts modal to eliminate Studio/AI controls and provide direct quick actions for Cloud Search and Finder Reveal.
 
 **Success Criteria:**
-1. Tailwind CSS v4 design token system (`tokens.css`, `theme.css`) is fully active with OLED obsidian dark (`#080f0a` / `#0c140e`), organic light theme (`#f8fbf2`), and matcha accent palettes (`#22c55e`, `#16a34a`).
-2. Doppelrand double-bezel geometry (`inset 0 1px 1px 0 rgba(255,255,255,0.15)` + outer hairline border) renders crisply across all cards and interactive surfaces with zero GPU blur thrashing (`contain: paint`).
-3. Ambient radial mesh background lighting renders a GPU-accelerated pulsing mesh with zero window startup flash and automatic macOS dark/light mode synchronization.
-4. Lenis smooth kinetic scrolling and magnetic hover interactions execute at sustained 60fps/120fps without triggering multi-pass backdrop-filter slowdowns.
-5. Centralized `ToastSystem` delivers animated glass floating toasts for success, error, progress, and warning events with auto-dismiss and action buttons.
+1. Navigation sidebar renders 3 focused primary tabs with icons and live badges: App Explorer (`⌘1`), Batch Workbench (`⌘2`), and macOSIcons Cloud (`⌘3`), with Launchpad Doctor located under Utilities.
+2. `MainViewportRouter` instantiates and in-DOM caches exactly the 3 core views (`explorer`, `batch`, `gallery`), toggling visibility without recreating DOM elements or losing state.
+3. `RightInspector` and `AppMetaInspector` display application metadata, current/factory icon previews, direct Cloud Search action, and Finder Reveal with zero Studio/AI widget remnants.
+4. Global keyboard shortcuts (`⌘1`, `⌘2`, `⌘3`, `⌘S`, `⌘I`, `⌘K`) navigate seamlessly between active views and trigger shortcuts without throwing runtime errors.
 
 **Key Technical Decisions & Mitigations:**
-- Restrict `backdrop-filter: blur(...)` strictly to fixed shell chrome and sidebar; style inner cards with semi-transparent solid backgrounds (`rgba(22, 36, 27, 0.75)`) with `contain: paint` to prevent GPU compositor thrashing on 4K/5K displays (Pitfall 1).
-- Set initial HTML background to dark obsidian `#080f0a` in static template to eliminate white vibrancy startup flash (Pitfall 8).
+- Retain cached in-DOM view routing (`display: none` / `hidden` class toggling) to preserve user scroll positions, search query inputs, and batch queue state when switching tabs (Architecture Principle).
 
 ---
 
-### Phase 15: App Explorer Grid, Instant Fuzzy Filtering & Card Quick-Actions
+### Phase 21: Desktop Accessibility & Native Momentum Scroll Engine
 
-**Goal:** Deliver an ultra-fast, responsive application browser capable of searching and categorizing 500+ installed macOS applications with compact visual cards, status indicators, quick-actions, and multi-selection state.
+**Goal:** Resolve the critical mouse wheel and trackpad scroll locking defect by decommissioning JavaScript Lenis wheel event interception and establishing native, hardware-accelerated CSS momentum scrolling across all desktop viewports, containers, and modals.
 
 **Scope & Key Deliverables:**
-- High-performance `AppExplorerView` with dual-mode grid and list rendering layouts.
-- Compact `AppCard` components featuring high-DPI icon previews, bundle metadata, running indicators, and status pills (`Custom`, `Native`, `Running`).
-- Sub-5ms Fuse.js fuzzy search filtering across `/Applications`, `~/Applications`, and `/System/Applications`.
-- Category quick-filter pill chips (`All`, `Custom`, `Native`, `Running`) and global search shortcut (`⌘K`).
-- Card hover quick-action menu (Load in Studio, Cloud Search, 1-Click Factory Restore, Finder Reveal).
-- Multi-selection state management in `appStore.ts` with Shift+Click and ⌘+Click range selection.
+- Decommission `lenis` and purge all global `window.addEventListener('wheel', ...)` hooks from `motionEngine.ts`.
+- Enforce native CSS momentum scrolling (`overflow-y: auto`, `overscroll-behavior-y: contain`, `min-h-0` flex bounding, `flex-1`) on `#app-explorer-viewport`, `#batch-table-container`, `#macosicons-gallery-section`, `DoctorModal`, `IconPreviewModal`, and `NavSidebar`.
+- Replace invisible `.no-scrollbar` with modern `.custom-scrollbar` glass styling (translucent rounded thumb, zero horizontal overflow).
+- Restrict `-webkit-app-region: drag` strictly to top header non-interactive background whitespace, applying `.app-no-drag` (`-webkit-app-region: no-drag`) to all buttons, inputs, segmented controls, and interactive elements.
 
 **Requirements Covered:**
-- `EXPL-01`: Dual-mode grid and list application browser with compact cards, high-DPI icon previews, status pills (Custom, Native, Running), and keyboard navigation.
-- `EXPL-02`: Real-time fuzzy search across `/Applications`, `~/Applications`, and `/System/Applications` with category quick-filter chips and `⌘K` global search focus shortcut.
-- `EXPL-03`: Quick-action card hover menu supporting 1-click loading into Customizer Studio, macOSIcons cloud search, 1-click factory icon restore, and Finder reveal (`showItemInFolder`).
+- `A11Y-01`: Decommission global `Lenis` wheel event interception, establishing native hardware-accelerated CSS momentum scrolling (`overflow-y: auto`, `overscroll-behavior-y: contain`, `min-h-0` flex bounding) across all primary containers, modals, and lists with `.custom-scrollbar` glass styling.
+- `A11Y-02`: Restrict `-webkit-app-region: drag` strictly to the top header bar non-interactive background, ensuring full mouse wheel event pass-through on all viewport content.
 
 **Success Criteria:**
-1. Dual-mode grid and list application browser displays compact cards with high-DPI icon previews, bundle metadata, running status, and custom/native icon status pills.
-2. Sub-5ms fuzzy search (`fuse.js`) filters installed applications across `/Applications`, `~/Applications`, and `/System/Applications`, with category filter chips (`All`, `Custom`, `Native`, `Running`) and `⌘K` global search focus shortcut.
-3. Card hover quick-action menu allows 1-click loading into Customizer Studio, macOSIcons community search, 1-click factory icon restore, and native Finder reveal (`showItemInFolder`).
-4. Multi-selection model in `appStore.ts` enables Shift+Click and ⌘+Click selection modes with a persistent count badge ready for batch operations.
+1. Physical mouse wheel and trackpad gestures scroll smoothly and immediately with zero latency across App Explorer, Batch Workbench, Cloud Gallery, sidebar, and modals.
+2. All scrollable viewport containers feature explicit `min-h-0 flex-1 overflow-y-auto` geometry, preventing flex height collapse and scroll deadlocks.
+3. Semi-transparent glass scrollbar thumb (`.custom-scrollbar`) appears during active scrolling without obscuring card content or causing horizontal layout shifts.
+4. Header bar allows window dragging on empty whitespace while all interactive buttons, inputs, and tabs respond instantly to clicks without drag interception.
 
 **Key Technical Decisions & Mitigations:**
-- Apply CSS `contain: content` to `AppCard` elements and debounce fuzzy search input (150ms) to ensure smooth scrolling and filtering across 500+ installed applications.
-- Pre-cache extracted app icon PNGs in memory and revoke object URLs on teardown to prevent memory bloat.
+- Remove Lenis completely instead of trying to patch nested container targets; native Chromium scrolling provides sub-millisecond response, zero CPU/GPU overhead, and native macOS momentum curves (Pitfall 3).
 
 ---
 
-### Phase 16: High-DPI Squircle Canvas Studio, Gradient Editor & Asset Export
+### Phase 22: Contextual Hover Action Menus & Fixed Body Portals
 
-**Goal:** Build the interactive 1024×1024 Retina squircle editor with authentic Gabriel Lamé superellipse math ($n=4.5$), multi-stop linear/radial gradient controls, local vector glyph library, drop shadow/sheen tuning, live Dock simulator, and multi-DPI export pipeline.
+**Goal:** Fix contextual floating hover action menu wrapping, clipping, and squishing inside application cards, remove problematic CSS containment, and implement a robust fixed body portal pattern for popovers, tooltips, and candidate dropdowns.
 
 **Scope & Key Deliverables:**
-- 1024×1024 Retina HTML5 Canvas backing store (`SquircleCanvas`) executing authentic Gabriel Lamé continuous superellipse math ($\|x/a\|^{4.5} + \|y/b\|^{4.5} = 1$).
-- 3-pass draw sequence: Pass 1 (unclipped drop shadow) $\rightarrow$ Pass 2 (clipped gradient, sheen, vector glyph) $\rightarrow$ Pass 3 (specular border).
-- Interactive multi-stop linear and radial gradient editor with draggable angle dial, color stops via `colord`, alpha opacity slider, and curated macOS Sequoia presets.
-- Local vector glyph picker modal (`LucidePickerModal`) with 1,500+ searchable Lucide icons and scale/offset/shadow controls.
-- Live `DockSimulator` mirroring canvas artwork in real-time with parabolic spring cursor magnification physics and running app indicator lights.
-- Multi-resolution export pipeline generating `.icns` packages, multi-DPI PNG bundles (16px to 1024px), and macOS clipboard synchronization (`NSFilenamesPboardType`).
+- Streamline `AppCard.ts` hover quick-action menu into 3 compact, un-squished icon buttons: macOSIcons Cloud Search, Restore Factory Icon, and Reveal in Finder (24×24px, 4px gap, $\le 80\text{px}$ width, `flex-nowrap`, `shrink-0`).
+- Remove `contain: paint layout` from interactive card classes (`.doppel-card`, `.doppel-card-interactive`) to eliminate clipping of hover overlays and focus rings.
+- Implement a zero-dependency fixed body portal architecture (`fixed inset-0 z-50`) for candidate swap popovers in `BatchWorkbenchView`, app picker modals, and floating tooltips.
+- Add dynamic viewport bounding calculation (`getBoundingClientRect()`) to portal popovers to prevent horizontal screen overflow on display boundaries.
 
 **Requirements Covered:**
-- `STUD-01`: High-resolution 1024×1024 Retina canvas 2D rendering pipeline generating authentic Apple continuous superellipse squircle curvature ($\|x/a\|^{4.5} + \|y/b\|^{4.5} = 1$).
-- `STUD-02`: Interactive multi-stop linear/radial gradient editor with draggable angle dial, color stops, alpha opacity slider, and curated macOS preset palettes via `colord`.
-- `STUD-03`: Local vector icon library picker (1,500+ Lucide icons), custom SVG/PNG dropzone, glyph scaling/offset controls, and specular sheen / drop shadow adjustment.
-- `STUD-04`: Multi-resolution export pipeline generating `.icns` packages, multi-DPI PNG bundles, and native macOS clipboard pasteboard synchronization (`NSFilenamesPboardType`).
+- `A11Y-03`: Fix contextual floating hover action menus in `AppCard.ts` by streamlining to 3 compact actions (<= 80px width) that fit within squircle bounds without wrapping, truncating, or distortion.
+- `A11Y-04`: Remove `contain: paint layout` from interactive card elements, implementing a fixed body portal pattern for popovers, tooltips, and candidate row dropdowns to eliminate boundary clipping.
 
 **Success Criteria:**
-1. HTML5 Canvas 2D engine renders continuous superellipse curvature ($\|x/a\|^{4.5} + \|y/b\|^{4.5} = 1$) on a 1024×1024 Retina backing store with 3-pass compositing (unclipped shadow $\rightarrow$ clipped gradient/glyph $\rightarrow$ specular border).
-2. Interactive multi-stop gradient editor supports linear and radial modes, draggable angle dial, color stop manipulation via `colord`, alpha opacity slider, and curated macOS Sequoia preset palettes.
-3. Local vector glyph picker modal provides offline search across 1,500+ Lucide icons with scale, position offset, and specular top sheen / drop shadow controls.
-4. Live macOS Dock Simulator mirrors canvas artwork in real-time with parabolic cursor magnification physics and running app indicator lights.
-5. Multi-resolution export pipeline generates valid `.icns` packages, multi-DPI PNG bundles (16px to 1024px), and synchronizes directly with the macOS clipboard (`NSFilenamesPboardType`).
+1. `AppCard` hover action menu displays exactly 3 compact icon buttons (Cloud Search, Restore Factory, Finder Reveal) that fit crisply within the 80px squircle bounds with zero wrapping, button ovaling, or text truncation.
+2. Interactive cards render hover states, active glows, and focus rings cleanly without edges being clipped by parent overflow boundaries.
+3. Candidate swap popover in Batch Workbench and contextual tooltips render via fixed body portals directly attached to `document.body`, positioned accurately relative to trigger elements.
+4. Popovers near screen edges automatically clamp within viewport boundaries without triggering unwanted window scrollbars.
 
 **Key Technical Decisions & Mitigations:**
-- Execute 3-pass draw sequence with `requestAnimationFrame` render coalescing to prevent canvas flicker and eliminate dark shadow clipping artifacts (Pitfall 3).
-- Debounce state serialization to prevent Base64 bottlenecks during rapid slider adjustments (Pitfall 7).
+- Mounting floating popovers to `document.body` via `createPortal` / fixed overlays bypasses all ancestor `overflow: hidden` and stacking context restrictions (Pitfall 5).
 
 ---
 
-### Phase 17: 1-Click Injection Engine, Finder Drag-and-Drop & Batch Workbench
+### Phase 23: Core Icon Workflows & Community Integration Polish
 
-**Goal:** Provide a rock-solid, non-destructive icon injection workflow supporting 1-click single-app injection, Finder drag-and-drop ingestion, and a batch workbench with queue telemetry and atomic single-restart Dock refresh.
+**Goal:** Polish and verify all core product workflows: App Explorer single-app customization and rollback, sandboxed Finder drag-and-drop ingestion, Batch Workbench auto-matching with single atomic Dock restart, macOSIcons Cloud Search, and Launchpad SQLite Doctor.
 
 **Scope & Key Deliverables:**
-- 1-Click icon injection engine connecting canvas artwork or image files to targeted `.app` bundles via the native Cocoa helper.
-- Automatic factory icon backup creation (`/Applications/Target.app/Icon\r` preservation) and 1-click instant rollback.
-- Sandboxed Finder drag-and-drop `DropZone` integration using `webUtils.getPathForFile` with global window navigation suppression.
-- Batch Workbench view (`BatchWorkbenchView`) with multi-app selection management, automated community icon matching, and bulk injection queue.
-- Atomic single-restart Dock cache refresh: batch items inject with `refresh: false` and execute exactly one atomic Dock restart upon completion.
+- App Explorer Polish: Sub-5ms Fuse.js instant search across installed apps, filter chips (`All`, `Custom`, `Native`, `Running`), 1-click icon application, and instant original factory rollback.
+- Finder Drag-and-Drop Polish: Sandboxed dropzone supporting `.icns`, `.png`, `.jpg`, `.svg`, `.webp`, and `.app` bundles via `webUtils.getPathForFile` with global browser navigation prevention.
+- Batch Workbench Polish: Multi-app selection (`Shift+Click`, `⌘+Click`), parallel community auto-matching via macosicons.com API, candidate icon replacement row swapping via portal modal, skip item toggling, and bulk execution with a single atomic Dock restart.
+- macOSIcons Cloud Gallery Polish: Fast search across 10,000+ community icons, category chips, multi-DPI `.icns` priority downloading, in-memory LRU thumbnail caching, and 1-click injection to selected app.
+- Launchpad Doctor Polish: SQLite anomaly diagnosis, orphaned ghost icon record cleanup, layout reset, and deep system icon cache purging (`lsregister` / `iconcache`).
 
 **Requirements Covered:**
-- `INJC-01`: 1-Click icon injection engine targeting individual applications with instant system icon cache refresh and 1-click original factory icon rollback.
-- `INJC-02`: Sandboxed Finder drag-and-drop ingestion with global navigation prevention, supporting direct drop of `.icns`, `.png`, `.jpg`, `.svg`, and `.app` bundles via `webUtils.getPathForFile`.
-- `INJC-03`: Batch Workbench supporting multi-app selection, automatic community icon matching, bulk injection queue with progress telemetry, and single atomic Dock restart to prevent Window Server thrashing.
+- `CORE-01`: Polish App Explorer 1-Click icon replacement, instant factory rollback, 150ms debounced Fuse.js instant search, filter chips, and native Finder drag-and-drop.
+- `CORE-02`: Polish Batch Workbench workflow for multi-app selection, automated candidate matching from macosicons.com, replacement row swapping, and atomic Dock restart.
+- `CORE-03`: Polish macOSIcons Cloud Gallery search (10,000+ community icons), multi-DPI `.icns` priority download, LRU thumbnail cache, and 1-click injection to selected app.
+- `CORE-04`: Polish Launchpad SQLite Doctor modal for anomaly diagnosis, orphaned ghost icon record removal, and icon cache purging.
 
 **Success Criteria:**
-1. 1-Click injection applies custom icons to targeted `.app` bundles via the native Cocoa helper with automatic factory icon backup creation and 1-click instant rollback.
-2. Drag-and-drop dropzones accept `.icns`, `.png`, `.jpg`, `.svg`, and `.app` files from Finder using `webUtils.getPathForFile` while preventing default Chromium window navigation.
-3. Batch Workbench provides multi-app selection management, automated community icon matching, and a sequential injection queue with live progress percentage.
-4. Batch injection executes with `refresh: false` for all intermediate items and performs exactly one atomic Dock restart upon queue completion, eliminating Dock crash loops.
+1. Single-app icon replacement and instant factory rollback complete reliably via native Cocoa bridge with instant UI state updates and feedback toasts.
+2. Dragging image or `.app` files from macOS Finder onto cards or workbench dropzones extracts file paths safely without browser navigation.
+3. Batch Workbench executes multi-app replacement queues with real-time progress telemetry and performs exactly one atomic Dock restart upon completion.
+4. macOSIcons Cloud Gallery searches 10,000+ icons with sub-second response, caches thumbnails in memory, and injects `.icns` assets directly into targeted apps.
+5. Launchpad SQLite Doctor successfully scans Dock database tables, removes ghost records, and executes icon cache purge commands cleanly.
 
 **Key Technical Decisions & Mitigations:**
-- Global window drag-over prevention (`e.preventDefault()`) and `webUtils.getPathForFile` preload bridging prevent browser navigation and missing file paths in sandboxed Electron 39+ (Pitfall 4).
-- Decouple icon file writing from cache invalidation during batch operations, executing exactly one atomic `killall Dock` upon queue completion to prevent Dock crash loops (Pitfall 6).
+- Batch operations set `refresh: false` for all intermediate icon updates and trigger a single throttled `killall Dock` at queue completion to prevent Window Server crash loops (Pitfall 6).
 
 ---
 
-### Phase 18: macOSIcons Cloud Gallery, AGY AI Synthesis Drawer & Launchpad Doctor
+### Phase 24: Code Quality, Dead Code Elimination, UI Audit & 100% Test Suite Verification
 
-**Goal:** Integrate the expanded cloud ecosystem into the studio, including the 10,000+ community icon gallery, Google Antigravity (AGY) 3D generative AI drawer, and SQLite Launchpad database repair & icon cache purging hub.
+**Goal:** Conduct exhaustive quality assurance passes across Python and TypeScript codebases, ensuring zero dead code remnants, full WCAG accessibility compliance, clean TypeScript builds, and 100% passing test suites across Pytest and Vitest.
 
 **Scope & Key Deliverables:**
-- Redesigned `CloudGalleryView` browsing 10,000+ community icons from macosicons.com with high-resolution thumbnails, author tags, fuzzy search, and 1-click direct injection.
-- Google Antigravity (AGY) generative AI icon drawer (`AgyDrawerWidget` / `AgyFullModal`) featuring 6 curated 3D macOS style presets, prompt history, generation progress telemetry, and 1-click canvas import.
-- Launchpad SQLite Doctor & Maintenance Hub (`MaintenanceModal`) for detecting orphaned/ghost database records, rebuilding the Launchpad database, and purging system icon caches (`lsregister` / `iconcache`).
-- Full end-to-end regression test pass across all desktop views, keyboard shortcuts, IPC bridges, and sidecar communications.
+- Python Pytest Suite: Update test fixtures, mock helpers, and route tests to achieve 100% pass rate with zero missing module import errors.
+- TypeScript Vitest Suite: Update all unit and integration tests across retained components, stores, routers, and utilities in Happy-DOM to achieve 100% pass rate.
+- TypeScript Build Validation: Run `tsc --noEmit` to verify zero type errors, unreferenced variables, or broken imports.
+- UI & Accessibility Audit: Run `/gsd-ui-review` to verify color contrast ratios, focus rings, keyboard navigation, and unclipped layouts on macOS Sequoia.
+- Code & Packaging Audit: Run `/gsd-code-review` and `./scripts/build_app.sh` to confirm clean PyInstaller and Electron packaging.
 
 **Requirements Covered:**
-- `CLOD-01`: Redesigned macOSIcons 10,000+ community gallery drawer with high-resolution thumbnail grid, instant fuzzy search, tag filtering, and 1-click direct injection.
-- `CLOD-02`: Google Antigravity (AGY) AI icon generator drawer featuring 6 macOS 3D style presets, prompt history, generation progress telemetry, and 1-click canvas import.
-- `CLOD-03`: Launchpad SQLite Doctor & Maintenance Hub for detecting orphan/ghost database records, rebuilding Launchpad database, and purging system icon caches.
+- `QUAL-01`: Update Python Pytest test suite to achieve 100% passing rate with zero missing module import errors.
+- `QUAL-02`: Update TypeScript Vitest test suite to achieve 100% passing rate across all retained components, stores, and routers.
+- `QUAL-03`: Run full `/gsd-ui-review` and `/gsd-code-review` checks to verify zero dead code remnants, WCAG accessibility compliance, and clean packaging.
 
 **Success Criteria:**
-1. macOSIcons Cloud Gallery drawer allows browsing and searching 10,000+ community icons with high-res thumbnails, author tags, and 1-click direct injection to the active application.
-2. Google Antigravity (AGY) AI generator drawer enables prompt-based icon creation with 6 curated 3D macOS style presets, generation progress telemetry, prompt history, and 1-click canvas import.
-3. Launchpad SQLite Doctor scans for orphaned and ghost icon database records, repairs corrupted Launchpad tables, and triggers deep system icon cache purging (`lsregister` / `iconcache`).
-4. Comprehensive end-to-end integration and UI tests verify all desktop views, keyboard navigation, and IPC bridge contracts with zero regressions.
+1. 100% of Python Pytest tests pass cleanly without deprecation warnings or import errors.
+2. 100% of TypeScript Vitest tests pass cleanly in Happy-DOM across all retained components, stores, and routers.
+3. `tsc --noEmit` passes with 0 type errors across the entire renderer, preload, and main codebases.
+4. `/gsd-ui-review` and `/gsd-code-review` passes verify zero dead code remnants, WCAG accessibility compliance, and verified standalone packaging.
 
 **Key Technical Decisions & Mitigations:**
-- Cache downloaded cloud thumbnails locally with in-memory LRU caching to eliminate repeated network fetches and API rate limit bottlenecks.
-- Sanitize AGY AI prompt inputs and display real-time generation progress telemetry with timeout safeguards.
+- Eliminate obsolete test files alongside their corresponding source files to maintain test suite integrity throughout the refactoring lifecycle.
 
 ---
 
@@ -246,25 +228,23 @@ graph TD
 
 | Requirement ID | Requirement Description | Target Phase | Status |
 |---|---|---|---|
-| **SHELL-01** | Frameless macOS Sequoia desktop shell with 84px traffic-light clearance, non-conflicting drag header, active view breadcrumbs, and window state persistence | Phase 13 | Complete |
-| **SHELL-02** | Collapsible navigation sidebar with categorized sections (Library, Studio, Cloud & AI, Utilities), count badges, and keyboard navigation (`⌘1`–`⌘4`, `⌘S`) | Phase 13 | Complete |
-| **SHELL-03** | Virtual multi-view viewport router caching instantiated view controllers (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) for zero-lag instant switching | Phase 13 | Complete |
-| **SHELL-04** | Collapsible companion right inspector panel (`⌘I`) housing app metadata inspection, real-time live Dock preview, and quick AI generator widget | Phase 13 | Complete |
-| **TOKN-01** | Liquid Dark Glass design token system featuring Doppelrand double-bezel geometry, OLED obsidian backdrop (`#080f0a` / `#0c140e`), and Matcha accent palette | Phase 14 | Complete |
-| **TOKN-02** | Ambient radial mesh lighting backdrop with subtle GPU-accelerated pulse animation, automatic dark/light theme synchronization, and zero window flash on startup | Phase 14 | Complete |
-| **TOKN-03** | Kinetic physics including Lenis smooth scrolling, magnetic button hover interactions, and GPU containment (`contain: paint`) to eliminate backdrop-filter GPU thrashing | Phase 14 | Complete |
-| **EXPL-01** | Dual-mode grid and list application browser with compact cards, high-DPI icon previews, status pills (Custom, Native, Running), and keyboard navigation | Phase 15 | Complete |
-| **EXPL-02** | Real-time fuzzy search across `/Applications`, `~/Applications`, and `/System/Applications` with category quick-filter chips and `⌘K` global search focus shortcut | Phase 15 | Complete |
-| **EXPL-03** | Quick-action card hover menu supporting 1-click loading into Customizer Studio, macOSIcons cloud search, 1-click factory icon restore, and Finder reveal | Phase 15 | Complete |
-| **STUD-01** | High-resolution 1024×1024 Retina canvas 2D rendering pipeline generating authentic Apple continuous superellipse squircle curvature ($\|x/a\|^{4.5} + \|y/b\|^{4.5} = 1$) | Phase 16 | Complete |
-| **STUD-02** | Interactive multi-stop linear/radial gradient editor with draggable angle dial, color stops, alpha opacity slider, and curated macOS preset palettes via `colord` | Phase 16 | Complete |
-| **STUD-03** | Local vector icon library picker (1,500+ Lucide icons), custom SVG/PNG dropzone, glyph scaling/offset controls, and specular sheen / drop shadow adjustment | Phase 16 | Complete |
-| **STUD-04** | Multi-resolution export pipeline generating `.icns` packages, multi-DPI PNG bundles, and native macOS clipboard pasteboard synchronization (`NSFilenamesPboardType`) | Phase 16 | Complete |
-| **INJC-01** | 1-Click icon injection engine targeting individual applications with instant system icon cache refresh and 1-click original factory icon rollback | Phase 17 | Complete |
-| **INJC-02** | Sandboxed Finder drag-and-drop ingestion with global navigation prevention, supporting direct drop of `.icns`, `.png`, `.jpg`, `.svg`, and `.app` bundles via `webUtils.getPathForFile` | Phase 17 | Complete |
-| **INJC-03** | Batch Workbench supporting multi-app selection, automatic community icon matching, bulk injection queue with progress telemetry, and single atomic Dock restart | Phase 17 | Complete |
-| **CLOD-01** | Redesigned macOSIcons 10,000+ community gallery drawer with high-resolution thumbnail grid, instant fuzzy search, tag filtering, and 1-click direct injection | Phase 18 | Complete |
-| **CLOD-02** | Google Antigravity (AGY) AI icon generator drawer featuring 6 macOS 3D style presets, prompt history, generation progress telemetry, and 1-click canvas import | Phase 18 | Complete |
-| **CLOD-03** | Launchpad SQLite Doctor & Maintenance Hub for detecting orphan/ghost database records, rebuilding Launchpad database, and purging system icon caches | Phase 18 | Complete |
+| **PURG-01** | Backend engine purge — Delete `core/agy_engine.py`, remove `/api/generate-ai` and `/api/agy/generate` endpoints from `mac_icon_studio.py`, remove `core.agy_engine` from `launchpad_ico.spec`, and delete `tests/test_agy_engine.py` | Phase 19 | Planned |
+| **PURG-02** | Frontend AI purge — Delete `AgyGeneratorDrawer.ts`, `AgyGeneratorModal.ts`, `aiApi.ts`, and `aiStore.ts`. Remove `'ai-drawer'` modal type from `uiStore.ts`, and delete AI Vitest test files | Phase 19 | Planned |
+| **PURG-03** | Canvas Studio purge — Delete `SquircleCanvas.ts`, `CanvasToolbar.ts`, `GradientEditor.ts`, `LucidePickerModal.ts`, `AngleDial.ts`, `StudioWorkspace.ts`, `CanvasStudioView.ts`, and `DockSimulator.ts`. Delete `canvasStore.ts`, `exportService.ts`, and canvas Vitest tests | Phase 19 | Planned |
+| **PURG-04** | Lucide dataset & dependency purge — Delete `generate_lucide_dataset.py`, `lucide-icons.json`, backend route `/lucide-icons.json`, `tests/test_lucide_icons.py`, and remove unused dependencies (`lenis`, `@phosphor-icons/core`, `canvas-confetti`, `@fontsource/*`, `@nanostores/persistent`, `Pillow`) | Phase 19 | Planned |
+| **STRM-01** | Streamline navigation sidebar to 3 core tabs: App Explorer (`⌘1`), Batch Workbench (`⌘2`), and macOSIcons Cloud Gallery (`⌘3`) | Phase 20 | Planned |
+| **STRM-02** | Refactor `MainViewportRouter.ts` to manage only the 3 core views (`explorer`, `batch`, `gallery`) with zero lingering Studio references | Phase 20 | Planned |
+| **STRM-03** | Refactor `RightInspector.ts`, `AppMetaInspector.ts`, `HeaderBar.ts`, and shortcuts modal to eliminate Studio/AI controls and provide direct quick actions for Cloud Search and Finder Reveal | Phase 20 | Planned |
+| **A11Y-01** | Decommission global `Lenis` wheel event interception, establishing native hardware-accelerated CSS momentum scrolling (`overflow-y: auto`, `overscroll-behavior-y: contain`, `min-h-0` flex bounding) across all primary containers, modals, and lists with `.custom-scrollbar` glass styling | Phase 21 | Planned |
+| **A11Y-02** | Restrict `-webkit-app-region: drag` strictly to the top header bar non-interactive background, ensuring full mouse wheel event pass-through on all viewport content | Phase 21 | Planned |
+| **A11Y-03** | Fix contextual floating hover action menus in `AppCard.ts` by streamlining to 3 compact actions (<= 80px width) that fit within squircle bounds without wrapping, truncating, or distortion | Phase 22 | Planned |
+| **A11Y-04** | Remove `contain: paint layout` from interactive card elements, implementing a fixed body portal pattern for popovers, tooltips, and candidate row dropdowns to eliminate boundary clipping | Phase 22 | Planned |
+| **CORE-01** | Polish App Explorer 1-Click icon replacement, instant factory rollback, 150ms debounced Fuse.js instant search, filter chips, and native Finder drag-and-drop | Phase 23 | Planned |
+| **CORE-02** | Polish Batch Workbench workflow for multi-app selection, automated candidate matching from macosicons.com, replacement row swapping, and atomic Dock restart | Phase 23 | Planned |
+| **CORE-03** | Polish macOSIcons Cloud Gallery search (10,000+ community icons), multi-DPI `.icns` priority download, LRU thumbnail cache, and 1-click injection to selected app | Phase 23 | Planned |
+| **CORE-04** | Polish Launchpad SQLite Doctor modal for anomaly diagnosis, orphaned ghost icon record removal, and icon cache purging | Phase 23 | Planned |
+| **QUAL-01** | Update Python Pytest test suite to achieve 100% passing rate with zero missing module import errors | Phase 24 | Planned |
+| **QUAL-02** | Update TypeScript Vitest test suite to achieve 100% passing rate across all retained components, stores, and routers | Phase 24 | Planned |
+| **QUAL-03** | Run full `/gsd-ui-review` and `/gsd-code-review` checks to verify zero dead code remnants, WCAG accessibility compliance, and clean packaging | Phase 24 | Planned |
 
-**Coverage:** 20 of 20 Milestone v4.0 requirements mapped across 6 phases (100% completion).
+**Coverage:** 18 of 18 Milestone v5.0 requirements mapped across 6 phases (100% coverage).
