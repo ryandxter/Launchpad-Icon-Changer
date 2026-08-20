@@ -6,8 +6,11 @@ import { MainViewportRouter } from './MainViewportRouter';
 import { RightInspector } from '../Inspector/RightInspector';
 import { ApiPlaygroundDrawer } from '../Playground/ApiPlaygroundDrawer';
 import { MaintenanceHub } from '../System/MaintenanceHub';
+import { DoctorModal } from '../Modals/DoctorModal';
+import { AgyGeneratorModal } from '../Modals/AgyGeneratorModal';
+import { IconPreviewModal } from '../Modals/IconPreviewModal';
 import { ToastSystem } from '../Feedback/ToastSystem';
-import { setSidebarCollapsed } from '@/stores/uiStore';
+import { setSidebarCollapsed, openModal } from '@/stores/uiStore';
 
 export class MacShell extends BaseComponent {
   private headerBar: HeaderBar | null = null;
@@ -16,6 +19,9 @@ export class MacShell extends BaseComponent {
   private rightInspector: RightInspector | null = null;
   private playgroundDrawer: ApiPlaygroundDrawer | null = null;
   private maintenanceHub: MaintenanceHub | null = null;
+  private doctorModal: DoctorModal | null = null;
+  private agyGeneratorModal: AgyGeneratorModal | null = null;
+  private iconPreviewModal: IconPreviewModal | null = null;
   private toastSystem: ToastSystem | null = null;
   private backdrop: AmbientBackdrop | null = null;
 
@@ -52,18 +58,33 @@ export class MacShell extends BaseComponent {
     root.appendChild(middleRow);
 
     // 4. Modals & Drawers
-    this.playgroundDrawer = new ApiPlaygroundDrawer();
+    this.playgroundDrawer = this.registerChild(new ApiPlaygroundDrawer());
     this.playgroundDrawer.mount(root);
 
-    this.maintenanceHub = new MaintenanceHub();
+    this.maintenanceHub = this.registerChild(new MaintenanceHub());
     this.maintenanceHub.mount(root);
 
-    this.toastSystem = new ToastSystem();
+    this.doctorModal = this.registerChild(new DoctorModal());
+    this.doctorModal.mount(root);
+
+    this.agyGeneratorModal = this.registerChild(new AgyGeneratorModal());
+    this.agyGeneratorModal.mount(root);
+
+    this.iconPreviewModal = this.registerChild(new IconPreviewModal());
+    this.iconPreviewModal.mount(root);
+
+    this.toastSystem = this.registerChild(new ToastSystem());
     this.toastSystem.mount(root);
 
     // 5. Custom Event Listeners for Modals
-    const handleOpenPlayground = () => this.playgroundDrawer?.open();
-    const handleOpenMaintenance = () => this.maintenanceHub?.open();
+    const handleOpenPlayground = () => {
+      this.playgroundDrawer?.open();
+      openModal('api-playground');
+    };
+    const handleOpenMaintenance = () => {
+      this.maintenanceHub?.open();
+      openModal('system-doctor');
+    };
 
     this.addEventListener(window, 'open-api-playground', handleOpenPlayground);
     this.addEventListener(window, 'open-maintenance-hub', handleOpenMaintenance);
@@ -101,23 +122,33 @@ export class MacShell extends BaseComponent {
     return this.rightInspector;
   }
 
+  public getDoctorModal(): DoctorModal | null {
+    return this.doctorModal;
+  }
+
+  public getAgyGeneratorModal(): AgyGeneratorModal | null {
+    return this.agyGeneratorModal;
+  }
+
+  public getIconPreviewModal(): IconPreviewModal | null {
+    return this.iconPreviewModal;
+  }
+
   public override destroy(): void {
-    if (this.playgroundDrawer) {
-      this.playgroundDrawer.destroy();
-      this.playgroundDrawer = null;
-    }
-    if (this.maintenanceHub) {
-      this.maintenanceHub.destroy();
-      this.maintenanceHub = null;
-    }
-    if (this.toastSystem) {
-      this.toastSystem.destroy();
-      this.toastSystem = null;
-    }
     if (this.backdrop) {
       this.backdrop.destroy();
       this.backdrop = null;
     }
+    this.headerBar = null;
+    this.navSidebar = null;
+    this.router = null;
+    this.rightInspector = null;
+    this.playgroundDrawer = null;
+    this.maintenanceHub = null;
+    this.doctorModal = null;
+    this.agyGeneratorModal = null;
+    this.iconPreviewModal = null;
+    this.toastSystem = null;
     super.destroy();
   }
 }

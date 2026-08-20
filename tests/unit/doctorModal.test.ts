@@ -1,0 +1,151 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { DoctorModal } from '@/components/Modals/DoctorModal';
+import { BaseComponent } from '@/components/Common/BaseComponent';
+import { $activeModal, openModal, closeModal } from '@/stores/uiStore';
+import { DoctorService } from '@/services/doctorService';
+import * as systemApi from '@/api/systemApi';
+import * as injectApi from '@/api/injectApi';
+import { setApps } from '@/stores/appStore';
+
+describe('DoctorModal Component (CLOD-03, D-05)', () => {
+  let modal: DoctorModal;
+  let element: HTMLElement;
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    closeModal();
+    setApps([
+      {
+        name: 'Visual Studio Code',
+        path: '/Applications/Visual Studio Code.app',
+        bundle_id: 'com.microsoft.VSCode',
+        has_custom_icon: false,
+        is_running: false,
+      },
+      {
+        name: 'Duplicate Item',
+        path: '/Applications/VSCode Dup.app',
+        bundle_id: 'com.microsoft.VSCode',
+        has_custom_icon: false,
+        is_running: false,
+      },
+    ]);
+
+    modal = new DoctorModal();
+    element = modal.render();
+    document.body.appendChild(element);
+  });
+
+  afterEach(() => {
+    modal.destroy();
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  it('should inherit from BaseComponent', () => {
+    expect(modal).toBeInstanceOf(BaseComponent);
+  });
+
+  it('should open and close reactively when activeModal is system-doctor', () => {
+    expect(element.classList.contains('opacity-0')).toBe(true);
+
+    openModal('system-doctor');
+    expect(element.classList.contains('opacity-100')).toBe(true);
+
+    closeModal();
+    expect(element.classList.contains('opacity-0')).toBe(true);
+  });
+
+  it('should execute diagnostic scan and populate health scorecard', async () => {
+    const report = await modal.runScan();
+
+    expect(report.totalScanned).toBeGreaterThan(0);
+    const scorecard = element.querySelector('#doctor-scorecard-grid');
+    expect(scorecard?.textContent).toContain('System Integrity');
+    expect(scorecard?.textContent).toContain('Database Size & Rows');
+    expect(scorecard?.textContent).toContain('Anomalies');
+  });
+
+  it('should render anomaly cards with severity tags when anomalies are detected', async () => {
+    vi.spyOn(DoctorService, 'runDiagnosticScan').mockResolvedValue({
+      timestamp: Date.now(),
+      isHealthy: false,
+      dbStatus: 'corrupted',
+      totalScanned: 150,
+      orphanedCount: 2,
+      ghostCount: 1,
+      emptyGroupsCount: 0,
+      duplicateCount: 1,
+      anomalies: [
+        {
+          id: 'anom_1',
+          type: 'orphan',
+          severity: 'high',
+          title: 'Orphaned App /Applications/OldApp.app',
+          details: 'Application path not found on disk',
+          suggestedAction: 'Delete orphaned record',
+        },
+        {
+          id: 'anom_2',
+          type: 'duplicate',
+          severity: 'low',
+          title: 'Duplicate Bundle ID com.example.app',
+          details: '2 records found with same ID',
+          suggestedAction: 'Deduplicate table rows',
+        },
+      ],
+    });
+
+    await modal.runScan();
+
+    const anomalyList = element.querySelector('#doctor-anomaly-list');
+    expect(anomalyList?.querySelectorAll('div.rounded-xl').length).toBe(2);
+    expect(anomalyList?.textContent).toContain('Orphaned App');
+    expect(anomalyList?.textContent).toContain('Critical');
+  });
+
+  it('should execute 1-click full repair with clean API and single atomic Dock restart', async () => {
+    const cleanSpy = vi.spyOn(systemApi, 'cleanLaunchpadApi').mockResolvedValue({
+      success: true,
+      removed_count: 3,
+    });
+    const dockSpy = vi.spyOn(injectApi, 'refreshDockApi').mockResolvedValue({
+      success: true,
+    });
+
+    await modal.handleFullRepair();
+
+    expect(cleanSpy).toHaveBeenCalledWith({ target: 'all', refresh: false });
+    expect(dockSpy).toHaveBeenCalled();
+  });
+
+  it('should execute purge orphans only action', async () => {
+    const cleanSpy = vi.spyOn(systemApi, 'cleanLaunchpadApi').mockResolvedValue({
+      success: true,
+      removed_count: 1,
+    });
+    const dockSpy = vi.spyOn(injectApi, 'refreshDockApi').mockResolvedValue({
+      success: true,
+    });
+
+    await modal.handlePurgeOrphans();
+
+    expect(cleanSpy).toHaveBeenCalledWith({ target: 'orphans', orphaned_only: true, refresh: false });
+    expect(dockSpy).toHaveBeenCalled();
+  });
+
+  it('should execute restart Dock only action', async () => {
+    const dockSpy = vi.spyOn(injectApi, 'refreshDockApi').mockResolvedValue({
+      success: true,
+    });
+
+    await modal.handleRestartDock();
+
+    expect(dockSpy).toHaveBeenCalled();
+  });
+
+  it('should clean up on destroy', () => {
+    modal.destroy();
+    expect(document.body.contains(element)).toBe(false);
+  });
+});

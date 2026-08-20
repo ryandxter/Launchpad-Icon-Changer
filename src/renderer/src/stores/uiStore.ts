@@ -1,14 +1,22 @@
 import { atom } from 'nanostores';
+import type { MacosiconHit } from '@/api/macosiconsApi';
 
 export type StudioView = 'explorer' | 'studio' | 'gallery' | 'batch';
 export type StudioTab = 'studio' | 'gallery';
-export type ModalType = 'lucide-picker' | 'api-playground' | 'system-doctor' | 'ai-drawer' | null;
+export type ModalType =
+  | 'lucide-picker'
+  | 'api-playground'
+  | 'system-doctor'
+  | 'ai-drawer'
+  | 'icon-preview'
+  | null;
 
 export const $activeView = atom<StudioView>('explorer');
 export const $activeTab = atom<StudioTab>('studio');
 export const $isSidebarCollapsed = atom<boolean>(false);
 export const $isInspectorCollapsed = atom<boolean>(false);
 export const $activeModal = atom<ModalType>(null);
+export const $previewIcon = atom<MacosiconHit | null>(null);
 export const $isBackendOnline = atom<boolean>(true);
 export const $backendPort = atom<number>(8999);
 export const $lastHeartbeat = atom<number>(Date.now());
@@ -47,6 +55,11 @@ export function openModal(modal: ModalType): void {
   $activeModal.set(modal);
 }
 
+export function openPreviewModal(icon: MacosiconHit): void {
+  $previewIcon.set(icon);
+  $activeModal.set('icon-preview');
+}
+
 export function closeModal(): void {
   $activeModal.set(null);
 }
@@ -56,4 +69,3 @@ export function setBackendStatus(online: boolean, port: number = 8999): void {
   $backendPort.set(port);
   $lastHeartbeat.set(Date.now());
 }
-

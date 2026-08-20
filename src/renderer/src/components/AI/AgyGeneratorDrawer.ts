@@ -1,3 +1,4 @@
+import { BaseComponent } from '../Common/BaseComponent';
 import {
   $aiState,
   setAIPrompt,
@@ -7,11 +8,12 @@ import {
   type AIStylePreset,
 } from '@/stores/aiStore';
 import { generateAIIconApi } from '@/api/aiApi';
-import { injectIconApi } from '@/api/injectApi';
 import { resolveApiUrl } from '@/api/client';
 import { updateCanvasState } from '@/stores/canvasStore';
 import { showToast } from '@/stores/toastStore';
-import { $apps, $selectedAppPaths, setApps } from '@/stores/appStore';
+import { $apps, $selectedAppPaths } from '@/stores/appStore';
+import { openModal } from '@/stores/uiStore';
+import { InjectionService } from '@/services/injectionService';
 
 interface StyleOption {
   id: AIStylePreset;
@@ -20,11 +22,11 @@ interface StyleOption {
 
 const STYLE_OPTIONS: StyleOption[] = [
   { id: 'saas_glass', label: '3D Glass' },
+  { id: 'clay_3d', label: 'Clay 3D' },
   { id: 'minimalist_vector', label: 'Minimal' },
-  { id: 'neumorphic', label: 'Neumorphic' },
   { id: 'cyberpunk', label: 'Cyberpunk' },
-  { id: 'clay_3d', label: '3D Clay' },
-  { id: 'retro_pixel', label: 'Pixel Art' },
+  { id: 'golden_luxury', label: 'Gold Luxury' },
+  { id: 'retro_pixel', label: 'Synthwave' },
 ];
 
 const PROMPT_SUGGESTIONS = [
@@ -35,51 +37,61 @@ const PROMPT_SUGGESTIONS = [
 ];
 
 /**
- * AgyGeneratorDrawer / AgyGeneratorCard Component
- * Renders the AGY AI Generator panel in the Right Column with prompt suggestions,
- * style presets, live synthesis, direct injection into selected app, and Studio Canvas loading.
+ * AgyGeneratorDrawer / AgyGeneratorCard Component (CLOD-02, D-04)
+ * Compact companion widget in the Right Inspector column.
+ * Features quick prompt input, mini preset chips, and "Expand Studio Focus" CTA to open AgyGeneratorModal.
  */
-export class AgyGeneratorDrawer {
-  private container: HTMLElement | null = null;
-  private unsub: (() => void) | null = null;
+export class AgyGeneratorDrawer extends BaseComponent {
+  private appPickerOverlay: HTMLElement | null = null;
 
   public render(): HTMLElement {
     const card = document.createElement('div');
     card.id = 'agy-ai-generator-panel';
     card.className =
-      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 select-none';
+      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-4 select-none flex flex-col gap-3';
 
-    // Header
+    // Header with Expand CTA
     const header = document.createElement('div');
-    header.className = 'flex items-center justify-between gap-2 mb-3';
+    header.className = 'flex items-center justify-between gap-2 border-b border-glass-border pb-2.5';
     header.innerHTML = `
       <div class="flex items-center gap-2">
-        <span class="material-symbols-outlined text-primary text-[20px]">auto_awesome</span>
-        <h3 class="font-display text-[16px] md:text-[18px] font-semibold text-on-surface">AGY AI Generator</h3>
+        <span class="material-symbols-outlined text-primary text-[18px]">auto_awesome</span>
+        <h3 class="font-display text-xs font-bold text-on-surface">AGY AI Generator</h3>
       </div>
-      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary-container text-on-primary-container">v2.5 Pro</span>
+      <div class="flex items-center gap-1.5">
+        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-primary-container text-on-primary-container">v2.5</span>
+        <button id="btn-expand-agy-studio" class="p-1 rounded-md text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer" title="Expand Full Studio Focus">
+          <span class="material-symbols-outlined text-[16px]">open_in_full</span>
+        </button>
+      </div>
     `;
+
+    const expandBtn = header.querySelector('#btn-expand-agy-studio');
+    expandBtn?.addEventListener('click', () => openModal('ai-drawer'));
 
     // Prompt Textarea
     const textarea = document.createElement('textarea');
     textarea.id = 'ai-prompt-textarea';
-    textarea.rows = 3;
+    textarea.rows = 2;
     textarea.className =
-      'w-full h-20 bg-surface-container-lowest border border-glass-border rounded-lg p-3 text-xs text-on-surface focus:outline-none focus:border-primary/50 resize-none mb-2 placeholder:text-on-surface-variant/70 shadow-sm';
-    textarea.placeholder = "Describe your icon (e.g. '3D glass terminal icon with neon green accents')";
+      'w-full bg-surface-container-lowest border border-glass-border rounded-lg p-2.5 text-xs text-on-surface focus:outline-none focus:border-primary/50 resize-none placeholder:text-on-surface-variant/70 shadow-sm leading-tight';
+    textarea.placeholder = "Describe icon (e.g. '3D glass terminal with neon green accents')...";
+    textarea.value = $aiState.get().prompt;
+
     textarea.addEventListener('input', (e) => {
       setAIPrompt((e.target as HTMLTextAreaElement).value);
     });
 
     // Quick Prompt Suggestion Chips
     const suggestionsWrap = document.createElement('div');
-    suggestionsWrap.className = 'flex items-center gap-1.5 overflow-x-auto pb-1 mb-3 no-scrollbar';
+    suggestionsWrap.className = 'flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar';
 
     for (const sug of PROMPT_SUGGESTIONS) {
       const chip = document.createElement('button');
       chip.className =
-        'px-2.5 py-1 rounded-full text-[10px] bg-surface-container-lowest hover:bg-surface-container text-on-surface-variant border border-glass-border whitespace-nowrap transition-colors cursor-pointer';
-      chip.textContent = sug;
+        'px-2 py-0.5 rounded-full text-[9px] bg-surface-container-lowest hover:bg-surface-container text-on-surface-variant border border-glass-border whitespace-nowrap transition-colors cursor-pointer shadow-xs';
+      chip.textContent = sug.split(' ')[0] + ' ' + sug.split(' ')[1];
+      chip.title = sug;
       chip.addEventListener('click', () => {
         textarea.value = sug;
         setAIPrompt(sug);
@@ -89,13 +101,13 @@ export class AgyGeneratorDrawer {
 
     // Style Presets
     const styleSection = document.createElement('div');
-    styleSection.className = 'flex flex-wrap gap-1.5 mb-3';
+    styleSection.className = 'flex flex-wrap gap-1';
 
     for (const opt of STYLE_OPTIONS) {
       const btn = document.createElement('button');
       btn.setAttribute('data-style-id', opt.id);
       btn.className =
-        'px-2.5 py-1 rounded-full bg-surface-container-lowest border border-glass-border text-on-surface-variant hover:bg-surface-container text-[11px] font-semibold transition-colors shadow-sm cursor-pointer';
+        'px-2 py-0.5 rounded-full bg-surface-container-lowest border border-glass-border text-on-surface-variant hover:bg-surface-container text-[10px] font-semibold transition-colors shadow-xs cursor-pointer';
       btn.textContent = opt.label;
       btn.addEventListener('click', () => {
         setAIStyle(opt.id);
@@ -107,9 +119,9 @@ export class AgyGeneratorDrawer {
     const generateBtn = document.createElement('button');
     generateBtn.id = 'btn-generate-ai-cta';
     generateBtn.className =
-      'w-full py-2.5 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-90 transition-opacity flex justify-center items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50';
+      'w-full py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold hover:opacity-90 transition-opacity flex justify-center items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50';
     generateBtn.innerHTML = `
-      <span class="material-symbols-outlined text-[16px]">bolt</span>
+      <span class="material-symbols-outlined text-[15px]">bolt</span>
       <span>Generate Icon</span>
     `;
     generateBtn.addEventListener('click', () => this.handleGenerate());
@@ -117,7 +129,7 @@ export class AgyGeneratorDrawer {
     // Result Preview Section
     const resultSection = document.createElement('div');
     resultSection.id = 'ai-result-preview-section';
-    resultSection.className = 'hidden flex-col items-center gap-2 mt-3 pt-3 border-t border-glass-border';
+    resultSection.className = 'hidden flex-col items-center gap-2 pt-2 border-t border-glass-border';
 
     card.appendChild(header);
     card.appendChild(textarea);
@@ -129,7 +141,7 @@ export class AgyGeneratorDrawer {
     this.container = card;
 
     // Reactivity Subscription
-    this.unsub = $aiState.subscribe((state) => {
+    this.subscribe($aiState, (state) => {
       if (textarea.value !== state.prompt) {
         textarea.value = state.prompt;
       }
@@ -139,10 +151,10 @@ export class AgyGeneratorDrawer {
         const id = btn.getAttribute('data-style-id');
         if (id === state.style) {
           btn.className =
-            'px-2.5 py-1 rounded-full bg-primary-container border border-primary/30 text-on-primary-container text-[11px] font-semibold transition-colors shadow-sm cursor-pointer';
+            'px-2 py-0.5 rounded-full bg-primary-container border border-primary/30 text-on-primary-container text-[10px] font-semibold transition-colors shadow-xs cursor-pointer';
         } else {
           btn.className =
-            'px-2.5 py-1 rounded-full bg-surface-container-lowest border border-glass-border text-on-surface-variant hover:bg-surface-container text-[11px] font-semibold transition-colors shadow-sm cursor-pointer';
+            'px-2 py-0.5 rounded-full bg-surface-container-lowest border border-glass-border text-on-surface-variant hover:bg-surface-container text-[10px] font-semibold transition-colors shadow-xs cursor-pointer';
         }
       });
 
@@ -151,12 +163,12 @@ export class AgyGeneratorDrawer {
         generateBtn.disabled = true;
         generateBtn.innerHTML = `
           <div class="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin"></div>
-          <span>Synthesizing Icon...</span>
+          <span>Synthesizing...</span>
         `;
       } else {
         generateBtn.disabled = false;
         generateBtn.innerHTML = `
-          <span class="material-symbols-outlined text-[16px]">bolt</span>
+          <span class="material-symbols-outlined text-[15px]">bolt</span>
           <span>Generate Icon</span>
         `;
       }
@@ -174,23 +186,26 @@ export class AgyGeneratorDrawer {
         const appLabel = activeApp ? `Inject to ${activeApp.name}` : 'Inject to App...';
 
         resultSection.innerHTML = `
-          <div class="w-16 h-16 rounded-xl bg-surface-container-lowest border border-glass-border overflow-hidden shadow-md flex items-center justify-center p-1">
+          <div class="w-16 h-16 rounded-xl bg-surface-container-lowest border border-glass-border overflow-hidden shadow-md flex items-center justify-center p-1 cursor-pointer" title="Click to open Full Studio Focus">
             <img src="${imgSource}" alt="AI Result" class="w-full h-full object-contain rounded-lg" />
           </div>
           <div class="flex flex-wrap items-center justify-center gap-1.5 w-full">
             <button id="btn-inject-ai-to-app" class="px-2.5 py-1.5 rounded-md bg-primary text-on-primary text-[10px] font-semibold hover:opacity-90 transition-opacity shadow-sm cursor-pointer flex items-center gap-1">
               <span class="material-symbols-outlined text-[12px]">bolt</span>
-              <span>${appLabel}</span>
+              <span class="truncate max-w-[120px]">${appLabel}</span>
             </button>
-            <button id="btn-load-to-canvas" class="px-2.5 py-1.5 rounded-md bg-surface-container text-on-surface hover:bg-surface-container-high text-[10px] font-semibold border border-glass-border transition-colors cursor-pointer flex items-center gap-1">
+            <button id="btn-load-to-canvas" class="px-2 py-1.5 rounded-md bg-surface-container text-on-surface hover:bg-surface-container-high text-[10px] font-semibold border border-glass-border transition-colors cursor-pointer flex items-center gap-1">
               <span class="material-symbols-outlined text-[12px] text-primary">palette</span>
-              <span>To Canvas</span>
+              <span>Studio</span>
             </button>
             <a href="${imgSource}" download="agy_icon.png" class="px-2 py-1.5 rounded-md bg-surface-container text-on-surface-variant hover:bg-surface-container-high text-[10px] font-medium border border-glass-border transition-colors cursor-pointer flex items-center gap-1">
               <span class="material-symbols-outlined text-[12px]">download</span>
             </a>
           </div>
         `;
+
+        const imgBox = resultSection.querySelector('div');
+        imgBox?.addEventListener('click', () => openModal('ai-drawer'));
 
         const loadBtn = resultSection.querySelector('#btn-load-to-canvas');
         if (loadBtn) {
@@ -281,34 +296,19 @@ export class AgyGeneratorDrawer {
           type: 'info',
         });
 
-        try {
-          const res = await injectIconApi({
-            app_path: targetApp.path,
-            app_name: targetApp.name,
-            icon_b64: imgSource.startsWith('data:') ? imgSource : undefined,
-            icon_url: imgSource.startsWith('http') ? imgSource : undefined,
-            refresh: true,
-          });
-
-          if (res.success || !res.error) {
-            showToast({
-              title: 'AI Icon Injected',
-              message: `Successfully updated ${targetApp.name}!`,
-              type: 'success',
-            });
-            const updated = $apps.get().map((a) => (a.path === targetApp.path ? { ...a, has_custom_icon: true } : a));
-            setApps(updated);
-          } else {
-            showToast({
-              title: 'Injection Failed',
-              message: res.error || 'Could not inject AI icon',
-              type: 'error',
-            });
-          }
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : 'Error';
-          showToast({ title: 'Error', message: msg, type: 'error' });
-        }
+        await InjectionService.injectIcon(
+          {
+            appPath: targetApp.path,
+            appName: targetApp.name,
+            bundleId: targetApp.bundle_id,
+            category: targetApp.category,
+          },
+          {
+            iconB64: imgSource.startsWith('data:') ? imgSource : undefined,
+            iconUrl: imgSource.startsWith('http') ? imgSource : undefined,
+          },
+          { sourceName: 'studio' }
+        );
         return;
       }
     }
@@ -338,8 +338,7 @@ export class AgyGeneratorDrawer {
           ✕
         </button>
       </div>
-      <div class="max-h-64 overflow-y-auto flex flex-col gap-1.5 pr-1 no-scrollbar app-list-container">
-      </div>
+      <div class="max-h-64 overflow-y-auto flex flex-col gap-1.5 pr-1 no-scrollbar app-list-container"></div>
     `;
 
     const appList = modal.querySelector('.app-list-container') as HTMLElement;
@@ -347,6 +346,7 @@ export class AgyGeneratorDrawer {
 
     closeBtn?.addEventListener('click', () => {
       if (document.body.contains(overlay)) document.body.removeChild(overlay);
+      this.appPickerOverlay = null;
     });
 
     for (const app of installedApps) {
@@ -367,40 +367,27 @@ export class AgyGeneratorDrawer {
 
       item.addEventListener('click', async () => {
         if (document.body.contains(overlay)) document.body.removeChild(overlay);
+        this.appPickerOverlay = null;
+
         showToast({
           title: 'Injecting AI Icon',
           message: `Applying synthesized icon to ${app.name}...`,
           type: 'info',
         });
 
-        try {
-          const res = await injectIconApi({
-            app_path: app.path,
-            app_name: app.name,
-            icon_b64: imgSource.startsWith('data:') ? imgSource : undefined,
-            icon_url: imgSource.startsWith('http') ? imgSource : undefined,
-            refresh: true,
-          });
-
-          if (res.success || !res.error) {
-            showToast({
-              title: 'AI Icon Injected',
-              message: `Successfully updated ${app.name}!`,
-              type: 'success',
-            });
-            const updated = $apps.get().map((a) => (a.path === app.path ? { ...a, has_custom_icon: true } : a));
-            setApps(updated);
-          } else {
-            showToast({
-              title: 'Injection Failed',
-              message: res.error || 'Could not inject icon',
-              type: 'error',
-            });
-          }
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : 'Error';
-          showToast({ title: 'Error', message: msg, type: 'error' });
-        }
+        await InjectionService.injectIcon(
+          {
+            appPath: app.path,
+            appName: app.name,
+            bundleId: app.bundle_id,
+            category: app.category,
+          },
+          {
+            iconB64: imgSource.startsWith('data:') ? imgSource : undefined,
+            iconUrl: imgSource.startsWith('http') ? imgSource : undefined,
+          },
+          { sourceName: 'studio' }
+        );
       });
 
       appList.appendChild(item);
@@ -409,9 +396,11 @@ export class AgyGeneratorDrawer {
     modal.addEventListener('click', (e) => e.stopPropagation());
     overlay.addEventListener('click', () => {
       if (document.body.contains(overlay)) document.body.removeChild(overlay);
+      this.appPickerOverlay = null;
     });
 
     overlay.appendChild(modal);
+    this.appPickerOverlay = overlay;
     document.body.appendChild(overlay);
   }
 
@@ -424,23 +413,11 @@ export class AgyGeneratorDrawer {
     }
   }
 
-  public mount(target: HTMLElement = document.body): void {
-    if (!this.container) {
-      this.render();
+  public override destroy(): void {
+    if (this.appPickerOverlay && document.body.contains(this.appPickerOverlay)) {
+      document.body.removeChild(this.appPickerOverlay);
+      this.appPickerOverlay = null;
     }
-    if (this.container && !target.contains(this.container)) {
-      target.appendChild(this.container);
-    }
-  }
-
-  public destroy(): void {
-    if (this.unsub) {
-      this.unsub();
-      this.unsub = null;
-    }
-    if (this.container && this.container.parentNode) {
-      this.container.parentNode.removeChild(this.container);
-      this.container = null;
-    }
+    super.destroy();
   }
 }

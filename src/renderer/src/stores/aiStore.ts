@@ -5,6 +5,7 @@ export type AIStylePreset =
   | 'clay_3d'
   | 'minimalist_vector'
   | 'cyberpunk'
+  | 'golden_luxury'
   | 'retro_pixel'
   | 'neumorphic';
 
@@ -18,9 +19,16 @@ export interface AIStoreState {
   resultImageB64: string | null;
 }
 
+export interface AITelemetryState {
+  step: number;
+  totalSteps: number;
+  message: string;
+  progressPercent: number;
+}
+
 export const DEFAULT_AI_STATE: AIStoreState = {
   isOpen: false,
-  prompt: 'futuristic terminal with glowing neon lines',
+  prompt: '3D frosted glass terminal icon with glowing neon emerald lines and chamfered metallic edges',
   style: 'saas_glass',
   isGenerating: false,
   error: null,
@@ -28,7 +36,16 @@ export const DEFAULT_AI_STATE: AIStoreState = {
   resultImageB64: null,
 };
 
+export const DEFAULT_TELEMETRY: AITelemetryState = {
+  step: 0,
+  totalSteps: 3,
+  message: 'Ready to synthesize',
+  progressPercent: 0,
+};
+
 export const $aiState = atom<AIStoreState>(DEFAULT_AI_STATE);
+export const $promptHistory = atom<string[]>([]);
+export const $aiTelemetry = atom<AITelemetryState>(DEFAULT_TELEMETRY);
 
 export function openAIDrawer(): void {
   $aiState.set({ ...$aiState.get(), isOpen: true });
@@ -74,4 +91,24 @@ export function setAIError(error: string | null): void {
 
 export function resetAIState(): void {
   $aiState.set(DEFAULT_AI_STATE);
+}
+
+export function addPromptHistory(prompt: string): void {
+  const trimmed = (prompt || '').trim();
+  if (!trimmed) return;
+  const current = $promptHistory.get();
+  const filtered = current.filter((p) => p.toLowerCase() !== trimmed.toLowerCase());
+  const updated = [trimmed, ...filtered].slice(0, 10);
+  $promptHistory.set(updated);
+}
+
+export function setAITelemetry(telemetry: Partial<AITelemetryState>): void {
+  $aiTelemetry.set({
+    ...$aiTelemetry.get(),
+    ...telemetry,
+  });
+}
+
+export function resetAITelemetry(): void {
+  $aiTelemetry.set(DEFAULT_TELEMETRY);
 }

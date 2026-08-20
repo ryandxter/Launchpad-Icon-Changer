@@ -58,6 +58,10 @@ export function setApps(newApps: MacApp[]): void {
   fuzzySearchEngine.indexApps(newApps);
 }
 
+export function setSelectedAppPaths(paths: Set<string>): void {
+  $selectedAppPaths.set(paths);
+}
+
 export async function loadApps(): Promise<MacApp[]> {
   $isLoadingApps.set(true);
   $appsError.set(null);

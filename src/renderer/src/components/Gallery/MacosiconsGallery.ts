@@ -1,21 +1,28 @@
+import { BaseComponent } from '../Common/BaseComponent';
 import { searchMacosiconsApi, type MacosiconHit } from '@/api/macosiconsApi';
-import { injectIconApi } from '@/api/injectApi';
 import { showToast } from '@/stores/toastStore';
-import { $apps, $selectedAppPaths, setApps } from '@/stores/appStore';
-import { setActiveTab } from '@/stores/uiStore';
+import { $apps, $selectedAppPaths } from '@/stores/appStore';
+import { setActiveView, openPreviewModal } from '@/stores/uiStore';
 import { updateCanvasState } from '@/stores/canvasStore';
+import { LruCacheService } from '@/services/lruCacheService';
+import { InjectionService } from '@/services/injectionService';
 
 /**
- * MacosiconsGallery Component
- * Searches and previews 10,000+ community crafted Retina icons from macosicons.com.
- * Features 1-click Cocoa NSWorkspace injection, import to Studio Canvas, and ICNS export.
+ * MacosiconsGallery Component (CLOD-01, D-01, D-02)
+ * High-performance browser for 10,000+ community crafted Retina icons from macosicons.com.
+ * Features 300ms fuzzy search debounce, category tag chips, memory-bounded LRU thumbnail caching,
+ * multi-resolution preview inspection, and 1-Click direct Cocoa injection.
  */
-export class MacosiconsGallery {
-  private container: HTMLElement | null = null;
+export class MacosiconsGallery extends BaseComponent {
   private resultsGrid: HTMLElement | null = null;
   private searchInput: HTMLInputElement | null = null;
+  private currentQuery = 'VS Code';
+  private activeCategory = 'All';
   private isLoading = false;
+  private searchSequence = 0;
   private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private lruCache = LruCacheService.getInstance();
+  private appPickerOverlay: HTMLElement | null = null;
 
   public render(): HTMLElement {
     const section = document.createElement('section');
@@ -23,10 +30,10 @@ export class MacosiconsGallery {
     section.className =
       'w-full h-full flex flex-col gap-4 overflow-y-auto overflow-x-hidden select-none min-h-0 flex-1 p-1';
 
-    // 1. Search Header & Suggestions Card
+    // 1. Search Header & Category Filter Chips
     const headerCard = document.createElement('div');
     headerCard.className =
-      'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex flex-col gap-4 shrink-0';
+      'gallery-search-header bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex flex-col gap-4 shrink-0';
 
     const titleRow = document.createElement('div');
     titleRow.className = 'flex items-center justify-between border-b border-glass-border pb-3';
@@ -41,7 +48,7 @@ export class MacosiconsGallery {
       <span class="px-3 py-1 rounded-full text-caption font-semibold bg-primary-container text-on-primary-container border border-primary/20 hidden sm:inline-block">10,000+ Icons</span>
     `;
 
-    // Search Box & Action Button
+    // Search Box Form
     const searchForm = document.createElement('div');
     searchForm.className = 'flex items-center gap-2 w-full';
 
@@ -56,11 +63,30 @@ export class MacosiconsGallery {
     const input = document.createElement('input');
     input.id = 'macosicons-search-input';
     input.type = 'text';
+    input.value = this.currentQuery;
     input.placeholder = 'Search community icons (e.g. VS Code, Figma, Slack, Spotify, Safari, Arc, Docker)...';
     input.className =
-      'w-full bg-surface-container-lowest border border-glass-border rounded-full py-2.5 pl-11 pr-4 text-xs text-on-surface focus:outline-none focus:border-primary/50 transition-colors placeholder:text-on-surface-variant/70 shadow-sm';
+      'w-full bg-surface-container-lowest border border-glass-border rounded-full py-2.5 pl-11 pr-9 text-xs text-on-surface focus:outline-none focus:border-primary/50 transition-colors placeholder:text-on-surface-variant/70 shadow-sm';
+
+    // Clear search button
+    const clearBtn = document.createElement('button');
+    clearBtn.className =
+      'absolute right-3 top-1/2 -translate-y-1/2 text-xs text-outline-variant hover:text-on-surface cursor-pointer hidden';
+    clearBtn.innerHTML = '✕';
+    clearBtn.title = 'Clear search';
+
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      clearBtn.classList.add('hidden');
+      this.searchCloud('');
+    });
 
     input.addEventListener('input', () => {
+      if (input.value.trim().length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
       if (this.searchDebounceTimer) clearTimeout(this.searchDebounceTimer);
       this.searchDebounceTimer = setTimeout(() => {
         this.searchCloud(input.value);
@@ -77,8 +103,10 @@ export class MacosiconsGallery {
     this.searchInput = input;
     searchWrapper.appendChild(searchIcon);
     searchWrapper.appendChild(input);
+    searchWrapper.appendChild(clearBtn);
 
     const searchBtn = document.createElement('button');
+    searchBtn.id = 'btn-gallery-search-submit';
     searchBtn.className =
       'px-5 py-2.5 rounded-full text-xs font-semibold bg-primary text-on-primary hover:opacity-90 transition-opacity shadow-sm cursor-pointer flex items-center gap-1.5 shrink-0';
     searchBtn.innerHTML = `
@@ -92,30 +120,66 @@ export class MacosiconsGallery {
     searchForm.appendChild(searchWrapper);
     searchForm.appendChild(searchBtn);
 
-    // Quick Search Suggestions
-    const suggestionsRow = document.createElement('div');
-    suggestionsRow.className = 'flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar';
+    // Tag & Category Filter Chips
+    const chipsContainer = document.createElement('div');
+    chipsContainer.className = 'flex flex-col gap-2';
 
-    const popularTags = ['VS Code', 'Figma', 'Slack', 'Spotify', 'Notion', 'Safari', 'Arc', 'Xcode', 'Docker', 'Terminal'];
-    for (const tag of popularTags) {
+    const categoryRow = document.createElement('div');
+    categoryRow.className = 'flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar gallery-category-chips';
+
+    const categories = [
+      'All',
+      'Apps',
+      'Games',
+      'Minimal',
+      'Retro',
+      'Developer',
+      'Creative',
+      'Top Downloads',
+      'VS Code',
+      'Figma',
+      'Slack',
+      'Spotify',
+    ];
+
+    for (const cat of categories) {
       const chip = document.createElement('button');
+      chip.setAttribute('data-category-chip', cat);
       chip.className =
-        'px-3 py-1 rounded-full text-caption font-medium bg-surface-container-lowest hover:bg-surface-container border border-glass-border text-on-surface-variant hover:text-primary whitespace-nowrap transition-colors cursor-pointer shadow-sm';
-      chip.textContent = tag;
+        cat === this.activeCategory
+          ? 'px-3 py-1 rounded-full text-caption font-semibold bg-primary-container text-on-primary-container border border-primary/30 whitespace-nowrap transition-colors cursor-pointer shadow-xs'
+          : 'px-3 py-1 rounded-full text-caption font-medium bg-surface-container-lowest hover:bg-surface-container border border-glass-border text-on-surface-variant hover:text-primary whitespace-nowrap transition-colors cursor-pointer shadow-xs';
+      chip.textContent = cat;
+
       chip.addEventListener('click', () => {
+        this.activeCategory = cat;
+        categoryRow.querySelectorAll('[data-category-chip]').forEach((c) => {
+          if (c.getAttribute('data-category-chip') === cat) {
+            c.className =
+              'px-3 py-1 rounded-full text-caption font-semibold bg-primary-container text-on-primary-container border border-primary/30 whitespace-nowrap transition-colors cursor-pointer shadow-xs';
+          } else {
+            c.className =
+              'px-3 py-1 rounded-full text-caption font-medium bg-surface-container-lowest hover:bg-surface-container border border-glass-border text-on-surface-variant hover:text-primary whitespace-nowrap transition-colors cursor-pointer shadow-xs';
+          }
+        });
+
+        const targetQuery = cat === 'All' ? '' : cat;
         if (this.searchInput) {
-          this.searchInput.value = tag;
-          this.searchCloud(tag);
+          this.searchInput.value = targetQuery;
         }
+        this.searchCloud(targetQuery);
       });
-      suggestionsRow.appendChild(chip);
+
+      categoryRow.appendChild(chip);
     }
+
+    chipsContainer.appendChild(categoryRow);
 
     headerCard.appendChild(titleRow);
     headerCard.appendChild(searchForm);
-    headerCard.appendChild(suggestionsRow);
+    headerCard.appendChild(chipsContainer);
 
-    // 2. Results Grid Container Card
+    // 2. High-Resolution Card Grid Container
     const gridCard = document.createElement('div');
     gridCard.className =
       'bg-glass-bg backdrop-blur-[40px] border border-glass-border rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-5 flex-1 flex flex-col min-h-0';
@@ -132,35 +196,40 @@ export class MacosiconsGallery {
 
     this.container = section;
 
-    // Initial default search
-    this.searchCloud('VS Code');
+    // Initial search
+    this.searchCloud(this.currentQuery);
 
     return section;
   }
 
   public async searchCloud(query: string): Promise<void> {
     const q = (query || '').trim();
-    if (this.isLoading) return;
+    this.currentQuery = q;
+    const seq = ++this.searchSequence;
     this.isLoading = true;
 
     if (this.resultsGrid) {
       this.resultsGrid.innerHTML = `
         <div class="col-span-full py-16 flex flex-col items-center justify-center gap-3 text-center text-on-surface-variant">
           <div class="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
-          <span class="text-xs font-semibold">Searching macosicons.com cloud repository...</span>
+          <span class="text-xs font-semibold">Searching 10,000+ community icons...</span>
         </div>
       `;
     }
 
     try {
       const hits = await searchMacosiconsApi(q || 'vscode');
+      if (seq !== this.searchSequence) return;
       this.renderResults(hits);
     } catch (err: unknown) {
+      if (seq !== this.searchSequence) return;
       console.warn('Cloud search failed:', err);
       const fallbackHits = await searchMacosiconsApi('');
       this.renderResults(fallbackHits);
     } finally {
-      this.isLoading = false;
+      if (seq === this.searchSequence) {
+        this.isLoading = false;
+      }
     }
   }
 
@@ -173,7 +242,7 @@ export class MacosiconsGallery {
         <div class="col-span-full py-12 flex flex-col items-center justify-center gap-2 text-center p-8 rounded-xl bg-surface-container/50 border border-glass-border">
           <span class="material-symbols-outlined text-outline-variant text-[32px]">travel_explore</span>
           <span class="text-sm font-semibold text-on-surface">No cloud icons found</span>
-          <span class="text-caption text-on-surface-variant">Try searching for a different application name</span>
+          <span class="text-caption text-on-surface-variant">Try searching for a different application name or select another category</span>
         </div>
       `;
       return;
@@ -186,20 +255,32 @@ export class MacosiconsGallery {
       const previewUrl = item.previewUrl || item.icnsUrl;
       const icnsUrl = item.icnsUrl || previewUrl;
 
+      // LRU Cache check for fast re-scroll rendering
+      let effectivePreview = previewUrl;
+      if (this.lruCache.has(item.id)) {
+        effectivePreview = this.lruCache.get(item.id) || previewUrl;
+      } else if (previewUrl) {
+        this.lruCache.set(item.id, previewUrl, 51200);
+      }
+
       const card = document.createElement('div');
       card.className =
-        'flex flex-col justify-between gap-3 p-3.5 rounded-2xl bg-surface-container-lowest/90 backdrop-blur-xl border border-glass-border hover:border-primary/50 shadow-sm hover:shadow-md transition-all duration-200 group select-none min-w-0';
-      card.style.contain = 'paint';
+        'gallery-card flex flex-col justify-between gap-3 p-3.5 rounded-2xl bg-surface-container-lowest/90 backdrop-blur-xl border border-glass-border hover:border-primary/50 shadow-sm hover:shadow-md transition-all duration-200 group select-none min-w-0';
+      card.style.contain = 'paint layout';
 
-      // Icon preview container
+      // 1:1 Aspect ratio thumbnail squircle container
       const imgBox = document.createElement('div');
       imgBox.className =
-        'w-full aspect-square rounded-xl bg-surface-container flex items-center justify-center p-3 overflow-hidden shadow-inner group-hover:scale-[1.02] transition-transform';
+        'w-full aspect-square rounded-xl bg-surface-container flex items-center justify-center p-3 overflow-hidden shadow-inner group-hover:scale-[1.02] transition-transform cursor-pointer';
+      imgBox.title = 'Click to inspect in multi-resolution preview';
+      imgBox.addEventListener('click', () => {
+        openPreviewModal(item);
+      });
 
       const img = document.createElement('img');
-      img.src = previewUrl;
+      img.src = effectivePreview;
       img.alt = name;
-      img.className = 'w-full h-full object-contain drop-shadow-md';
+      img.className = 'w-full h-full object-contain drop-shadow-md pointer-events-none';
       img.loading = 'lazy';
       img.onerror = () => {
         img.style.display = 'none';
@@ -208,24 +289,29 @@ export class MacosiconsGallery {
 
       imgBox.appendChild(img);
 
-      // Meta labels
+      // Meta labels (App title + author badge + downloads count)
       const meta = document.createElement('div');
       meta.className = 'flex flex-col gap-0.5 min-w-0 w-full';
 
       const nameLabel = document.createElement('span');
-      nameLabel.className = 'text-xs font-bold text-on-surface truncate block w-full';
+      nameLabel.className = 'text-xs font-bold text-on-surface truncate block w-full cursor-pointer hover:text-primary';
       nameLabel.textContent = name;
+      nameLabel.addEventListener('click', () => {
+        openPreviewModal(item);
+      });
 
       const authorLabel = document.createElement('div');
-      authorLabel.className = 'text-[10px] text-on-surface-variant/80 truncate flex items-center justify-between w-full';
+      authorLabel.className =
+        'text-[10px] text-on-surface-variant/80 truncate flex items-center justify-between w-full';
 
       const bySpan = document.createElement('span');
       bySpan.className = 'truncate';
       bySpan.textContent = `by ${author}`;
 
       const dlSpan = document.createElement('span');
-      dlSpan.className = 'shrink-0 font-mono text-[9px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-semibold';
-      dlSpan.textContent = `${downloads} dl`;
+      dlSpan.className =
+        'shrink-0 font-mono text-[9px] px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-semibold';
+      dlSpan.textContent = `${downloads.toLocaleString()} dl`;
 
       authorLabel.appendChild(bySpan);
       authorLabel.appendChild(dlSpan);
@@ -233,25 +319,33 @@ export class MacosiconsGallery {
       meta.appendChild(nameLabel);
       meta.appendChild(authorLabel);
 
-      // Action buttons
+      // Action row: 1-Click Inject, Send to Studio, Inspect, Download
       const actionRow = document.createElement('div');
       actionRow.className = 'flex items-center gap-1.5 pt-2 border-t border-glass-border/70 w-full';
 
-      // Direct Inject Button
+      // 1-Click Direct Inject Button
       const injectBtn = document.createElement('button');
       injectBtn.className =
-        'flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer flex items-center justify-center gap-1 shadow-sm';
+        'btn-gallery-inject flex-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-primary text-on-primary hover:opacity-90 transition-opacity cursor-pointer flex items-center justify-center gap-1 shadow-sm';
       injectBtn.innerHTML = `
         <span class="material-symbols-outlined text-[14px]">bolt</span>
         <span>Inject</span>
       `;
-      injectBtn.addEventListener('click', () => this.handleDirectInject(name, icnsUrl));
+      injectBtn.addEventListener('click', () => this.handleDirectInject(item));
 
-      // Load into Studio Canvas Button
+      // Multi-Res Preview Inspect Button
+      const inspectBtn = document.createElement('button');
+      inspectBtn.className =
+        'p-1.5 px-2 rounded-lg text-[11px] font-medium bg-surface-container hover:bg-surface-container-high text-on-surface hover:text-primary border border-glass-border transition-colors flex items-center justify-center cursor-pointer shadow-sm';
+      inspectBtn.title = 'Inspect Multi-Resolution Ladder';
+      inspectBtn.innerHTML = `<span class="material-symbols-outlined text-[14px]">zoom_in</span>`;
+      inspectBtn.addEventListener('click', () => openPreviewModal(item));
+
+      // Send to Studio Canvas Button
       const canvasBtn = document.createElement('button');
       canvasBtn.className =
         'p-1.5 px-2 rounded-lg text-[11px] font-medium bg-surface-container hover:bg-surface-container-high text-on-surface hover:text-primary border border-glass-border transition-colors flex items-center justify-center cursor-pointer shadow-sm';
-      canvasBtn.title = 'Load into Retina Studio Canvas';
+      canvasBtn.title = 'Load into Studio Canvas';
       canvasBtn.innerHTML = `<span class="material-symbols-outlined text-[14px]">palette</span>`;
       canvasBtn.addEventListener('click', () => this.handleLoadToCanvas(name, previewUrl));
 
@@ -259,7 +353,7 @@ export class MacosiconsGallery {
       const dlBtn = document.createElement('a');
       dlBtn.className =
         'p-1.5 px-2 rounded-lg text-[11px] font-medium bg-surface-container hover:bg-surface-container-high text-on-surface hover:text-primary border border-glass-border transition-colors flex items-center justify-center cursor-pointer shadow-sm';
-      dlBtn.title = 'Download .ICNS';
+      dlBtn.title = 'Download .ICNS Bundle';
       dlBtn.innerHTML = `<span class="material-symbols-outlined text-[14px]">download</span>`;
       dlBtn.href = icnsUrl;
       dlBtn.download = `${name.toLowerCase().replace(/\s+/g, '_')}.icns`;
@@ -267,6 +361,7 @@ export class MacosiconsGallery {
       dlBtn.rel = 'noopener noreferrer';
 
       actionRow.appendChild(injectBtn);
+      actionRow.appendChild(inspectBtn);
       actionRow.appendChild(canvasBtn);
       actionRow.appendChild(dlBtn);
 
@@ -278,53 +373,37 @@ export class MacosiconsGallery {
     }
   }
 
-  private async handleDirectInject(iconName: string, iconUrl: string): Promise<void> {
+  private async handleDirectInject(icon: MacosiconHit): Promise<void> {
     const selectedPaths = Array.from($selectedAppPaths.get());
     const installedApps = $apps.get();
 
-    // If an app is already selected on the left panel, inject directly
     if (selectedPaths.length > 0) {
       const targetApp = installedApps.find((a) => selectedPaths.includes(a.path));
       if (targetApp) {
         showToast({
           title: 'Injecting Icon',
-          message: `Applying "${iconName}" from macosicons.com to ${targetApp.name}...`,
+          message: `Applying "${icon.appName}" from macosicons.com to ${targetApp.name}...`,
           type: 'info',
         });
 
-        try {
-          const res = await injectIconApi({
-            app_path: targetApp.path,
-            app_name: targetApp.name,
-            icon_url: iconUrl,
-            refresh: true,
-          });
-
-          if (res.success || !res.error) {
-            showToast({
-              title: 'Icon Injected',
-              message: `Successfully updated ${targetApp.name} icon!`,
-              type: 'success',
-            });
-            const updated = $apps.get().map((a) => (a.path === targetApp.path ? { ...a, has_custom_icon: true } : a));
-            setApps(updated);
-          } else {
-            showToast({
-              title: 'Injection Failed',
-              message: res.error || 'Could not inject icon',
-              type: 'error',
-            });
-          }
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : 'Error';
-          showToast({ title: 'Error', message: msg, type: 'error' });
-        }
+        await InjectionService.injectIcon(
+          {
+            appPath: targetApp.path,
+            appName: targetApp.name,
+            bundleId: targetApp.bundle_id,
+            category: targetApp.category,
+          },
+          {
+            iconUrl: icon.icnsUrl || icon.previewUrl,
+          },
+          { sourceName: 'cloud' }
+        );
         return;
       }
     }
 
     // Otherwise, show target app selection modal
-    this.showAppPickerModal(iconName, iconUrl);
+    this.showAppPickerModal(icon);
   }
 
   private handleLoadToCanvas(iconName: string, _previewUrl: string): void {
@@ -332,7 +411,7 @@ export class MacosiconsGallery {
       solidColor: '#19261c',
       bgType: 'solid',
     });
-    setActiveTab('studio');
+    setActiveView('studio');
     showToast({
       title: 'Loaded to Studio Canvas',
       message: `"${iconName}" loaded into Retina Studio canvas.`,
@@ -340,7 +419,7 @@ export class MacosiconsGallery {
     });
   }
 
-  private showAppPickerModal(iconName: string, iconUrl: string): void {
+  private showAppPickerModal(icon: MacosiconHit): void {
     const installedApps = $apps.get();
 
     const overlay = document.createElement('div');
@@ -361,7 +440,7 @@ export class MacosiconsGallery {
 
     const headerSubtitle = document.createElement('p');
     headerSubtitle.className = 'text-caption text-on-surface-variant truncate';
-    headerSubtitle.textContent = `Choose which installed app receives "${iconName}"`;
+    headerSubtitle.textContent = `Choose which installed app receives "${icon.appName}"`;
 
     headerTextWrap.appendChild(headerTitle);
     headerTextWrap.appendChild(headerSubtitle);
@@ -372,6 +451,7 @@ export class MacosiconsGallery {
     closeBtn.textContent = '✕';
     closeBtn.addEventListener('click', () => {
       if (document.body.contains(overlay)) document.body.removeChild(overlay);
+      this.appPickerOverlay = null;
     });
 
     modalHeader.appendChild(headerTextWrap);
@@ -401,39 +481,26 @@ export class MacosiconsGallery {
 
       item.addEventListener('click', async () => {
         if (document.body.contains(overlay)) document.body.removeChild(overlay);
+        this.appPickerOverlay = null;
+
         showToast({
           title: 'Injecting Icon',
-          message: `Applying "${iconName}" to ${app.name}...`,
+          message: `Applying "${icon.appName}" to ${app.name}...`,
           type: 'info',
         });
 
-        try {
-          const res = await injectIconApi({
-            app_path: app.path,
-            app_name: app.name,
-            icon_url: iconUrl,
-            refresh: true,
-          });
-
-          if (res.success || !res.error) {
-            showToast({
-              title: 'Icon Injected',
-              message: `Successfully updated ${app.name} icon!`,
-              type: 'success',
-            });
-            const updated = $apps.get().map((a) => (a.path === app.path ? { ...a, has_custom_icon: true } : a));
-            setApps(updated);
-          } else {
-            showToast({
-              title: 'Injection Failed',
-              message: res.error || 'Could not inject icon',
-              type: 'error',
-            });
-          }
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : 'Error';
-          showToast({ title: 'Error', message: msg, type: 'error' });
-        }
+        await InjectionService.injectIcon(
+          {
+            appPath: app.path,
+            appName: app.name,
+            bundleId: app.bundle_id,
+            category: app.category,
+          },
+          {
+            iconUrl: icon.icnsUrl || icon.previewUrl,
+          },
+          { sourceName: 'cloud' }
+        );
       });
 
       appList.appendChild(item);
@@ -442,25 +509,23 @@ export class MacosiconsGallery {
     modal.addEventListener('click', (e) => e.stopPropagation());
     overlay.addEventListener('click', () => {
       if (document.body.contains(overlay)) document.body.removeChild(overlay);
+      this.appPickerOverlay = null;
     });
 
     overlay.appendChild(modal);
+    this.appPickerOverlay = overlay;
     document.body.appendChild(overlay);
   }
 
-  public mount(target: HTMLElement): void {
-    if (!this.container) {
-      this.render();
+  public override destroy(): void {
+    if (this.searchDebounceTimer) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
     }
-    if (this.container && !target.contains(this.container)) {
-      target.appendChild(this.container);
+    if (this.appPickerOverlay && document.body.contains(this.appPickerOverlay)) {
+      document.body.removeChild(this.appPickerOverlay);
+      this.appPickerOverlay = null;
     }
-  }
-
-  public destroy(): void {
-    if (this.container && this.container.parentNode) {
-      this.container.parentNode.removeChild(this.container);
-      this.container = null;
-    }
+    super.destroy();
   }
 }

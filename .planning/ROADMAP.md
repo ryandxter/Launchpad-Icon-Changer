@@ -59,7 +59,7 @@ graph TD
 | **Phase 15** | **App Explorer Grid, Instant Fuzzy Filtering & Card Quick-Actions** | Dual-mode grid/list application browser, sub-5ms Fuse.js search across `/Applications`, status pills (Custom, Native, Running), hover quick-actions, and multi-selection state. | `EXPL-01`, `EXPL-02`, `EXPL-03` | Complete |
 | **Phase 16** | **High-DPI Squircle Canvas Studio, Gradient Editor & Asset Export** | 1024×1024 Retina canvas with Gabriel Lamé superellipse ($n=4.5$) math, multi-stop gradient editor, 1,500+ Lucide vector picker, live Dock simulator with parabolic spring physics, and `.icns`/PNG/clipboard export. | `STUD-01`, `STUD-02`, `STUD-03`, `STUD-04` | Complete |
 | **Phase 17** | **1-Click Injection Engine, Finder Drag-and-Drop & Batch Workbench** | Non-destructive `NSWorkspace` injection with automatic factory backup and rollback, sandboxed Finder drag-and-drop (`webUtils.getPathForFile`), and atomic single-restart batch injection. | `INJC-01`, `INJC-02`, `INJC-03` | Complete |
-| **Phase 18** | **macOSIcons Cloud Gallery, AGY AI Synthesis Drawer & Launchpad Doctor** | 10,000+ macOSIcons community gallery with 1-click injection, Google Antigravity (AGY) 3D AI icon drawer with 6 presets, Launchpad SQLite doctor & deep cache purge hub, and test suite verification. | `CLOD-01`, `CLOD-02`, `CLOD-03` | Pending |
+| **Phase 18** | **macOSIcons Cloud Gallery, AGY AI Synthesis Drawer & Launchpad Doctor** | 10,000+ macOSIcons community gallery with 1-click injection, Google Antigravity (AGY) 3D AI icon drawer with 6 presets, Launchpad SQLite doctor & deep cache purge hub, and test suite verification. | `CLOD-01`, `CLOD-02`, `CLOD-03` | Complete |
 
 ---
 
@@ -244,10 +244,10 @@ graph TD
 
 | Requirement ID | Requirement Description | Target Phase | Status |
 |---|---|---|---|
-| **SHELL-01** | Frameless macOS Sequoia desktop shell with 84px traffic-light clearance, non-conflicting drag header, active view breadcrumbs, and window state persistence | Phase 13 | Pending |
-| **SHELL-02** | Collapsible navigation sidebar with categorized sections (Library, Studio, Cloud & AI, Utilities), count badges, and keyboard navigation (`⌘1`–`⌘4`, `⌘S`) | Phase 13 | Pending |
-| **SHELL-03** | Virtual multi-view viewport router caching instantiated view controllers (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) for zero-lag instant switching | Phase 13 | Pending |
-| **SHELL-04** | Collapsible companion right inspector panel (`⌘I`) housing app metadata inspection, real-time live Dock preview, and quick AI generator widget | Phase 13 | Pending |
+| **SHELL-01** | Frameless macOS Sequoia desktop shell with 84px traffic-light clearance, non-conflicting drag header, active view breadcrumbs, and window state persistence | Phase 13 | Complete |
+| **SHELL-02** | Collapsible navigation sidebar with categorized sections (Library, Studio, Cloud & AI, Utilities), count badges, and keyboard navigation (`⌘1`–`⌘4`, `⌘S`) | Phase 13 | Complete |
+| **SHELL-03** | Virtual multi-view viewport router caching instantiated view controllers (`AppExplorerView`, `CanvasStudioView`, `CloudGalleryView`, `BatchWorkbenchView`) for zero-lag instant switching | Phase 13 | Complete |
+| **SHELL-04** | Collapsible companion right inspector panel (`⌘I`) housing app metadata inspection, real-time live Dock preview, and quick AI generator widget | Phase 13 | Complete |
 | **TOKN-01** | Liquid Dark Glass design token system featuring Doppelrand double-bezel geometry, OLED obsidian backdrop (`#080f0a` / `#0c140e`), and Matcha accent palette | Phase 14 | Complete |
 | **TOKN-02** | Ambient radial mesh lighting backdrop with subtle GPU-accelerated pulse animation, automatic dark/light theme synchronization, and zero window flash on startup | Phase 14 | Complete |
 | **TOKN-03** | Kinetic physics including Lenis smooth scrolling, magnetic button hover interactions, and GPU containment (`contain: paint`) to eliminate backdrop-filter GPU thrashing | Phase 14 | Complete |
@@ -261,8 +261,8 @@ graph TD
 | **INJC-01** | 1-Click icon injection engine targeting individual applications with instant system icon cache refresh and 1-click original factory icon rollback | Phase 17 | Complete |
 | **INJC-02** | Sandboxed Finder drag-and-drop ingestion with global navigation prevention, supporting direct drop of `.icns`, `.png`, `.jpg`, `.svg`, and `.app` bundles via `webUtils.getPathForFile` | Phase 17 | Complete |
 | **INJC-03** | Batch Workbench supporting multi-app selection, automatic community icon matching, bulk injection queue with progress telemetry, and single atomic Dock restart | Phase 17 | Complete |
-| **CLOD-01** | Redesigned macOSIcons 10,000+ community gallery drawer with high-resolution thumbnail grid, instant fuzzy search, tag filtering, and 1-click direct injection | Phase 18 | Pending |
-| **CLOD-02** | Google Antigravity (AGY) AI icon generator drawer featuring 6 macOS 3D style presets, prompt history, generation progress telemetry, and 1-click canvas import | Phase 18 | Pending |
-| **CLOD-03** | Launchpad SQLite Doctor & Maintenance Hub for detecting orphan/ghost database records, rebuilding Launchpad database, and purging system icon caches | Phase 18 | Pending |
+| **CLOD-01** | Redesigned macOSIcons 10,000+ community gallery drawer with high-resolution thumbnail grid, instant fuzzy search, tag filtering, and 1-click direct injection | Phase 18 | Complete |
+| **CLOD-02** | Google Antigravity (AGY) AI icon generator drawer featuring 6 macOS 3D style presets, prompt history, generation progress telemetry, and 1-click canvas import | Phase 18 | Complete |
+| **CLOD-03** | Launchpad SQLite Doctor & Maintenance Hub for detecting orphan/ghost database records, rebuilding Launchpad database, and purging system icon caches | Phase 18 | Complete |
 
 **Coverage:** 20 of 20 Milestone v4.0 requirements mapped across 6 phases (100% completion).

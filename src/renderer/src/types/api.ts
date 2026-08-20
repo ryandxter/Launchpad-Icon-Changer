@@ -7,6 +7,10 @@ export interface ApiResponse<T = unknown> {
   error?: string;
   message?: string;
   data?: T;
+  removed_count?: number;
+  removedCount?: number;
+  cleaned_tables?: string[];
+  cleanedTables?: string[];
 }
 
 export interface HealthStatus {
@@ -39,7 +43,11 @@ export interface RestorePayload {
 }
 
 export interface CleanLaunchpadPayload {
+  target?: string;
+  orphaned_only?: boolean;
+  orphanedOnly?: boolean;
+  refresh?: boolean;
   rebuild?: boolean;
   backup?: boolean;
-  apps?: Array<{ name: string; bundle_id?: string }>;
+  apps?: Array<{ name: string; bundle_id?: string; path?: string }>;
 }

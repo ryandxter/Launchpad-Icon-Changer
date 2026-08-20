@@ -7,6 +7,9 @@ export interface MacosiconHit {
   downloads: number;
   previewUrl: string;
   icnsUrl: string;
+  category?: string;
+  tags?: string[];
+  sourceResolution?: string;
 }
 
 function makeSvgIcon(bgColor: string, emoji: string): string {
@@ -23,7 +26,7 @@ function makeSvgIcon(bgColor: string, emoji: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-const FALLBACK_CATALOG: MacosiconHit[] = [
+export const FALLBACK_CATALOG: MacosiconHit[] = [
   {
     id: 'icon_891',
     appName: 'Xcode Pro Dark',
@@ -31,6 +34,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 3420,
     previewUrl: makeSvgIcon('#0284c7', '🛠️'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/891/download',
+    category: 'Developer',
+    tags: ['Developer', 'Apps', 'Apple', 'IDE'],
+    sourceResolution: '1024x1024',
   },
   {
     id: 'icon_892',
@@ -39,6 +45,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 2190,
     previewUrl: makeSvgIcon('#4a154b', '💬'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/892/download',
+    category: 'Apps',
+    tags: ['Apps', 'Communication', 'Glass'],
+    sourceResolution: '1024x1024',
   },
   {
     id: 'icon_893',
@@ -47,6 +56,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 5120,
     previewUrl: makeSvgIcon('#1db954', '🎵'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/893/download',
+    category: 'Creative',
+    tags: ['Creative', 'Music', 'Neon', 'Top Downloads'],
+    sourceResolution: '1024x1024',
   },
   {
     id: 'icon_894',
@@ -55,6 +67,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 8900,
     previewUrl: makeSvgIcon('#007acc', '💻'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/894/download',
+    category: 'Developer',
+    tags: ['Developer', 'Apps', 'Top Downloads', 'Code'],
+    sourceResolution: '1024x1024',
   },
   {
     id: 'icon_895',
@@ -63,6 +78,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 1430,
     previewUrl: makeSvgIcon('#ea580c', '🧭'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/895/download',
+    category: 'Minimal',
+    tags: ['Minimal', 'Browser', 'Gold'],
+    sourceResolution: '1024x1024',
   },
   {
     id: 'icon_896',
@@ -71,6 +89,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 4210,
     previewUrl: makeSvgIcon('#0f172a', '⚡'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/896/download',
+    category: 'Developer',
+    tags: ['Developer', 'Retro', 'CLI'],
+    sourceResolution: '1024x1024',
   },
   {
     id: 'icon_897',
@@ -79,6 +100,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 6300,
     previewUrl: makeSvgIcon('#4a7c59', '🎨'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/897/download',
+    category: 'Creative',
+    tags: ['Creative', 'Design', 'Top Downloads', 'Minimal'],
+    sourceResolution: '1024x1024',
   },
   {
     id: 'icon_898',
@@ -87,6 +111,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 4890,
     previewUrl: makeSvgIcon('#191d17', '📝'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/898/download',
+    category: 'Minimal',
+    tags: ['Minimal', 'Productivity', 'Obsidian'],
+    sourceResolution: '1024x1024',
   },
   {
     id: 'icon_899',
@@ -95,6 +122,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 7200,
     previewUrl: makeSvgIcon('#39656d', '🌐'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/899/download',
+    category: 'Apps',
+    tags: ['Apps', 'Browser', 'Top Downloads'],
+    sourceResolution: '1024x1024',
   },
   {
     id: 'icon_900',
@@ -103,6 +133,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 5800,
     previewUrl: makeSvgIcon('#5865f2', '🎮'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/900/download',
+    category: 'Games',
+    tags: ['Games', 'Community', 'Glass'],
+    sourceResolution: '1024x1024',
   },
   {
     id: 'icon_901',
@@ -111,6 +144,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 3100,
     previewUrl: makeSvgIcon('#1d63ed', '🐳'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/901/download',
+    category: 'Developer',
+    tags: ['Developer', 'DevOps', 'Containers'],
+    sourceResolution: '1024x1024',
   },
   {
     id: 'icon_902',
@@ -119,6 +155,9 @@ const FALLBACK_CATALOG: MacosiconHit[] = [
     downloads: 2950,
     previewUrl: makeSvgIcon('#ff6c37', '🚀'),
     icnsUrl: 'https://macosicons.com/api/v1/icons/902/download',
+    category: 'Developer',
+    tags: ['Developer', 'API', 'Testing'],
+    sourceResolution: '1024x1024',
   },
 ];
 
@@ -171,6 +210,9 @@ export async function searchMacosiconsApi(query: string): Promise<MacosiconHit[]
           downloads: Number(d.downloads || d.downloads_count || 0),
           previewUrl: preview,
           icnsUrl: icns,
+          category: typeof d.category === 'string' ? d.category : undefined,
+          tags: Array.isArray(d.tags) ? d.tags.map(String) : undefined,
+          sourceResolution: typeof d.sourceResolution === 'string' ? d.sourceResolution : '1024x1024',
         };
       });
     }
@@ -179,10 +221,14 @@ export async function searchMacosiconsApi(query: string): Promise<MacosiconHit[]
   }
 
   // Fallback to local catalog
-  if (!q) return FALLBACK_CATALOG;
+  if (!q || q === 'All') return FALLBACK_CATALOG;
   const lowerQ = q.toLowerCase();
-  const filtered = FALLBACK_CATALOG.filter(
-    (item) => item.appName.toLowerCase().includes(lowerQ) || item.author.toLowerCase().includes(lowerQ)
-  );
+  const filtered = FALLBACK_CATALOG.filter((item) => {
+    const matchName = item.appName.toLowerCase().includes(lowerQ);
+    const matchAuthor = item.author.toLowerCase().includes(lowerQ);
+    const matchCategory = item.category?.toLowerCase() === lowerQ;
+    const matchTags = item.tags?.some((t) => t.toLowerCase().includes(lowerQ));
+    return matchName || matchAuthor || matchCategory || matchTags;
+  });
   return filtered.length > 0 ? filtered : FALLBACK_CATALOG;
 }
