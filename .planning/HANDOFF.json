@@ -1,69 +1,35 @@
 {
   "version": "1.0",
-  "timestamp": "2026-08-15T18:46:55.846Z",
-  "phase": "12",
-  "phase_name": "12-electron-builder-dmg-packaging-hardened-runtime-codesigning",
-  "phase_dir": ".planning/phases/12-electron-builder-dmg-packaging-hardened-runtime-codesigning",
-  "plan": 3,
-  "task": 3,
-  "total_tasks": 3,
-  "status": "paused",
+  "timestamp": "2026-08-20T14:38:00.000Z",
+  "phase": "18",
+  "phase_name": "macosicons-cloud-gallery-agy-ai-synthesis-drawer-launchpad-doctor",
+  "phase_dir": ".planning/phases/18-macosicons-cloud-gallery-agy-ai-synthesis-drawer-launchpad-doctor",
+  "plan": 1,
+  "task": 6,
+  "total_tasks": 6,
+  "status": "milestone_completed",
+  "milestone": "v4.0",
+  "milestone_name": "Modern Desktop UI Overhaul & Liquid Studio Experience",
   "completed_tasks": [
-    {
-      "id": 1,
-      "name": "Electron-Builder Configuration & Hardened Runtime",
-      "status": "done"
-    },
-    {
-      "id": 2,
-      "name": "Ad-Hoc Signing & Packaging Pipeline",
-      "status": "done"
-    },
-    {
-      "id": 3,
-      "name": "Release Automation Scripts & Live Runtime Verification",
-      "status": "done"
-    }
+    {"id": 1, "name": "Phase 13: macOS Sequoia Window Shell & Multi-View Navigation", "status": "done", "commit": "25e672e"},
+    {"id": 2, "name": "Phase 14: Liquid Dark Glass Design System & Doppelrand Geometry", "status": "done", "commit": "67254df"},
+    {"id": 3, "name": "Phase 15: App Explorer Grid & Instant Fuzzy Filtering", "status": "done", "commit": "b392ccb"},
+    {"id": 4, "name": "Phase 16: High-DPI Squircle Canvas Studio & Asset Export", "status": "done", "commit": "b392ccb"},
+    {"id": 5, "name": "Phase 17: 1-Click Injection Engine & Batch Workbench", "status": "done", "commit": "aeb84c6"},
+    {"id": 6, "name": "Phase 18: macOSIcons Cloud Gallery, AGY AI & Launchpad Doctor", "status": "done", "commit": "e198763"}
   ],
   "remaining_tasks": [],
   "blockers": [],
   "async_jobs": [],
   "human_actions_pending": [],
   "decisions": [
-    {
-      "decision": "Configure preload bundle output format as CommonJS (.cjs) in electron.vite.config.ts",
-      "rationale": "Chromium sandboxed preload loader evaluates scripts in CJS mode and throws SyntaxError on ESM import statements when type=module is in package.json",
-      "phase": "12"
-    },
-    {
-      "decision": "Upgrade mac_icon_studio.py to ThreadedHTTPServer with daemon threads and BrokenPipeError suppression",
-      "rationale": "Prevents single-threaded request blocking and cleans up socket disconnect exceptions when frontend aborts pending image requests",
-      "phase": "12"
-    },
-    {
-      "decision": "Add Parse Server / Back4App CDN to trusted domains and enable multi-candidate download failover (icnsUrl -> iOSUrl -> lowResPngUrl)",
-      "rationale": "Enables reliable real-internet macOSIcons community icon downloads across diverse asset hosting providers",
-      "phase": "12"
-    }
+    {"decision": "Adopted pure Vanilla TS + Tailwind CSS v4 OOP BaseComponent lifecycle", "rationale": "Zero virtual DOM overhead, 60fps/120fps smooth performance, deterministic Nanostores cleanup", "phase": "13"},
+    {"decision": "Pure Monochrome Minimal palette (Apple Pro Display XDR style)", "rationale": "Deep obsidian backdrop (#09090b), zinc accents, Doppelrand double-bezel cards", "phase": "14"},
+    {"decision": "3-Pass 1024x1024 Retina Canvas Compositing", "rationale": "Pass 1 unclipped shadow -> Pass 2 clipped Gabriel Lamé superellipse (n=4.5) -> Pass 3 specular border", "phase": "16"},
+    {"decision": "Single atomic killall Dock for batch operations", "rationale": "Intermediate writes use refresh: false to eliminate macOS Window Server crash loops", "phase": "17"},
+    {"decision": "Mandatory LRU cache auto-purge on application exit", "rationale": "Prevents memory bloat and cleans temporary download blobs upon beforeunload", "phase": "18"}
   ],
-  "uncommitted_files": [
-    "core/agy_engine.py",
-    "core/api_client.py",
-    "electron.vite.config.ts",
-    "mac_icon_studio.py",
-    "src/main/windows/main-window.ts",
-    "src/renderer/src/api/client.ts",
-    "src/renderer/src/components/AI/AgyGeneratorDrawer.ts",
-    "src/renderer/src/components/Playground/ApiPlaygroundDrawer.ts",
-    "src/renderer/src/utils/snippetGenerators.ts",
-    "tests/test_agy_engine.py",
-    "tests/test_macosicons_integration.py",
-    "tests/test_studio_server.py",
-    "tests/unit/apiClient.test.ts",
-    "tests/unit/macosiconsApi.test.ts",
-    "tests/unit/playground.test.ts",
-    "tests/unit/main-window.test.ts"
-  ],
-  "next_action": "Run /gsd-complete-milestone or verify release build packaging via npm run build:adhoc",
-  "context_notes": "All Phase 8-12 features and recent runtime debugging sessions (Electron binary, dynamic port bridge, BrokenPipe suppression, macOSIcons internet fetching, AGY AI generator) are 100% verified green across 164 pytest suites and 59 vitest suites."
+  "uncommitted_files": [],
+  "next_action": "/gsd:complete-milestone v4.0 or start next milestone planning",
+  "context_notes": "Milestone v4.0 is 100% complete and verified. Full application packaged into dist/bundle/mac-arm64/Launchpad Icon Studio.app, Launchpad Icon Studio-v4.0.0-mac-arm64.zip, and Launchpad Icon Studio-3.0.0-arm64.dmg."
 }
