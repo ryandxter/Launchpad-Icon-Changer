@@ -157,8 +157,89 @@ describe('DoctorModal Component (CLOD-03, D-05)', () => {
     expect(dockSpy).toHaveBeenCalled();
   });
 
+  it('should render the macOS Permissions & Gatekeeper Assistant card', () => {
+    const assistant = element.querySelector('#doctor-permissions-assistant');
+    expect(assistant).not.toBeNull();
+    expect(assistant?.textContent).toContain('macOS Permissions & Gatekeeper Assistant');
+    expect(assistant?.textContent).toContain('xattr -cr "/Applications/Launchpad Icon Studio.app"');
+    expect(assistant?.textContent).toContain('Full Disk Access');
+    expect(assistant?.textContent).toContain('App Management');
+
+    const copyBtn = assistant?.querySelector('#btn-copy-xattr-cmd');
+    expect(copyBtn).not.toBeNull();
+  });
+
+  it('should copy xattr quarantine removal command to clipboard when clicked', async () => {
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: writeTextMock,
+      },
+      writable: true,
+      configurable: true,
+    });
+
+    await modal.handleCopyXattrCommand();
+    expect(writeTextMock).toHaveBeenCalledWith('xattr -cr "/Applications/Launchpad Icon Studio.app"');
+  });
+
+  it('should render corrupt icon anomalies and trigger 1-click auto-heal', async () => {
+    vi.spyOn(DoctorService, 'runDiagnosticScan').mockResolvedValue({
+      timestamp: Date.now(),
+      isHealthy: false,
+      dbStatus: 'corrupted',
+      totalScanned: 150,
+      orphanedCount: 0,
+      ghostCount: 0,
+      emptyGroupsCount: 0,
+      duplicateCount: 0,
+      corruptIconCount: 1,
+      anomalies: [
+        {
+          id: 'anom_corrupt_test',
+          type: 'corrupt_icon',
+          severity: 'high',
+          title: 'Corrupted Custom Icon (TestApp)',
+          details: 'Application bundle has a 0-byte or corrupted Icon\\r file causing generic blue folder fallback.',
+          path: '/Applications/TestApp.app',
+          suggestedAction: 'Auto-heal bundle to restore true application icon.',
+        },
+      ],
+    });
+
+    const healSpy = vi.spyOn(modal, 'handleHealCorruptIcon').mockResolvedValue();
+
+    await modal.runScan();
+
+    const anomalyList = element.querySelector('#doctor-anomaly-list');
+    expect(anomalyList?.textContent).toContain('Corrupted Custom Icon');
+    expect(anomalyList?.textContent).toContain('Auto-Heal');
+
+    const healBtn = anomalyList?.querySelector('.btn-heal-single-icon') as HTMLButtonElement;
+    expect(healBtn).not.toBeNull();
+    healBtn.click();
+
+    expect(healSpy).toHaveBeenCalledWith('/Applications/TestApp.app');
+  });
+
+  it('should execute auto-heal corrupt icons action via service and API', async () => {
+    const healSpy = vi.spyOn(doctorApi, 'healCorruptIconsApi').mockResolvedValue({
+      success: true,
+      deleted_count: 1,
+    });
+    const dockSpy = vi.spyOn(doctorApi, 'purgeIconCacheApi').mockResolvedValue({
+      success: true,
+    });
+
+    await modal.handleHealCorruptIcon('/Applications/TestApp.app');
+
+    expect(healSpy).toHaveBeenCalledWith('/Applications/TestApp.app');
+    expect(dockSpy).toHaveBeenCalled();
+  });
+
   it('should clean up on destroy', () => {
     modal.destroy();
     expect(document.body.contains(element)).toBe(false);
   });
 });
+

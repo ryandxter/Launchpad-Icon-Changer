@@ -14,6 +14,7 @@ import {
   selectAppRange,
   selectAllFiltered,
   deselectAll,
+  updateAppIconState,
 } from '@/stores/appStore';
 import type { MacApp } from '@/types/app';
 
@@ -147,5 +148,18 @@ describe('appStore', () => {
 
     deselectAll();
     expect($selectedCount.get()).toBe(0);
+  });
+
+  it('should update app custom icon status and timestamp with updateAppIconState', () => {
+    const before = Date.now();
+    updateAppIconState('/Applications/Safari.app', true);
+    const updatedSafari = $apps.get().find((a) => a.path === '/Applications/Safari.app');
+    expect(updatedSafari?.has_custom_icon).toBe(true);
+    expect(updatedSafari?.updatedAt).toBeGreaterThanOrEqual(before);
+
+    updateAppIconState('/Applications/Safari.app', false);
+    const restoredSafari = $apps.get().find((a) => a.path === '/Applications/Safari.app');
+    expect(restoredSafari?.has_custom_icon).toBe(false);
+    expect(restoredSafari?.updatedAt).toBeGreaterThanOrEqual(before);
   });
 });

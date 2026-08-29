@@ -8,6 +8,7 @@ export async function injectIconApi(payload: InjectPayload): Promise<ApiResponse
   return request<ApiResponse>('/api/inject', {
     method: 'POST',
     body: JSON.stringify(payload),
+    timeoutMs: 60000,
   });
 }
 
@@ -25,6 +26,7 @@ export async function batchAutoFetchApi(
       auto_fetch: true,
       refresh,
     }),
+    timeoutMs: 60000,
   });
 }
 
@@ -39,6 +41,7 @@ export async function restoreIconApi(appPath: string, refresh: boolean = true): 
   return request<ApiResponse>('/api/restore', {
     method: 'POST',
     body: JSON.stringify(payload),
+    timeoutMs: 60000,
   });
 }
 

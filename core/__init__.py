@@ -24,6 +24,8 @@ from .bridge import (
 )
 
 from .mac_utils import (
+    is_system_protected_path,
+    elevate_app_permissions,
     get_running_process_paths,
     scan_all_apps,
     refresh_mac_cache,
@@ -56,6 +58,8 @@ __all__ = [
     "get_app_icon_png_path",
     "set_app_icon",
     "restore_app_icon",
+    "is_system_protected_path",
+    "elevate_app_permissions",
     "get_running_process_paths",
     "scan_all_apps",
     "refresh_mac_cache",

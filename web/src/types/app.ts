@@ -10,6 +10,7 @@ export interface MacApp {
   has_custom_icon: boolean;
   is_running?: boolean;
   category?: string;
+  updatedAt?: number;
 }
 
 export type AppFilterType = 'all' | 'custom' | 'native' | 'running';

@@ -70,6 +70,78 @@ describe('BatchService Engine (INJC-03, D-04, D-05, D-06)', () => {
       expect(rows[0]?.matchStatus).toBe('not_found');
       expect(rows[0]?.matchedHit).toBeNull();
     });
+
+    it('should strip common suffixes in Level 2 if Level 1 yields 0 hits', async () => {
+      const searchSpy = vi.spyOn(macosiconsApi, 'searchMacosiconsApi').mockImplementation(async (query) => {
+        if (query === 'MacDroid Pro') return [];
+        if (query === 'MacDroid') {
+          return [
+            {
+              id: 'icon-macdroid',
+              appName: 'MacDroid Dark',
+              author: 'Designer',
+              downloads: 50,
+              previewUrl: 'https://example.com/p.png',
+              icnsUrl: 'https://example.com/i.icns',
+            },
+          ];
+        }
+        return [];
+      });
+
+      const app: MacApp = { name: 'MacDroid Pro', bundle_id: 'com.eltima.macdroid', path: '/Applications/MacDroid Pro.app', has_custom_icon: false };
+      const rows = await BatchService.autoMatchApps([app]);
+
+      expect(rows[0]?.matchStatus).toBe('matched');
+      expect(rows[0]?.matchedHit?.appName).toBe('MacDroid Dark');
+      expect(searchSpy).toHaveBeenCalledWith('MacDroid Pro');
+      expect(searchSpy).toHaveBeenCalledWith('MacDroid');
+    });
+
+    it('should fallback to first distinct word in Level 3 if Level 1 and 2 yield 0 hits', async () => {
+      const searchSpy = vi.spyOn(macosiconsApi, 'searchMacosiconsApi').mockImplementation(async (query) => {
+        if (query === 'Affinity Publisher 2') return [];
+        if (query === 'Affinity') {
+          return [
+            {
+              id: 'icon-affinity',
+              appName: 'Affinity Suite',
+              author: 'Designer',
+              downloads: 150,
+              previewUrl: 'https://example.com/p.png',
+              icnsUrl: 'https://example.com/i.icns',
+            },
+          ];
+        }
+        return [];
+      });
+
+      const app: MacApp = { name: 'Affinity Publisher 2', bundle_id: 'com.seriflabs.affinitypublisher2', path: '/Applications/Affinity Publisher 2.app', has_custom_icon: false };
+      const rows = await BatchService.autoMatchApps([app]);
+
+      expect(rows[0]?.matchStatus).toBe('matched');
+      expect(rows[0]?.matchedHit?.appName).toBe('Affinity Suite');
+      expect(searchSpy).toHaveBeenCalledWith('Affinity');
+    });
+
+    it('should reject irrelevant candidate hits and set matchStatus to not_found', async () => {
+      vi.spyOn(macosiconsApi, 'searchMacosiconsApi').mockResolvedValue([
+        {
+          id: 'icon-xcode',
+          appName: 'Xcode Pro Dark',
+          author: 'ryandxter',
+          downloads: 3000,
+          previewUrl: 'https://example.com/xcode.png',
+          icnsUrl: 'https://example.com/xcode.icns',
+        },
+      ]);
+
+      const app: MacApp = { name: 'LumaBooth', bundle_id: 'com.lumasoftware.lumabooth', path: '/Applications/LumaBooth.app', has_custom_icon: false };
+      const rows = await BatchService.autoMatchApps([app]);
+
+      expect(rows[0]?.matchStatus).toBe('not_found');
+      expect(rows[0]?.matchedHit).toBeNull();
+    });
   });
 
   describe('Sequential Batch Injection & Atomic Dock Restart (D-05, D-06)', () => {

@@ -66,3 +66,18 @@ export async function executeFullDoctorRepairApi(): Promise<ApiResponse> {
     }),
   });
 }
+
+/**
+ * Auto-heals 0-byte or corrupted Icon\r custom icon files and broken FinderInfo/ResourceFork extended attributes.
+ */
+export async function healCorruptIconsApi(appPath?: string): Promise<ApiResponse> {
+  return request<ApiResponse>('/api/clean-launchpad', {
+    method: 'POST',
+    body: JSON.stringify({
+      target: 'heal',
+      app_path: appPath,
+      refresh: true,
+    }),
+    timeoutMs: 60000,
+  });
+}

@@ -148,12 +148,26 @@ def mock_swift_bridge(monkeypatch):
 
         cmd_str = " ".join(cmd_args)
 
-        if "swift" in cmd_str:
+        if "launchpad_helper" in cmd_str:
+            stdout = "SUCCESS\n"
+            if "fail_mode" in cmd_str:
+                stdout = "FAILED\n"
+            if len(cmd_args) >= 4 and cmd_args[1] in ("get", "get_icon"):
+                out_path = cmd_args[3]
+                try:
+                    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+                    with open(out_path, "wb") as f:
+                        f.write(b"FAKE_PNG_CACHE_DATA")
+                except Exception:
+                    pass
+            return subprocess.CompletedProcess(args=cmd_args, returncode=0, stdout=stdout, stderr="")
+
+        elif "swift" in cmd_str:
             stdout = "SUCCESS\n"
             if "fail_mode" in cmd_str:
                 stdout = "FAILED\n"
             # If it's get_icon command, write fake cached PNG to destination file (cmd_args[4])
-            if len(cmd_args) >= 5 and cmd_args[2] == "get_icon":
+            if len(cmd_args) >= 5 and cmd_args[2] in ("get", "get_icon"):
                 out_path = cmd_args[4]
                 try:
                     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -164,6 +178,19 @@ def mock_swift_bridge(monkeypatch):
 
             return subprocess.CompletedProcess(args=cmd_args, returncode=0, stdout=stdout, stderr="")
 
+        elif "sips" in cmd_str:
+            if "--out" in cmd_args:
+                out_idx = cmd_args.index("--out") + 1
+                if out_idx < len(cmd_args):
+                    out_path = cmd_args[out_idx]
+                    try:
+                        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+                        with open(out_path, "wb") as f:
+                            f.write(b"FAKE_PNG_SIPS_DATA")
+                    except Exception:
+                        pass
+            return subprocess.CompletedProcess(args=cmd_args, returncode=0, stdout="", stderr="")
+
         elif "chmod" in cmd_str or "chown" in cmd_str:
             return subprocess.CompletedProcess(args=cmd_args, returncode=0, stdout="", stderr="")
         elif "getconf" in cmd_str:
@@ -171,7 +198,7 @@ def mock_swift_bridge(monkeypatch):
         elif "ps" in cmd_str:
             stdout = "/Applications/TestApp.app/Contents/MacOS/TestApp\n/usr/bin/login\n"
             return subprocess.CompletedProcess(args=cmd_args, returncode=0, stdout=stdout, stderr="")
-        elif "defaults" in cmd_str or "killall" in cmd_str or "rm" in cmd_str:
+        elif "defaults" in cmd_str or "killall" in cmd_str or "rm" in cmd_str or "xattr" in cmd_str or "touch" in cmd_str:
             return subprocess.CompletedProcess(args=cmd_args, returncode=0, stdout="", stderr="")
 
         return original_run(cmd, *args, **kwargs)

@@ -269,4 +269,30 @@ describe('AppCard Component', () => {
     card.destroy();
     expect(document.body.contains(el)).toBe(false);
   });
+
+  it('should reactively reload <img src> with version timestamp when store updates', () => {
+    const card = new AppCard(mockAppCustomRunning, 'grid');
+    const el = card.render();
+    document.body.appendChild(el);
+
+    const img = el.querySelector('img') as HTMLImageElement;
+    expect(img).not.toBeNull();
+    const initialSrc = img.src;
+
+    // Trigger update in $apps with fresh updatedAt
+    const timestamp = 1700000000000;
+    setApps([
+      {
+        ...mockAppCustomRunning,
+        updatedAt: timestamp,
+        has_custom_icon: true,
+      },
+      mockAppNativeSystem,
+    ]);
+
+    expect(img.src).toContain(`v=${timestamp}`);
+    expect(img.src).not.toBe(initialSrc);
+
+    card.destroy();
+  });
 });

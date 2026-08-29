@@ -22,3 +22,20 @@ def test_helper_cli_usage():
     res = run_command([helper], timeout=5)
     assert res.returncode == 1
     assert "Usage: launchpad_helper" in res.stdout or "Usage: launchpad_helper" in res.stderr
+    assert "get" in res.stdout or "get" in res.stderr
+
+
+def test_helper_cli_get_icon(tmp_path):
+    """Verifies executing precompiled launchpad_helper get command extracts valid PNG."""
+    helper = get_precompiled_helper_path()
+    assert helper is not None
+    calc_path = "/System/Applications/Calculator.app"
+    if not os.path.exists(calc_path):
+        calc_path = "/Applications/Safari.app"
+    if os.path.exists(calc_path):
+        out_png = tmp_path / "calc_icon.png"
+        res = run_command([helper, "get", calc_path, str(out_png)], timeout=10)
+        assert res.success is True
+        assert os.path.exists(out_png)
+        assert os.path.getsize(out_png) > 0
+

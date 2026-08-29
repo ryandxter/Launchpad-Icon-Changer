@@ -86,6 +86,30 @@ describe('RightInspector & AppMetaInspector Components', () => {
     expect($activeView.get()).toBe('gallery');
   });
 
+  it('should render auto-elevation badge when an app is root-owned or non-writable', () => {
+    const rootApps: MacApp[] = [
+      {
+        app_path: '/Applications/Docker.app',
+        path: '/Applications/Docker.app',
+        name: 'Docker',
+        bundle_id: 'com.docker.docker',
+        version: '4.25.0',
+        architecture: 'arm64',
+        has_custom_icon: false,
+        is_running: false,
+        is_root_owned: true,
+        is_writable: false,
+      },
+    ];
+    setApps(rootApps);
+    $selectedAppPaths.set(new Set(['/Applications/Docker.app']));
+
+    const metaCard = element.querySelector('#app-meta-inspector-card') as HTMLElement;
+    const elevationBadge = metaCard.querySelector('#badge-inspector-root-elevation') as HTMLElement;
+    expect(elevationBadge).not.toBeNull();
+    expect(elevationBadge.textContent).toContain('Auto-Elevates on Inject');
+  });
+
   it('should clean up on destroy', () => {
     inspector.destroy();
     expect(document.body.contains(element)).toBe(false);

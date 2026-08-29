@@ -40,8 +40,14 @@ from core.bridge import (
     get_app_icon_png_path,
     set_app_icon,
     restore_app_icon,
+    invalidate_app_icon_cache,
 )
 from core.mac_utils import (
+    is_system_protected_path,
+    elevate_app_permissions,
+    elevate_batch_app_permissions,
+    ensure_app_writable,
+    heal_corrupted_custom_icon,
     scan_all_apps,
     refresh_mac_cache,
     clean_launchpad_ghost_icons,
@@ -323,6 +329,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
             self._handle_post_inject(payload)
         elif parsed_path == "/api/restore":
             self._handle_post_restore(payload)
+        elif parsed_path in ["/api/apps/elevate", "/api/elevate"]:
+            self._handle_post_elevate(payload)
         elif parsed_path in ["/api/refresh-dock", "/api/refresh"]:
             self._handle_post_refresh_dock()
         elif parsed_path == "/api/clean-launchpad":
@@ -418,6 +426,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
             self._send_json({"error": "App path missing or invalid"}, status=404)
             return
 
+        # Support ?v= or ?version= timestamp cache-busting
+        version = params.get("v", params.get("version", [""]))[0]
+
         png_path = get_app_icon_png_path(app_path)
         if png_path and os.path.exists(png_path):
             try:
@@ -426,7 +437,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 self.send_response(200)
                 self.send_header("Content-Type", "image/png")
                 self._set_cors_headers()
-                self.send_header("Cache-Control", "public, max-age=86400")
+                self.send_header("Cache-Control", "no-cache, must-revalidate")
+                if version:
+                    self.send_header("ETag", f'"{version}"')
                 self.send_header("Content-Length", str(len(content)))
                 self.end_headers()
                 self.wfile.write(content)
@@ -467,6 +480,17 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
         # Batch injection mode: { "apps": [ { "app_path": "...", "icon_url": "..." }, ... ], "auto_fetch": true }
         if "apps" in payload and isinstance(payload["apps"], list):
+            # Scan all target apps upfront for batch elevation (prompt user EXACTLY ONCE)
+            target_paths = []
+            for item in payload["apps"]:
+                app_p = item.get("app_path") or item.get("appPath", "")
+                if app_p and os.path.exists(app_p) and not is_system_protected_path(app_p):
+                    target_paths.append(app_p)
+
+            unwritable_paths = [p for p in target_paths if not os.access(p, os.W_OK)]
+            if unwritable_paths:
+                elevate_batch_app_permissions(unwritable_paths)
+
             success_count = 0
             for item in payload["apps"]:
                 app_p = item.get("app_path") or item.get("appPath", "")
@@ -481,9 +505,11 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 if auto_fetch:
                     name = app_n or os.path.basename(app_p).replace(".app", "")
                     if download_and_inject_from_api(app_p, name, refresh=False):
+                        invalidate_app_icon_cache(app_p)
                         success_count += 1
                 else:
                     if self._execute_single_inject(app_p, app_n, icon_u, icon_p, icon_b64):
+                        invalidate_app_icon_cache(app_p)
                         success_count += 1
 
             if refresh and success_count > 0:
@@ -516,6 +542,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 refresh_mac_cache()
 
         if ok:
+            invalidate_app_icon_cache(app_path)
             self._send_json({"success": True, "message": f"Icon successfully injected into {os.path.basename(app_path)}"})
         else:
             self._send_json({"success": False, "error": f"Failed to inject icon into {os.path.basename(app_path)}"}, status=500)
@@ -569,9 +596,54 @@ class StudioHandler(SimpleHTTPRequestHandler):
             refresh_mac_cache()
 
         if ok:
+            invalidate_app_icon_cache(app_path)
             self._send_json({"success": True, "message": f"Icon restored for {os.path.basename(app_path)}"})
         else:
             self._send_json({"success": False, "error": f"Failed to restore icon for {os.path.basename(app_path)}"}, status=500)
+
+    def _handle_post_elevate(self, payload: dict):
+        app_paths = payload.get("app_paths") or payload.get("appPaths")
+        if isinstance(app_paths, list) and app_paths:
+            ok = elevate_batch_app_permissions(app_paths)
+            if ok:
+                self._send_json({
+                    "success": True,
+                    "message": f"Successfully elevated permissions for {len(app_paths)} apps",
+                    "is_writable": True,
+                    "isWritable": True
+                })
+            else:
+                self._send_json({
+                    "success": False,
+                    "error": "Failed to elevate permissions for batch applications"
+                }, status=500)
+            return
+
+        app_path = payload.get("app_path") or payload.get("appPath", "")
+        if not app_path or not os.path.exists(app_path):
+            self._send_json({"success": False, "error": "Application path missing or invalid"}, status=400)
+            return
+
+        if is_system_protected_path(app_path):
+            self._send_json({
+                "success": False,
+                "error": "Cannot elevate system-protected application (SIP-protected)"
+            }, status=403)
+            return
+
+        ok = elevate_app_permissions(app_path)
+        if ok:
+            self._send_json({
+                "success": True,
+                "message": f"Successfully elevated permissions for {os.path.basename(app_path)}",
+                "is_writable": True,
+                "isWritable": True
+            })
+        else:
+            self._send_json({
+                "success": False,
+                "error": f"Failed to elevate permissions for {os.path.basename(app_path)}"
+            }, status=500)
 
     def _handle_post_refresh_dock(self):
         refresh_mac_cache()
@@ -607,6 +679,24 @@ class StudioHandler(SimpleHTTPRequestHandler):
             else:
                 success = False
                 messages.append("Failed to clean orphaned records")
+
+        if target in ["heal", "corrupt_icons"] or payload.get("app_path"):
+            app_p = payload.get("app_path", "")
+            if app_p and os.path.exists(app_p):
+                ok = heal_corrupted_custom_icon(app_p)
+                if ok:
+                    total_deleted += 1
+                    messages.append(f"Auto-healed corrupted custom icon for {os.path.basename(app_p)}")
+                else:
+                    messages.append(f"No corrupt icon found for {os.path.basename(app_p)}")
+            else:
+                try:
+                    scanned = scan_all_apps()
+                    healed_cnt = sum(1 for a in scanned if heal_corrupted_custom_icon(a.get("path", "")))
+                    total_deleted += healed_cnt
+                    messages.append(f"Auto-healed {healed_cnt} corrupted custom icons")
+                except Exception as e:
+                    messages.append(f"Failed to auto-heal corrupt icons: {e}")
 
         if target in ["layout", "rebuild"] or rebuild:
             run_command(["defaults", "write", "com.apple.dock", "ResetLaunchPad", "-bool", "true"])

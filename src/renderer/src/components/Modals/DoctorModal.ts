@@ -89,7 +89,85 @@ export class DoctorModal extends BaseComponent {
     anomalySection.appendChild(anomalyHeader);
     anomalySection.appendChild(anomalyList);
 
-    // 4. Action Suite (Primary Repair + Advanced Action Strip)
+    // 4. macOS Permissions & Gatekeeper Assistant Section
+    const permissionsAssistant = document.createElement('div');
+    permissionsAssistant.id = 'doctor-permissions-assistant';
+    permissionsAssistant.className =
+      'p-4 rounded-xl bg-surface-container/70 border border-glass-border flex flex-col gap-3 shadow-xs';
+    permissionsAssistant.innerHTML = `
+      <div class="flex items-center justify-between border-b border-glass-border/60 pb-2.5">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center border border-amber-500/25">
+            <span class="material-symbols-outlined text-[17px]">security</span>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-on-surface">macOS Permissions & Gatekeeper Assistant</h4>
+            <p class="text-[10px] text-on-surface-variant">Resolve quarantine blocks, Full Disk Access, and App Management permissions</p>
+          </div>
+        </div>
+        <span class="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-surface-container-high text-on-surface-variant border border-glass-border">
+          macOS Security
+        </span>
+      </div>
+
+      <!-- Gatekeeper Quarantine Bypass -->
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-on-surface flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[13px] text-primary">terminal</span>
+            <span>Gatekeeper Quarantine Removal (xattr)</span>
+          </span>
+          <span class="text-[10px] text-on-surface-variant">Run in Terminal if app is blocked or damaged</span>
+        </div>
+        <div class="flex items-center gap-2 p-2 rounded-lg bg-surface-container-lowest/90 border border-glass-border">
+          <code class="text-[11px] font-mono text-emerald-400 flex-1 select-all break-all" id="text-xattr-cmd">xattr -cr "/Applications/Launchpad Icon Studio.app"</code>
+          <button id="btn-copy-xattr-cmd" class="px-2.5 py-1 rounded-md bg-surface-container hover:bg-surface-container-high text-[10px] font-bold text-on-surface border border-glass-border transition-colors cursor-pointer flex items-center gap-1 shrink-0" title="Copy terminal command">
+            <span class="material-symbols-outlined text-[13px]">content_copy</span>
+            <span>Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Permissions Checklist Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+        <div class="p-2.5 rounded-lg bg-surface-container-lowest/60 border border-glass-border flex flex-col gap-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-on-surface flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px] text-sky-400">database</span>
+              <span>Full Disk Access</span>
+            </span>
+            <span class="text-[9px] font-bold text-sky-400 bg-sky-500/10 px-1.5 py-0.5 rounded">SQLite DB</span>
+          </div>
+          <p class="text-[10px] text-on-surface-variant leading-relaxed">
+            Grants read/write permissions to Launchpad SQLite database in <code class="text-[9px] font-mono text-on-surface">com.apple.dock.launchpad</code>.
+          </p>
+          <span class="text-[9px] text-outline-variant font-medium mt-0.5">
+            System Settings → Privacy & Security → Full Disk Access
+          </span>
+        </div>
+
+        <div class="p-2.5 rounded-lg bg-surface-container-lowest/60 border border-glass-border flex flex-col gap-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-on-surface flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px] text-emerald-400">folder_special</span>
+              <span>App Management</span>
+            </span>
+            <span class="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">/Applications</span>
+          </div>
+          <p class="text-[10px] text-on-surface-variant leading-relaxed">
+            Allows modifying icons inside <code class="text-[9px] font-mono text-on-surface">/Applications</code> bundles without repeated system approval prompts.
+          </p>
+          <span class="text-[9px] text-outline-variant font-medium mt-0.5">
+            System Settings → Privacy & Security → App Management
+          </span>
+        </div>
+      </div>
+    `;
+
+    const copyBtn = permissionsAssistant.querySelector('#btn-copy-xattr-cmd');
+    copyBtn?.addEventListener('click', () => this.handleCopyXattrCommand());
+
+    // 5. Action Suite (Primary Repair + Advanced Action Strip)
     const actionSuite = document.createElement('div');
     actionSuite.className = 'flex flex-col gap-3 pt-3 border-t border-glass-border';
 
@@ -138,7 +216,18 @@ export class DoctorModal extends BaseComponent {
     `;
     restartDockBtn.addEventListener('click', () => this.handleRestartDock());
 
+    const healIconsBtn = document.createElement('button');
+    healIconsBtn.id = 'btn-heal-corrupt-icons';
+    healIconsBtn.className =
+      'flex-1 py-2 px-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold border border-glass-border transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm';
+    healIconsBtn.innerHTML = `
+      <span class="material-symbols-outlined text-[15px] text-emerald-400">healing</span>
+      <span>Auto-Heal Icons</span>
+    `;
+    healIconsBtn.addEventListener('click', () => this.handleHealCorruptIcon());
+
     secondaryStrip.appendChild(purgeOrphansBtn);
+    secondaryStrip.appendChild(healIconsBtn);
     secondaryStrip.appendChild(resetLayoutBtn);
     secondaryStrip.appendChild(restartDockBtn);
 
@@ -148,6 +237,7 @@ export class DoctorModal extends BaseComponent {
     card.appendChild(header);
     card.appendChild(scorecardGrid);
     card.appendChild(anomalySection);
+    card.appendChild(permissionsAssistant);
     card.appendChild(actionSuite);
     backdrop.appendChild(card);
 
@@ -303,7 +393,7 @@ export class DoctorModal extends BaseComponent {
         <span class="text-[10px] uppercase font-bold text-outline-variant">Anomalies Detected</span>
         <div class="flex flex-col gap-0.5 mt-1">
           <span class="text-sm font-bold ${report.anomalies.length > 0 ? 'text-amber-400' : 'text-on-surface'} font-mono">${report.anomalies.length} Issues Found</span>
-          <span class="text-[11px] text-on-surface-variant">${report.orphanedCount} Orphans • ${report.duplicateCount} Dups</span>
+          <span class="text-[11px] text-on-surface-variant">${report.orphanedCount} Orphans • ${report.duplicateCount} Dups${report.corruptIconCount ? ` • ${report.corruptIconCount} Corrupt` : ''}</span>
         </div>
       </div>
     `;
@@ -357,8 +447,18 @@ export class DoctorModal extends BaseComponent {
         `;
       }
 
+      let actionBtnHtml = '';
+      if (anom.type === 'corrupt_icon') {
+        actionBtnHtml = `
+          <button class="btn-heal-single-icon px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-xs font-bold transition-all cursor-pointer flex items-center gap-1 shrink-0 shadow-sm" data-path="${anom.path || ''}" title="Auto-Heal 0-byte Icon\\r">
+            <span class="material-symbols-outlined text-[14px]">healing</span>
+            <span>Auto-Heal</span>
+          </button>
+        `;
+      }
+
       card.innerHTML = `
-        <div class="flex flex-col gap-1 min-w-0">
+        <div class="flex flex-col gap-1 min-w-0 flex-1">
           <div class="flex items-center gap-2 flex-wrap">
             ${severityBadge}
             <span class="text-xs font-bold text-on-surface">${anom.title}</span>
@@ -369,10 +469,20 @@ export class DoctorModal extends BaseComponent {
             <span>${anom.suggestedAction}</span>
           </span>
         </div>
+        ${actionBtnHtml}
       `;
 
       this.anomalyListContainer.appendChild(card);
     }
+
+    const healBtns = this.anomalyListContainer.querySelectorAll('.btn-heal-single-icon');
+    healBtns.forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const targetPath = (btn as HTMLElement).getAttribute('data-path') || '';
+        await this.handleHealCorruptIcon(targetPath || undefined);
+      });
+    });
   }
 
   public async handleFullRepair(): Promise<void> {
@@ -441,6 +551,27 @@ export class DoctorModal extends BaseComponent {
     }
   }
 
+  public async handleHealCorruptIcon(appPath?: string): Promise<void> {
+    showToast({
+      title: 'Auto-Healing Icon',
+      message: 'Repairing 0-byte Icon\\r and stripping broken FinderInfo...',
+      type: 'info',
+    });
+
+    try {
+      const res = await DoctorService.healCorruptIcons(appPath);
+      showToast({
+        title: res.success ? 'Icon Auto-Healed' : 'Healing Notice',
+        message: res.message,
+        type: res.success ? 'success' : 'warning',
+      });
+      await this.runScan();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to auto-heal corrupt icon.';
+      showToast({ title: 'Error', message: msg, type: 'error' });
+    }
+  }
+
   public async handleResetLayout(): Promise<void> {
     showToast({
       title: 'Resetting Layout',
@@ -481,4 +612,33 @@ export class DoctorModal extends BaseComponent {
       showToast({ title: 'Error', message: msg, type: 'error' });
     }
   }
+
+  public async handleCopyXattrCommand(): Promise<void> {
+    const cmd = DoctorService.getGatekeeperBypassCommand();
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(cmd);
+      } else {
+        const tempTextArea = document.createElement('textarea');
+        tempTextArea.value = cmd;
+        document.body.appendChild(tempTextArea);
+        tempTextArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempTextArea);
+      }
+      showToast({
+        title: 'Command Copied',
+        message: 'Paste into Terminal to strip Gatekeeper quarantine flags.',
+        type: 'success',
+        durationMs: 4000,
+      });
+    } catch {
+      showToast({
+        title: 'Copy Failed',
+        message: 'Please manually copy: ' + cmd,
+        type: 'warning',
+      });
+    }
+  }
 }
+

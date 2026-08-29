@@ -1,7 +1,7 @@
 import { BaseComponent } from '../Common/BaseComponent';
 import { getAppIconUrl } from '@/api/appsApi';
 import { InjectionService } from '@/services/injectionService';
-import { $selectedAppPaths, toggleAppSelection } from '@/stores/appStore';
+import { $apps, $selectedAppPaths, toggleAppSelection } from '@/stores/appStore';
 import { setActiveView } from '@/stores/uiStore';
 import { DropzoneController } from '@/utils/dragGuard';
 import { Icons, lucideSvg } from '@/utils/icons';
@@ -22,6 +22,7 @@ export class AppCard extends BaseComponent {
   private cardElement: HTMLElement | null = null;
   private checkboxElement: HTMLInputElement | null = null;
   private restoreBtn: HTMLElement | null = null;
+  private imgElement: HTMLImageElement | null = null;
   private dropzoneController = new DropzoneController();
   private cleanupDropzone?: () => void;
   private tooltipCleanups: (() => void)[] = [];
@@ -72,6 +73,24 @@ export class AppCard extends BaseComponent {
       this.updateSelectionVisuals(selectedPaths.has(this.app.path));
     });
 
+    this.subscribe($apps, (allApps) => {
+      const updated = allApps.find((a) => a.path === this.app.path || a.app_path === this.app.path);
+      if (updated) {
+        const iconChanged =
+          updated.has_custom_icon !== this.app.has_custom_icon ||
+          updated.updatedAt !== this.app.updatedAt;
+        this.app = updated;
+        if (iconChanged) {
+          if (this.imgElement) {
+            this.imgElement.src = getAppIconUrl(this.app.path, this.app.updatedAt);
+          }
+          if (this.restoreBtn) {
+            this.restoreBtn.classList.toggle('hidden', !this.app.has_custom_icon);
+          }
+        }
+      }
+    });
+
     this.container = card;
     return card;
   }
@@ -89,7 +108,8 @@ export class AppCard extends BaseComponent {
       'w-20 h-20 rounded-[22.5%] bg-white/5 border border-white/10 p-2 flex items-center justify-center relative overflow-hidden shadow-inset-sheen mb-3';
 
     const img = document.createElement('img');
-    img.src = getAppIconUrl(this.app.path);
+    this.imgElement = img;
+    img.src = getAppIconUrl(this.app.path, this.app.updatedAt);
     img.alt = this.app.name;
     img.className = 'w-full h-full object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]';
     img.loading = 'lazy';
@@ -196,7 +216,8 @@ export class AppCard extends BaseComponent {
       'w-12 h-12 rounded-[22.5%] bg-white/5 border border-white/10 p-1 flex items-center justify-center relative overflow-hidden shrink-0 shadow-inset-sheen';
 
     const img = document.createElement('img');
-    img.src = getAppIconUrl(this.app.path);
+    this.imgElement = img;
+    img.src = getAppIconUrl(this.app.path, this.app.updatedAt);
     img.alt = this.app.name;
     img.className = 'w-full h-full object-contain drop-shadow-sm';
     img.loading = 'lazy';
@@ -450,6 +471,10 @@ export class AppCard extends BaseComponent {
 
           if (res.success) {
             this.app.has_custom_icon = true;
+            this.app.updatedAt = Date.now();
+            if (this.imgElement) {
+              this.imgElement.src = getAppIconUrl(this.app.path, this.app.updatedAt);
+            }
             if (this.restoreBtn) {
               this.restoreBtn.classList.remove('hidden');
             }
@@ -477,6 +502,10 @@ export class AppCard extends BaseComponent {
       const res = await InjectionService.restoreIcon(this.app.path, this.app.name, true);
       if (res.success) {
         this.app.has_custom_icon = false;
+        this.app.updatedAt = Date.now();
+        if (this.imgElement) {
+          this.imgElement.src = getAppIconUrl(this.app.path, this.app.updatedAt);
+        }
         if (this.restoreBtn) {
           this.restoreBtn.classList.add('hidden');
         }
@@ -501,6 +530,7 @@ export class AppCard extends BaseComponent {
     this.cardElement = null;
     this.checkboxElement = null;
     this.restoreBtn = null;
+    this.imgElement = null;
     super.destroy();
   }
 }

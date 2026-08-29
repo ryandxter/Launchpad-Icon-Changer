@@ -350,7 +350,7 @@ def test_busy_timeout_lock_resilience(mock_ventura_db, monkeypatch):
     cursor.execute("PRAGMA busy_timeout;")
     row = cursor.fetchone()
     conn.close()
-    assert row is not None and row[0] == 5000
+    assert row is not None and row[0] == 10000
 
     # Test lock resilience: open EXCLUSIVE lock on database in background thread
     lock_acquired = threading.Event()
@@ -454,3 +454,106 @@ def test_rest_api_clean_launchpad(studio_server, mock_ventura_db, monkeypatch):
     assert status == 200
     res_data = json.loads(content.decode("utf-8"))
     assert res_data["success"] is True
+
+
+def test_clean_orphaned_launchpad_records_bundle_id_resolution(mock_sequoia_db, monkeypatch, tmp_path):
+    """
+    Tests that clean_orphaned_launchpad_records preserves apps when the title differs from disk filename,
+    resolving through bundle ID and nested directories.
+    """
+    # Create fake installed apps
+    app_folder = tmp_path / "Apps"
+    app_folder.mkdir()
+    
+    # 1. Cloudflare WARP app (nested in Apps/Cloudflare/Cloudflare WARP.app, title in DB is 'WARP')
+    nested_warp = app_folder / "Cloudflare" / "Cloudflare WARP.app"
+    nested_warp.mkdir(parents=True)
+    plist_dir = nested_warp / "Contents"
+    plist_dir.mkdir()
+    with open(plist_dir / "Info.plist", "wb") as f:
+        plistlib.dump({"CFBundleIdentifier": "com.cloudflare.1dot1dot1dot1.macos"}, f)
+
+    # 2. BlueStacks app (title in DB is 'BlueStacks', disk path is 'BlueStacks App Player.app')
+    bluestacks = app_folder / "BlueStacks App Player.app"
+    bluestacks.mkdir()
+    bs_plist_dir = bluestacks / "Contents"
+    bs_plist_dir.mkdir()
+    with open(bs_plist_dir / "Info.plist", "wb") as f:
+        plistlib.dump({"CFBundleIdentifier": "com.bluestacks.blue"}, f)
+
+    # 3. True Orphan App (does not exist anywhere)
+    
+    conn = sqlite3.connect(mock_sequoia_db)
+    cursor = conn.cursor()
+    # Insert Warp with differing title and NO path in DB
+    cursor.execute(
+        "INSERT INTO apps (item_id, title, bundleid, flags, path) VALUES (501, 'WARP', 'com.cloudflare.1dot1dot1dot1.macos', 0, NULL)"
+    )
+    cursor.execute("INSERT INTO items (item_id, parent_id, type, flags) VALUES (501, 1, 1, 0)")
+
+    # Insert BlueStacks with differing title and NO path in DB
+    cursor.execute(
+        "INSERT INTO apps (item_id, title, bundleid, flags, path) VALUES (502, 'BlueStacks', 'com.bluestacks.blue', 0, NULL)"
+    )
+    cursor.execute("INSERT INTO items (item_id, parent_id, type, flags) VALUES (502, 1, 1, 0)")
+
+    # Insert True Orphan
+    cursor.execute(
+        "INSERT INTO apps (item_id, title, bundleid, flags, path) VALUES (503, 'OldDeletedApp', 'com.nonexistent.orphan', 0, NULL)"
+    )
+    cursor.execute("INSERT INTO items (item_id, parent_id, type, flags) VALUES (503, 1, 1, 0)")
+
+    # Insert Blank Ghost Record
+    cursor.execute(
+        "INSERT INTO apps (item_id, title, bundleid, flags, path) VALUES (504, NULL, NULL, 0, NULL)"
+    )
+    cursor.execute("INSERT INTO items (item_id, parent_id, type, flags) VALUES (504, 1, 1, 0)")
+
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setattr("core.mac_utils.get_launchpad_db_path", lambda: mock_sequoia_db)
+    
+    # Mock scan_all_apps returning the installed apps
+    mock_scanned = [
+        {
+            "name": "Cloudflare WARP",
+            "path": str(nested_warp),
+            "bundle_id": "com.cloudflare.1dot1dot1dot1.macos",
+            "bundleId": "com.cloudflare.1dot1dot1dot1.macos",
+            "has_custom_icon": False,
+            "is_running": False,
+            "category": "Utilities",
+        },
+        {
+            "name": "BlueStacks App Player",
+            "path": str(bluestacks),
+            "bundle_id": "com.bluestacks.blue",
+            "bundleId": "com.bluestacks.blue",
+            "has_custom_icon": False,
+            "is_running": False,
+            "category": "Games",
+        },
+    ]
+    monkeypatch.setattr("core.mac_utils.scan_all_apps", lambda: mock_scanned)
+
+    success, deleted_count = clean_orphaned_launchpad_records()
+    assert success is True
+    # 503 (orphan) and 504 (blank ghost) should be deleted -> 2 deleted
+    assert deleted_count == 2
+
+    conn = sqlite3.connect(mock_sequoia_db)
+    cursor = conn.cursor()
+    cursor.execute("SELECT item_id FROM apps WHERE item_id = 501")
+    assert len(cursor.fetchall()) == 1  # Cloudflare WARP preserved!
+
+    cursor.execute("SELECT item_id FROM apps WHERE item_id = 502")
+    assert len(cursor.fetchall()) == 1  # BlueStacks preserved!
+
+    cursor.execute("SELECT item_id FROM apps WHERE item_id = 503")
+    assert len(cursor.fetchall()) == 0  # Orphan deleted!
+
+    cursor.execute("SELECT item_id FROM apps WHERE item_id = 504")
+    assert len(cursor.fetchall()) == 0  # Blank ghost deleted!
+    conn.close()
+

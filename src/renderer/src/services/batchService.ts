@@ -1,8 +1,148 @@
 import { updateBatchProgress, loadApps } from '@/stores/appStore';
 import { injectIconApi, refreshDockApi, restoreIconApi } from '@/api/injectApi';
-import { searchMacosiconsApi } from '@/api/macosiconsApi';
+import { searchMacosiconsApi, type MacosiconHit } from '@/api/macosiconsApi';
 import { showToast } from '@/stores/toastStore';
 import type { MacApp, BatchCandidateRow } from '@/types/app';
+
+const COMMON_SUFFIXES = [
+  'for Mac',
+  'Assistant',
+  'Editor',
+  'Pro',
+  'Lite',
+  'Manager',
+  'Launcher',
+  'Client',
+  'Studio',
+  'App',
+];
+
+export function stripAppSuffixes(name: string): string {
+  let cleaned = name.trim();
+  let modified = true;
+  while (modified) {
+    modified = false;
+    for (const suffix of COMMON_SUFFIXES) {
+      const regex = new RegExp(`\\s+${suffix}$`, 'i');
+      if (regex.test(cleaned)) {
+        const next = cleaned.replace(regex, '').trim();
+        if (next.length > 0) {
+          cleaned = next;
+          modified = true;
+        }
+      }
+    }
+  }
+  return cleaned;
+}
+
+export function isCandidateRelevant(appName: string, candidate: MacosiconHit): boolean {
+  if (!appName || !candidate || !candidate.appName) return false;
+
+  const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const normApp = normalize(appName);
+  const normHit = normalize(candidate.appName);
+
+  if (normApp.length >= 3 && normHit.length >= 3) {
+    if (normHit.includes(normApp) || normApp.includes(normHit)) {
+      return true;
+    }
+  }
+
+  const STOPWORDS = new Set(['for', 'mac', 'app', 'the', 'and', 'with', 'inc', 'ltd', 'pro', 'lite', 'free', 'edition']);
+  const tokenize = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 2 && !STOPWORDS.has(w));
+
+  const appTokens = tokenize(appName);
+  const hitTokens = tokenize(candidate.appName);
+
+  if (appTokens.length === 0 || hitTokens.length === 0) {
+    return false;
+  }
+
+  for (const token of appTokens) {
+    if (token.length >= 2) {
+      if (hitTokens.includes(token) || candidate.appName.toLowerCase().includes(token)) {
+        return true;
+      }
+    }
+  }
+
+  for (const token of hitTokens) {
+    if (token.length >= 3) {
+      if (appTokens.includes(token) || appName.toLowerCase().includes(token)) {
+        return true;
+      }
+    }
+  }
+
+  if (Array.isArray(candidate.tags)) {
+    for (const tag of candidate.tags) {
+      const normTag = normalize(tag);
+      if (normTag && normTag.length >= 3 && (normApp.includes(normTag) || normTag.includes(normApp))) {
+        return true;
+      }
+      for (const token of appTokens) {
+        if (token.length >= 3 && (normTag === token || normTag.includes(token))) {
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
+}
+
+export async function searchWithMultiLevelQueries(appName: string): Promise<MacosiconHit | null> {
+  const cleanName = appName.trim();
+  if (!cleanName) return null;
+
+  // Level 1: Search exact app name (e.g. "MacDroid")
+  try {
+    const hitsL1 = await searchMacosiconsApi(cleanName);
+    const validHitL1 = hitsL1.find((hit) => isCandidateRelevant(cleanName, hit));
+    if (validHitL1) {
+      return validHitL1;
+    }
+  } catch {
+    // Continue to next level
+  }
+
+  // Level 2: If 0 hits, strip common suffixes ("Assistant", "Editor", "Pro", "Lite", "for Mac", "Manager", "Launcher", "Client", "Studio", "App") and search stripped name
+  const strippedName = stripAppSuffixes(cleanName);
+  if (strippedName && strippedName.toLowerCase() !== cleanName.toLowerCase()) {
+    try {
+      const hitsL2 = await searchMacosiconsApi(strippedName);
+      const validHitL2 = hitsL2.find((hit) => isCandidateRelevant(cleanName, hit));
+      if (validHitL2) {
+        return validHitL2;
+      }
+    } catch {
+      // Continue to next level
+    }
+  }
+
+  // Level 3: If 0 hits and name has multiple words, search first distinct word if length >= 4
+  const words = cleanName.split(/\s+/).filter(Boolean);
+  if (words.length > 1 && words[0] && words[0].length >= 4) {
+    const firstWord = words[0];
+    try {
+      const hitsL3 = await searchMacosiconsApi(firstWord);
+      const validHitL3 = hitsL3.find((hit) => isCandidateRelevant(cleanName, hit));
+      if (validHitL3) {
+        return validHitL3;
+      }
+    } catch {
+      // End of levels
+    }
+  }
+
+  return null;
+}
 
 export class BatchService {
   private static abortController: AbortController | null = null;
@@ -20,7 +160,7 @@ export class BatchService {
   }
 
   /**
-   * Queries macOSIcons API in parallel batches (chunk size 4) for selected applications.
+   * Queries macOSIcons API in parallel batches (chunk size 4) with multi-level search and relevance validation.
    */
   public static async autoMatchApps(
     apps: MacApp[],
@@ -46,15 +186,17 @@ export class BatchService {
           onProgress?.(globalIdx + 1, apps.length, targetRow);
 
           try {
-            const hits = await searchMacosiconsApi(app.name);
-            if (hits.length > 0 && hits[0]) {
-              targetRow.matchedHit = hits[0];
+            const matchedHit = await searchWithMultiLevelQueries(app.name);
+            if (matchedHit) {
+              targetRow.matchedHit = matchedHit;
               targetRow.matchStatus = 'matched';
             } else {
               targetRow.matchStatus = 'not_found';
+              targetRow.matchedHit = null;
             }
           } catch {
             targetRow.matchStatus = 'not_found';
+            targetRow.matchedHit = null;
           }
 
           onProgress?.(globalIdx + 1, apps.length, targetRow);

@@ -43,7 +43,7 @@ export class InjectionService {
     // Optimistic Store Mutation
     const optimisticApps = currentApps.map((a) =>
       a.path === target.appPath || a.app_path === target.appPath
-        ? { ...a, has_custom_icon: true }
+        ? { ...a, has_custom_icon: true, updatedAt: Date.now() }
         : a
     );
     setApps(optimisticApps);
@@ -59,6 +59,14 @@ export class InjectionService {
       });
 
       if (res.success || !res.error) {
+        // Confirm store state with fresh timestamp
+        const confirmedApps = $apps.get().map((a) =>
+          a.path === target.appPath || a.app_path === target.appPath
+            ? { ...a, has_custom_icon: true, updatedAt: Date.now() }
+            : a
+        );
+        setApps(confirmedApps);
+
         recordInjection({
           appPath: target.appPath,
           appName: target.appName,
@@ -83,7 +91,7 @@ export class InjectionService {
         // Revert optimistic update
         const revertedApps = $apps.get().map((a) =>
           a.path === target.appPath || a.app_path === target.appPath
-            ? { ...a, has_custom_icon: previousHasCustomIcon }
+            ? { ...a, has_custom_icon: previousHasCustomIcon, updatedAt: Date.now() }
             : a
         );
         setApps(revertedApps);
@@ -100,7 +108,7 @@ export class InjectionService {
       // Revert optimistic update on exception
       const revertedApps = $apps.get().map((a) =>
         a.path === target.appPath || a.app_path === target.appPath
-          ? { ...a, has_custom_icon: previousHasCustomIcon }
+          ? { ...a, has_custom_icon: previousHasCustomIcon, updatedAt: Date.now() }
           : a
       );
       setApps(revertedApps);
@@ -127,7 +135,7 @@ export class InjectionService {
       const res = await restoreIconApi(appPath, refresh);
       if (res.success || !res.error) {
         const updated = $apps.get().map((a) =>
-          (a.path === appPath || a.app_path === appPath) ? { ...a, has_custom_icon: false } : a
+          (a.path === appPath || a.app_path === appPath) ? { ...a, has_custom_icon: false, updatedAt: Date.now() } : a
         );
         setApps(updated);
 

@@ -9,6 +9,12 @@ export interface ApiResponse<T = unknown> {
   data?: T;
   removed_count?: number;
   removedCount?: number;
+  deleted_count?: number;
+  deletedCount?: number;
+  corrupt_icon_count?: number;
+  corruptIconCount?: number;
+  healed_count?: number;
+  healedCount?: number;
   cleaned_tables?: string[];
   cleanedTables?: string[];
 }

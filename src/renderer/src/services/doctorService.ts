@@ -4,12 +4,13 @@ import {
   cleanGhostRecordsApi,
   resetLaunchpadLayoutApi,
   executeFullDoctorRepairApi,
+  healCorruptIconsApi,
 } from '@/api/doctorApi';
 import { $apps } from '@/stores/appStore';
 
 export interface DatabaseAnomaly {
   id: string;
-  type: 'orphan' | 'ghost' | 'empty_group' | 'duplicate';
+  type: 'orphan' | 'ghost' | 'empty_group' | 'duplicate' | 'corrupt_icon';
   severity: 'low' | 'medium' | 'high';
   title: string;
   details: string;
@@ -27,18 +28,19 @@ export interface DiagnosticScanReport {
   ghostCount: number;
   emptyGroupsCount: number;
   duplicateCount: number;
+  corruptIconCount?: number;
   anomalies: DatabaseAnomaly[];
 }
 
 /**
  * DoctorService (CLOD-03, D-05)
  * Comprehensive Launchpad SQLite integrity scanner, transactional repair engine,
- * and deep icon cache flushing coordinator.
+ * 0-byte corrupt icon auto-healer, and deep icon cache flushing coordinator.
  */
 export class DoctorService {
   /**
    * Scans Launchpad SQLite database integrity, detecting orphaned paths, ghost bundle IDs,
-   * empty folder groups, and duplicate bundle records.
+   * empty folder groups, duplicate bundle records, and 0-byte corrupt icon files.
    */
   public static async runDiagnosticScan(): Promise<DiagnosticScanReport> {
     const apps = $apps.get();
@@ -49,6 +51,7 @@ export class DoctorService {
     let ghostCount = 0;
     let emptyGroupsCount = 0;
     let duplicateCount = 0;
+    let corruptIconCount = 0;
 
     try {
       // 1. Dry run clean check via backend API
@@ -64,6 +67,19 @@ export class DoctorService {
           title: 'Orphaned SQLite Application Records',
           details: `Found ${serverRemoved} database records pointing to non-existent application paths.`,
           suggestedAction: 'Purge orphaned records to free Launchpad slots.',
+        });
+      }
+
+      const serverCorrupt = res.corrupt_icon_count ?? res.corruptIconCount ?? 0;
+      if (serverCorrupt > 0) {
+        corruptIconCount += serverCorrupt;
+        anomalies.push({
+          id: 'anom_corrupt_icons_server',
+          type: 'corrupt_icon',
+          severity: 'high',
+          title: 'Corrupted Custom Icon Records (0-byte Icon\\r)',
+          details: `Found ${serverCorrupt} application bundles with 0-byte or corrupted Icon\\r files causing generic folder fallback.`,
+          suggestedAction: 'Auto-heal bundles to restore true application icons.',
         });
       }
     } catch {
@@ -110,6 +126,23 @@ export class DoctorService {
       }
     }
 
+    // 4. Check for corrupt icon markers on client apps
+    for (const app of apps) {
+      const appRecord = app as { is_corrupt_icon?: boolean; has_corrupt_icon?: boolean; isCorruptIcon?: boolean };
+      if (appRecord.is_corrupt_icon || appRecord.has_corrupt_icon || appRecord.isCorruptIcon) {
+        corruptIconCount++;
+        anomalies.push({
+          id: `anom_corrupt_${app.bundle_id || app.path || Math.random()}`,
+          type: 'corrupt_icon',
+          severity: 'high',
+          title: `Corrupted Custom Icon (${app.name || 'Unknown'})`,
+          details: `Application bundle has a 0-byte or corrupted Icon\\r file causing generic blue folder fallback.`,
+          path: app.path,
+          suggestedAction: 'Auto-heal bundle to restore true application icon.',
+        });
+      }
+    }
+
     const isHealthy = anomalies.length === 0;
     const dbStatus = isHealthy ? 'ok' : anomalies.some((a) => a.severity === 'high') ? 'corrupted' : 'degraded';
 
@@ -122,6 +155,7 @@ export class DoctorService {
       ghostCount,
       emptyGroupsCount,
       duplicateCount,
+      corruptIconCount,
       anomalies,
     };
   }
@@ -171,6 +205,29 @@ export class DoctorService {
   }
 
   /**
+   * Auto-heals 0-byte or corrupted Icon\r custom icon files and broken FinderInfo/ResourceFork xattrs.
+   */
+  public static async healCorruptIcons(appPath?: string): Promise<{ success: boolean; message: string; healedCount: number }> {
+    try {
+      const res = await healCorruptIconsApi(appPath);
+      const refreshRes = await purgeIconCacheApi();
+      const healedCount = res.deleted_count ?? res.removed_count ?? (res.success ? 1 : 0);
+      const success = !!(res.success !== false && refreshRes.success !== false);
+
+      return {
+        success,
+        message: success
+          ? `Corrupted custom icons auto-healed (${healedCount} fixed) and cache refreshed.`
+          : res.error || refreshRes.error || 'Failed to auto-heal corrupt icons.',
+        healedCount,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Auto-heal corrupt icons failed.';
+      return { success: false, message: msg, healedCount: 0 };
+    }
+  }
+
+  /**
    * Flushes macOS LaunchServices and Dock icon cache and triggers single atomic Dock restart.
    */
   public static async flushIconCacheAndRestart(): Promise<{ success: boolean; message: string }> {
@@ -203,4 +260,14 @@ export class DoctorService {
       return { success: false, message: msg };
     }
   }
+
+  /**
+   * Returns the canonical command string to clear macOS Gatekeeper quarantine flags.
+   */
+  public static getGatekeeperBypassCommand(): string {
+    return 'xattr -cr "/Applications/Launchpad Icon Studio.app"';
+  }
 }
+
+export const GATEKEEPER_BYPASS_COMMAND = 'xattr -cr "/Applications/Launchpad Icon Studio.app"';
+

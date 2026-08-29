@@ -166,6 +166,33 @@ File rilis akan dibuat di:
 
 ---
 
+## 🛡️ Panduan Izin macOS & Gatekeeper Bypass (*Permissions & Troubleshooting*)
+
+Karena aplikasi ini didistribusikan secara independen (*ad-hoc signed*), macOS Gatekeeper & sistem keamanan macOS Sequoia / Sonoma memerlukan beberapa konfigurasi izin berikut:
+
+### 1. ⚡ Melewati Blokir Gatekeeper (*Bypass Quarantine*)
+Jika macOS menampilkan pesan *"Launchpad Icon Studio is damaged and can't be opened"* atau memblokir aplikasi setelah diunduh, buka **Terminal** dan jalankan perintah:
+
+```bash
+xattr -cr "/Applications/Launchpad Icon Studio.app"
+```
+
+> [!TIP]
+> Anda juga dapat menggunakan tombol **1-Click Copy Command** langsung di dalam menu **Launchpad Doctor** (`⌘ + D`) pada aplikasi.
+
+### 2. 🗄️ Full Disk Access (Akses Disk Penuh)
+Diperlukan agar fitur **Launchpad Doctor** dapat membaca dan memperbaiki basis data SQLite Launchpad di `~/Library/Application Support/Dock/` dan `/private/var/folders/...`.
+- Buka **System Settings (Pengaturan Sistem)** ➜ **Privacy & Security (Privasi & Keamanan)** ➜ **Full Disk Access**.
+- Klik tombol `+` dan tambahkan `Launchpad Icon Studio.app`.
+
+### 3. 📂 App Management (Manajemen Aplikasi)
+Diperlukan agar injeksi ikon ke dalam bundle aplikasi `/Applications` dapat berjalan lancar tanpa dialog konfirmasi berulang.
+- Buka **System Settings** ➜ **Privacy & Security** ➜ **App Management**.
+- Berikan izin aktif pada `Launchpad Icon Studio.app`.
+
+
+---
+
 ## 🧪 Validasi Pengujian (*Test Suites*)
 
 ```bash

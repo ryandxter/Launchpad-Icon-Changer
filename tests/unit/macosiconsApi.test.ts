@@ -42,4 +42,9 @@ describe('macOSIcons API & Fallback Catalog', () => {
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.every((h) => h.category === 'Developer' || h.tags?.includes('Developer'))).toBe(true);
   });
+
+  it('should return empty list and NEVER return FALLBACK_CATALOG when searching specific app with 0 hits', async () => {
+    const hits = await searchMacosiconsApi('LumaBooth');
+    expect(hits).toEqual([]);
+  });
 });

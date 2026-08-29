@@ -13,11 +13,16 @@ export interface MacApp {
   icon_url?: string;
   has_custom_icon: boolean;
   is_running?: boolean;
+  is_writable?: boolean;
+  isWritable?: boolean;
+  is_root_owned?: boolean;
+  isRootOwned?: boolean;
   category?: string;
   version?: string;
   architecture?: string;
   last_modified?: string;
   icon_source?: string;
+  updatedAt?: number;
 }
 
 export type AppFilterType = 'all' | 'custom' | 'native' | 'running' | 'system';

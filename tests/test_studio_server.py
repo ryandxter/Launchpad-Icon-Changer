@@ -114,10 +114,12 @@ class TestRestApiRoutes:
         monkeypatch.setattr("mac_icon_studio.get_app_icon_png_path", lambda p: str(dummy_png))
 
         status, headers, content = _http_request(
-            f"{studio_server}/api/icon?path=/Applications/Safari.app"
+            f"{studio_server}/api/icon?path=/Applications/Safari.app&v=123456"
         )
         assert status == 200
         assert "image/png" in headers.get("Content-Type", "").lower()
+        assert "no-cache" in headers.get("Cache-Control", "").lower()
+        assert headers.get("ETag") == '"123456"'
         assert content.startswith(b"\x89PNG")
 
     def test_post_inject_single_mode_invalid_app(self, studio_server):
@@ -180,6 +182,53 @@ class TestRestApiRoutes:
         assert status == 200
         data = json.loads(content.decode("utf-8"))
         assert data["success"] is True
+
+    def test_post_elevate_route_success(self, studio_server, monkeypatch):
+        monkeypatch.setattr(os.path, "exists", lambda p: True)
+        monkeypatch.setattr("mac_icon_studio.elevate_app_permissions", lambda p: True)
+
+        payload = {"app_path": "/Applications/RootApp.app"}
+        status, headers, content = _http_request(f"{studio_server}/api/apps/elevate", method="POST", json_data=payload)
+        assert status == 200
+        data = json.loads(content.decode("utf-8"))
+        assert data["success"] is True
+        assert data["is_writable"] is True
+
+    def test_post_elevate_batch_route_success(self, studio_server, monkeypatch):
+        monkeypatch.setattr(os.path, "exists", lambda p: True)
+        monkeypatch.setattr("mac_icon_studio.elevate_batch_app_permissions", lambda p: True)
+
+        payload = {"app_paths": ["/Applications/App1.app", "/Applications/App2.app"]}
+        status, headers, content = _http_request(f"{studio_server}/api/apps/elevate", method="POST", json_data=payload)
+        assert status == 200
+        data = json.loads(content.decode("utf-8"))
+        assert data["success"] is True
+        assert data["is_writable"] is True
+
+    def test_post_elevate_route_invalid_path(self, studio_server):
+        payload = {"app_path": "/invalid/app.app"}
+        status, headers, content = _http_request(f"{studio_server}/api/apps/elevate", method="POST", json_data=payload)
+        assert status == 400
+        data = json.loads(content.decode("utf-8"))
+        assert data["success"] is False
+
+    def test_post_elevate_route_system_path(self, studio_server):
+        payload = {"app_path": "/System/Applications/Calculator.app"}
+        status, headers, content = _http_request(f"{studio_server}/api/apps/elevate", method="POST", json_data=payload)
+        assert status == 403
+        data = json.loads(content.decode("utf-8"))
+        assert data["success"] is False
+        assert "SIP" in data["error"] or "system-protected" in data["error"]
+
+    def test_post_elevate_route_failure(self, studio_server, monkeypatch):
+        monkeypatch.setattr(os.path, "exists", lambda p: True)
+        monkeypatch.setattr("mac_icon_studio.elevate_app_permissions", lambda p: False)
+
+        payload = {"app_path": "/Applications/LockedApp.app"}
+        status, headers, content = _http_request(f"{studio_server}/api/apps/elevate", method="POST", json_data=payload)
+        assert status == 500
+        data = json.loads(content.decode("utf-8"))
+        assert data["success"] is False
 
     def test_post_refresh_dock_route(self, studio_server, monkeypatch):
         monkeypatch.setattr("mac_icon_studio.refresh_mac_cache", lambda: None)

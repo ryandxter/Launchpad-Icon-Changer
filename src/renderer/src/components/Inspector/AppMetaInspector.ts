@@ -107,6 +107,20 @@ export class AppMetaInspector extends BaseComponent {
 
       badgesRow.appendChild(customBadge);
       badgesRow.appendChild(runningBadge);
+
+      const isRoot = Boolean(selectedApp.is_root_owned ?? selectedApp.isRootOwned);
+      const isWritable = selectedApp.is_writable !== undefined ? selectedApp.is_writable : (selectedApp.isWritable !== undefined ? selectedApp.isWritable : true);
+
+      if (isRoot || !isWritable) {
+        const rootBadge = document.createElement('span');
+        rootBadge.id = 'badge-inspector-root-elevation';
+        rootBadge.className =
+          'px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center gap-1 border border-amber-500/20';
+        rootBadge.innerHTML = '<span class="material-symbols-outlined text-[12px]">lock</span>Auto-Elevates on Inject';
+        rootBadge.title = 'This app is root-owned. Launchpad Icon Studio will automatically request administrator privileges via macOS Touch ID or Password when injecting icons.';
+        badgesRow.appendChild(rootBadge);
+      }
+
       card.appendChild(badgesRow);
 
       // Path Info

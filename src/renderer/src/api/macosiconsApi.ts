@@ -236,14 +236,19 @@ export async function searchMacosiconsApi(
       hits = [...FALLBACK_CATALOG];
     } else {
       const lowerQ = q.toLowerCase();
+      const normQ = lowerQ.replace(/[^a-z0-9]/g, '');
       const filtered = FALLBACK_CATALOG.filter((item) => {
-        const matchName = item.appName.toLowerCase().includes(lowerQ);
+        const normName = item.appName.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const matchName = item.appName.toLowerCase().includes(lowerQ) || (normQ.length >= 3 && normName.includes(normQ));
         const matchAuthor = item.author.toLowerCase().includes(lowerQ);
         const matchCategory = item.category?.toLowerCase() === lowerQ;
-        const matchTags = item.tags?.some((t) => t.toLowerCase().includes(lowerQ));
+        const matchTags = item.tags?.some((t) => {
+          const normTag = t.toLowerCase().replace(/[^a-z0-9]/g, '');
+          return t.toLowerCase().includes(lowerQ) || (normQ.length >= 3 && normTag.includes(normQ));
+        });
         return matchName || matchAuthor || matchCategory || matchTags;
       });
-      hits = filtered.length > 0 ? filtered : [...FALLBACK_CATALOG];
+      hits = filtered;
     }
   }
 
@@ -254,9 +259,7 @@ export async function searchMacosiconsApi(
       const matchTags = item.tags?.some((t) => t.toLowerCase() === categoryFilter);
       return matchCat || matchTags;
     });
-    if (categoryMatched.length > 0) {
-      hits = categoryMatched;
-    }
+    hits = categoryMatched;
   }
 
   // Apply tab sorting:

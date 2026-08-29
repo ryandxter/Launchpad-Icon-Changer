@@ -147,3 +147,19 @@ export function updateBatchProgress(progress: Partial<BatchProgress>): void {
     ...progress,
   });
 }
+
+export function updateAppIconState(appPath: string, hasCustomIcon: boolean): void {
+  const now = Date.now();
+  const currentApps = $apps.get();
+  const updated = currentApps.map((app) => {
+    if (app.path === appPath || app.app_path === appPath) {
+      return {
+        ...app,
+        has_custom_icon: hasCustomIcon,
+        updatedAt: now,
+      };
+    }
+    return app;
+  });
+  setApps(updated);
+}
