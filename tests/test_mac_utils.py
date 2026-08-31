@@ -363,6 +363,56 @@ def test_elevate_app_permissions_failure(tmp_path, monkeypatch):
     assert ok is False
 
 
+def test_elevate_app_permissions_symlink_safe_command(tmp_path, monkeypatch):
+    """Tests elevate_app_permissions using -h -R flags to prevent symlink traversal outside bundle."""
+    app_dir = tmp_path / "BlueStacks Air MIM.app"
+    app_dir.mkdir()
+
+    executed_cmds = []
+    def fake_run(cmd, timeout=60):
+        executed_cmds.append((cmd, timeout))
+        return CommandResult(success=True, stdout="", stderr="", returncode=0)
+
+    monkeypatch.setattr("core.mac_utils.run_command", fake_run)
+    monkeypatch.setattr(os, "access", lambda p, mode: True)
+
+    ok = elevate_app_permissions(str(app_dir))
+    assert ok is True
+    assert len(executed_cmds) == 1
+    script = executed_cmds[0][0][2]
+    assert "chmod -h -R a+rwX" in script
+    assert "chown -h -R" in script
+
+
+def test_elevate_batch_app_permissions_symlink_safe(tmp_path, monkeypatch):
+    """Tests elevate_batch_app_permissions combining multiple paths with -h -R."""
+    app1 = tmp_path / "AppOne.app"
+    app2 = tmp_path / "AppTwo.app"
+    app1.mkdir()
+    app2.mkdir()
+
+    access_state = {"writable": False}
+    def fake_access(p, mode):
+        return access_state["writable"]
+
+    executed_cmds = []
+    def fake_run(cmd, timeout=90):
+        executed_cmds.append((cmd, timeout))
+        access_state["writable"] = True
+        return CommandResult(success=True, stdout="", stderr="", returncode=0)
+
+    monkeypatch.setattr("core.mac_utils.run_command", fake_run)
+    monkeypatch.setattr(os, "access", fake_access)
+
+    from core.mac_utils import elevate_batch_app_permissions
+    ok = elevate_batch_app_permissions([str(app1), str(app2)])
+    assert ok is True
+    assert len(executed_cmds) == 1
+    script = executed_cmds[0][0][2]
+    assert "chmod -h -R a+rwX" in script
+    assert "chown -h -R" in script
+
+
 def test_ensure_app_writable_with_elevation(tmp_path, monkeypatch):
     """Tests ensure_app_writable invoking elevation when app is not initially writable."""
     app_dir = tmp_path / "ElevatedApp.app"

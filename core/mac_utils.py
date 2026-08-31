@@ -220,7 +220,8 @@ def elevate_app_permissions(app_path: str) -> bool:
     """
     Elevates application bundle permissions via native macOS osascript administrator prompt.
     Checks is_system_protected_path(app_path) and returns False immediately for SIP-protected paths.
-    Executes chmod -R a+rwX '{escaped_path}' 2>/dev/null; chown -R {user_id}:staff '{escaped_path}' 2>/dev/null; chmod -R u+w '{escaped_path}' 2>/dev/null || true.
+    Executes chmod -h -R a+rwX '{escaped_path}' 2>/dev/null; chown -h -R {user_id}:{group_id} '{escaped_path}' 2>/dev/null; chmod -h -R u+w '{escaped_path}' 2>/dev/null || true.
+    Uses -h flag to prevent following symbolic links outside bundle boundaries (e.g. BlueStacks Air MIM).
     Returns True if the application bundle becomes writable (os.access W_OK), False otherwise.
     """
     if not app_path or not os.path.exists(app_path):
@@ -231,8 +232,10 @@ def elevate_app_permissions(app_path: str) -> bool:
 
     try:
         user_id = os.getuid()
+        group_id = os.getgid()
     except Exception:
         user_id = 501
+        group_id = 20
 
     app_name = os.path.basename(app_path)
     if app_name.endswith(".app"):
@@ -240,9 +243,9 @@ def elevate_app_permissions(app_path: str) -> bool:
 
     escaped_shell_path = app_path.replace("'", "'\\''")
     shell_cmd = (
-        f"chmod -R a+rwX '{escaped_shell_path}' 2>/dev/null; "
-        f"chown -R {user_id}:staff '{escaped_shell_path}' 2>/dev/null; "
-        f"chmod -R u+w '{escaped_shell_path}' 2>/dev/null || true"
+        f"chmod -h -R a+rwX '{escaped_shell_path}' 2>/dev/null; "
+        f"chown -h -R {user_id}:{group_id} '{escaped_shell_path}' 2>/dev/null; "
+        f"chmod -h -R u+w '{escaped_shell_path}' 2>/dev/null || true"
     )
 
     escaped_shell_cmd = shell_cmd.replace('\\', '\\\\').replace('"', '\\"')
@@ -259,7 +262,8 @@ def elevate_batch_app_permissions(app_paths: List[str]) -> bool:
     """
     Elevates permissions for multiple application bundles in a SINGLE osascript administrator prompt.
     Filters out nonexistent, SIP-protected, and already writable paths.
-    Executes combined chmod/chown commands so the user is prompted for Touch ID / Password EXACTLY ONCE.
+    Executes combined chmod/chown commands with -h flag so symlinks are not followed outside bundles.
+    Prompts user for Touch ID / Password EXACTLY ONCE.
     Returns True if all target applications become writable, False otherwise.
     """
     if not app_paths:
@@ -285,17 +289,19 @@ def elevate_batch_app_permissions(app_paths: List[str]) -> bool:
 
     try:
         user_id = os.getuid()
+        group_id = os.getgid()
     except Exception:
         user_id = 501
+        group_id = 20
 
     commands = []
     app_names = []
     for path in target_paths:
         escaped_shell_path = path.replace("'", "'\\''")
         commands.append(
-            f"chmod -R a+rwX '{escaped_shell_path}' 2>/dev/null; "
-            f"chown -R {user_id}:staff '{escaped_shell_path}' 2>/dev/null; "
-            f"chmod -R u+w '{escaped_shell_path}' 2>/dev/null || true"
+            f"chmod -h -R a+rwX '{escaped_shell_path}' 2>/dev/null; "
+            f"chown -h -R {user_id}:{group_id} '{escaped_shell_path}' 2>/dev/null; "
+            f"chmod -h -R u+w '{escaped_shell_path}' 2>/dev/null || true"
         )
         base = os.path.basename(path)
         if base.endswith(".app"):
@@ -322,7 +328,7 @@ def elevate_batch_app_permissions(app_paths: List[str]) -> bool:
 
 def ensure_app_writable(app_path: str, allow_elevation: bool = True) -> bool:
     """
-    Verifies read/write permissions on application bundle.
+    Verifies read/write permissions on application bundle and existing custom icon files.
     Returns False immediately if is_system_protected_path(app_path) is True or path does not exist.
     Performs os.access(app_path, os.W_OK) and safe chmod u+w for user-owned paths.
     If still not writable and allow_elevation is True, invokes elevate_app_permissions(app_path).
@@ -332,17 +338,27 @@ def ensure_app_writable(app_path: str, allow_elevation: bool = True) -> bool:
         return False
     if is_system_protected_path(app_path):
         return False
-    if os.access(app_path, os.W_OK):
+
+    icon_r = os.path.join(app_path, "Icon\r")
+    is_icon_writable = True
+    if os.path.exists(icon_r):
+        is_icon_writable = os.access(icon_r, os.W_OK)
+
+    if os.access(app_path, os.W_OK) and is_icon_writable:
         return True
     try:
-        run_command(["chmod", "-R", "u+w", app_path])
+        run_command(["chmod", "-h", "-R", "u+w", app_path])
     except Exception:
         pass
-    if os.access(app_path, os.W_OK):
+
+    if os.path.exists(icon_r):
+        is_icon_writable = os.access(icon_r, os.W_OK)
+
+    if os.access(app_path, os.W_OK) and is_icon_writable:
         return True
     if allow_elevation:
         return elevate_app_permissions(app_path)
-    return os.access(app_path, os.W_OK)
+    return os.access(app_path, os.W_OK) and is_icon_writable
 
 
 def get_running_process_paths() -> List[str]:

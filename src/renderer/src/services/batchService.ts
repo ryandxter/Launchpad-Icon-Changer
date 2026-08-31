@@ -1,5 +1,6 @@
 import { updateBatchProgress, loadApps } from '@/stores/appStore';
 import { injectIconApi, refreshDockApi, restoreIconApi } from '@/api/injectApi';
+import { elevateBatchAppsApi } from '@/api/appsApi';
 import { searchMacosiconsApi, type MacosiconHit } from '@/api/macosiconsApi';
 import { showToast } from '@/stores/toastStore';
 import type { MacApp, BatchCandidateRow } from '@/types/app';
@@ -234,6 +235,18 @@ export class BatchService {
       currentAppName: 'Starting batch queue...',
     });
 
+    // Upfront single-prompt batch elevation for root-owned / non-writable apps
+    const candidatePaths = activeItems
+      .map((it) => it.app.path || it.app.app_path || '')
+      .filter((p): p is string => Boolean(p));
+    if (candidatePaths.length > 0) {
+      try {
+        await elevateBatchAppsApi(candidatePaths);
+      } catch (err) {
+        console.warn('Batch upfront elevation non-fatal notice:', err);
+      }
+    }
+
     for (let i = 0; i < activeItems.length; i++) {
       if (signal.aborted) {
         break;
@@ -269,11 +282,11 @@ export class BatchService {
           payload.icon_url = item.matchedHit.icnsUrl || item.matchedHit.previewUrl;
         }
 
-        // 5000ms timeout per injection
+        // 60000ms timeout per injection to allow Touch ID / admin authentication
         const res = await Promise.race([
           injectIconApi(payload),
           new Promise<{ success?: boolean; error?: string }>((_, reject) =>
-            setTimeout(() => reject(new Error('Injection timed out after 5000ms')), 5000)
+            setTimeout(() => reject(new Error('Injection timed out after 60000ms')), 60000)
           ),
         ]);
 
@@ -347,6 +360,18 @@ export class BatchService {
       currentAppName: 'Restoring factory icons...',
     });
 
+    // Upfront single-prompt batch elevation for root-owned / non-writable apps
+    const candidatePaths = apps
+      .map((a) => a.path || a.app_path || '')
+      .filter((p): p is string => Boolean(p));
+    if (candidatePaths.length > 0) {
+      try {
+        await elevateBatchAppsApi(candidatePaths);
+      } catch (err) {
+        console.warn('Batch restore upfront elevation non-fatal notice:', err);
+      }
+    }
+
     for (let i = 0; i < apps.length; i++) {
       if (signal.aborted) {
         break;
@@ -365,7 +390,7 @@ export class BatchService {
         const res = await Promise.race([
           restoreIconApi(appPath, false), // refresh: false
           new Promise<{ success?: boolean; error?: string }>((_, reject) =>
-            setTimeout(() => reject(new Error('Restore timed out after 5000ms')), 5000)
+            setTimeout(() => reject(new Error('Restore timed out after 60000ms')), 60000)
           ),
         ]);
 

@@ -369,7 +369,7 @@ def set_app_icon(app_path: str, icon_path: str) -> bool:
             ["swift", SWIFT_HELPER_PATH, "set_icon", app_path, icon_path],
             timeout=15,
         )
-        success = (res.stdout.strip() == "SUCCESS")
+        success = bool(res.success and ("SUCCESS" in res.stdout or res.stdout.strip().startswith("SUCCESS")))
         if success:
             invalidate_app_icon_cache(app_path)
         return success
@@ -437,7 +437,7 @@ def restore_app_icon(app_path: str, restart_cache: bool = False) -> bool:
                     ["swift", SWIFT_HELPER_PATH, "set_icon", app_path, backup_icns],
                     timeout=15,
                 )
-                if res.stdout.strip() == "SUCCESS":
+                if res.success and ("SUCCESS" in res.stdout or res.stdout.strip().startswith("SUCCESS")):
                     success = True
             except Exception:
                 pass
@@ -456,7 +456,7 @@ def restore_app_icon(app_path: str, restart_cache: bool = False) -> bool:
                     ["swift", SWIFT_HELPER_PATH, "restore_icon", app_path],
                     timeout=15,
                 )
-                if res.stdout.strip() == "SUCCESS":
+                if res.success and ("SUCCESS" in res.stdout or res.stdout.strip().startswith("SUCCESS")):
                     success = True
             except Exception:
                 pass
