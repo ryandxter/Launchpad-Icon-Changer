@@ -256,7 +256,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
         if parsed_path in ["/api/health", "/health"]:
             self._send_json({
                 "status": "ok",
-                "version": "3.0.0",
+                "version": "3.1.0",
                 "service": "Launchpad Icon Studio",
                 "auth_required": bool(AUTH_TOKEN)
             })

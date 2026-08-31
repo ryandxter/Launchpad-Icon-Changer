@@ -6,8 +6,8 @@ export function setupApplicationMenu(): void {
   if (process.platform === 'darwin') {
     app.setAboutPanelOptions({
       applicationName: 'Launchpad Icon Studio',
-      applicationVersion: '3.0.0',
-      version: '3.0.0',
+      applicationVersion: '3.1.0',
+      version: '3.1.0',
       copyright: 'Copyright © 2026 Launchpad Icon Studio Contributors',
       credits: 'Powered by Electron, Vite, Tailwind CSS v4, Google Antigravity & PyObjC Cocoa Engine',
       website: 'https://github.com/ryandxter/Launchpad-Icon-Changer'

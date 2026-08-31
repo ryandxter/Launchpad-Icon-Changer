@@ -1,7 +1,7 @@
 {
   "name": "launchpad-icon-studio",
   "displayName": "Launchpad Icon Studio",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
