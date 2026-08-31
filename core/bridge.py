@@ -12,21 +12,35 @@ import subprocess
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
-from .config import CACHE_DIR, SWIFT_HELPER_PATH, get_resource_path
+from .config import CACHE_DIR, SWIFT_HELPER_PATH, get_resource_path, BASE_DIR
+import sys
 
 
 def get_precompiled_helper_path() -> Optional[str]:
     """
-    Checks for precompiled Swift Mach-O helper binary in dist/bin/launchpad_helper
-    or packaged resource paths.
+    Checks for precompiled Swift Mach-O helper binary in dist/bin/launchpad_helper,
+    packaged Electron extraResources (Contents/Resources/bin/launchpad_helper),
+    or PyInstaller sidecar resource paths.
     """
     candidates = [
+        # 1. Dev / local build directory
         get_resource_path("dist/bin/launchpad_helper"),
         get_resource_path("bin/launchpad_helper"),
-        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dist", "bin", "launchpad_helper"),
+        os.path.join(BASE_DIR, "dist", "bin", "launchpad_helper"),
+        os.path.join(BASE_DIR, "bin", "launchpad_helper"),
+        # 2. Packaged Electron extraResources relative to sys.executable
+        # (sys.executable: Contents/Resources/python/darwin/mac_icon_studio/mac_icon_studio)
+        os.path.abspath(os.path.join(os.path.dirname(sys.executable), "dist", "bin", "launchpad_helper")),
+        os.path.abspath(os.path.join(os.path.dirname(sys.executable), "bin", "launchpad_helper")),
+        os.path.abspath(os.path.join(os.path.dirname(sys.executable), "..", "..", "..", "bin", "launchpad_helper")),
+        os.path.abspath(os.path.join(os.path.dirname(sys.executable), "..", "..", "..", "Contents", "Resources", "bin", "launchpad_helper")),
+        # 3. Relative to bridge.py module location
+        os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dist", "bin", "launchpad_helper")),
+        os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bin", "launchpad_helper")),
+        os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "bin", "launchpad_helper")),
     ]
     for p in candidates:
-        if os.path.isfile(p) and os.access(p, os.X_OK):
+        if p and os.path.isfile(p) and os.access(p, os.X_OK):
             return p
     return None
 
@@ -345,6 +359,7 @@ def set_app_icon(app_path: str, icon_path: str) -> bool:
     Applies an icon file to a .app bundle via the Swift helper.
     Backs up current app icon before modifying.
     Deeply invalidates local PNG and ICNS caches for app_path.
+    Verifies write permissions and performs elevation via ensure_app_writable.
     """
     backup_app_icon(app_path)
     ensure_swift_helper()
@@ -358,7 +373,7 @@ def set_app_icon(app_path: str, icon_path: str) -> bool:
     if helper_bin:
         try:
             res = run_command([helper_bin, "set", app_path, icon_path], timeout=15)
-            if res.success and "SUCCESS" in res.stdout:
+            if res.success and ("SUCCESS" in res.stdout or res.stdout.strip().startswith("SUCCESS")):
                 invalidate_app_icon_cache(app_path)
                 return True
         except Exception:
@@ -427,7 +442,7 @@ def restore_app_icon(app_path: str, restart_cache: bool = False) -> bool:
         if helper_bin:
             try:
                 res = run_command([helper_bin, "set", app_path, backup_icns], timeout=15)
-                if res.success and "SUCCESS" in res.stdout:
+                if res.success and ("SUCCESS" in res.stdout or res.stdout.strip().startswith("SUCCESS")):
                     success = True
             except Exception:
                 pass
@@ -446,7 +461,7 @@ def restore_app_icon(app_path: str, restart_cache: bool = False) -> bool:
         if helper_bin:
             try:
                 res = run_command([helper_bin, "restore", app_path], timeout=15)
-                if res.success and "SUCCESS" in res.stdout:
+                if res.success and ("SUCCESS" in res.stdout or res.stdout.strip().startswith("SUCCESS")):
                     success = True
             except Exception:
                 pass

@@ -23,5 +23,8 @@
     <!-- Local loopback server for Python sidecar REST API communication -->
     <key>com.apple.security.network.server</key>
     <true/>
+    <!-- AppleScript and System Events for Administrator Elevation Prompts -->
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
   </dict>
 </plist>
