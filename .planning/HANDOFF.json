@@ -1,29 +1,70 @@
 {
   "version": "1.0",
-  "timestamp": "2026-08-21T00:57:00.000Z",
-  "milestone": "v5.0",
-  "milestone_name": "Streamlined Icon Manager & Desktop Accessibility Overhaul",
-  "status": "shipped_and_paused",
+  "timestamp": "2026-08-31T02:58:03.544Z",
+  "phase": "post-v5.0-maintenance",
+  "phase_name": "Root-Owned App Icon Injection & v3.1.0 Distribution",
+  "phase_dir": ".planning",
+  "plan": 1,
+  "task": 2,
+  "total_tasks": 3,
+  "status": "paused",
   "completed_tasks": [
-    {"id": 1, "name": "Subsystem & Dependency Purge (Phase 19)", "status": "done", "commit": "96c0082"},
-    {"id": 2, "name": "Streamlined 3-View Navigation & Shell Routing (Phase 20)", "status": "done", "commit": "8380ef7"},
-    {"id": 3, "name": "Desktop Accessibility & Native Momentum Scroll Engine (Phase 21)", "status": "done", "commit": "63a42c1"},
-    {"id": 4, "name": "Contextual Hover Action Menus & Fixed Body Portals (Phase 22)", "status": "done", "commit": "d2ed339"},
-    {"id": 5, "name": "Core Icon Workflows & Community Integration Polish (Phase 23)", "status": "done", "commit": "1fd0d83"},
-    {"id": 6, "name": "Quality Assurance, UI Audit & 100% Test Suite Verification (Phase 24)", "status": "done", "commit": "dbe9a99"},
-    {"id": 7, "name": "Milestone v5.0 Completion, Archival, Tagging & GitHub Release", "status": "done", "commit": "4f2c2ae"}
+    {
+      "id": 1,
+      "name": "Diagnose BlueStacks & Cloudflare WARP root ownership, symlinks, and MACL attributes",
+      "status": "done",
+      "commit": "828aa96"
+    },
+    {
+      "id": 2,
+      "name": "Implement symlink-safe elevation (-h -R), dynamic GID resolution, and helper path resolution",
+      "status": "done",
+      "commit": "46e1f7e"
+    },
+    {
+      "id": 3,
+      "name": "Package and sign v3.1.0 release bundle with AppleScript automation entitlements",
+      "status": "done",
+      "commit": "934a1a8"
+    }
   ],
-  "remaining_tasks": [],
-  "blockers": [],
+  "remaining_tasks": [
+    {
+      "id": 4,
+      "name": "Implement Full Disk Access (FDA) detection guide and User-directory (~/Applications) fallback for MACL-locked apps",
+      "status": "not_started"
+    }
+  ],
+  "blockers": [
+    {
+      "description": "macOS kernel APFS Mandatory Access Control List (com.apple.macl) blocks direct chmod/chown/touch on /Applications root bundles without Full Disk Access (FDA) or quitting running root daemons.",
+      "type": "technical",
+      "workaround": "Grant Full Disk Access (FDA) in System Settings > Privacy & Security > Full Disk Access, or operate on user-owned bundles in ~/Applications/."
+    }
+  ],
   "async_jobs": [],
-  "human_actions_pending": [],
-  "decisions": [
-    {"decision": "Purged AGY AI Generator & Canvas Studio", "rationale": "Non-functional and out-of-scope; streamlined app purely for 1-click & batch macosicons.com management", "phase": "19"},
-    {"decision": "Decommissioned Lenis for Native CSS Momentum Scroll", "rationale": "Lenis hijacked window wheel events and broke child container scrolling; native CSS momentum scroll is lag-free 120 FPS", "phase": "21"},
-    {"decision": "Fixed Body Portal Architecture", "rationale": "Mounts overlays and tooltips directly to document.body (#portal-root) with auto-flipping, preventing overflow clipping", "phase": "22"},
-    {"decision": "Atomic Single Dock Restart", "rationale": "Single Dock refresh upon batch queue completion eliminates screen flickering", "phase": "23"}
+  "human_actions_pending": [
+    {
+      "action": "Optional: Grant Full Disk Access to Launchpad Icon Studio in System Settings if modifying system-installed root packages in /Applications",
+      "context": "macOS Sonoma & Sequoia kernel security restriction for com.apple.macl",
+      "blocking": false
+    }
   ],
-  "uncommitted_files": [],
-  "next_action": "Run /gsd-new-milestone when ready to start the next feature cycle",
-  "context_notes": "Milestone v5.0 is 100% shipped, archived, tagged, and published to GitHub Releases (v5.0.0). Local dev cache and binary build files are clean."
+  "decisions": [
+    {
+      "decision": "Use -h -R flags on BSD chmod/chown to protect BlueStacks Air MIM internal symlinks from crossing bundle boundaries",
+      "rationale": "MIM contains thousands of symlinks pointing to BlueStacks.app resources; traversing them mutates unintended files.",
+      "phase": "core"
+    },
+    {
+      "decision": "Bundle precompiled Swift Mach-O helper in Contents/Resources/bin/launchpad_helper and add apple-events entitlement",
+      "rationale": "Prevents reliance on external developer tools/swift interpreter and allows osascript prompts in packaged app.",
+      "phase": "distribution"
+    }
+  ],
+  "uncommitted_files": [
+    "scripts/proof_inject_root_apps.py"
+  ],
+  "next_action": "Review Full Disk Access handling in UI or resume with /gsd-resume-work",
+  "context_notes": "Completed v3.1.0 release packaging, diagnosed com.apple.macl behavior on macOS Sonoma/Sequoia, verified macosicons.com asset retrieval, and created proof audit script."
 }
